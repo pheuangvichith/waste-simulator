@@ -1,0 +1,156 @@
+{
+  "generated_at_utc": "2026-11-26T17:12:09.328870+00:00",
+  "files": [
+    {
+      "file": "wb_what_a_waste_country.csv",
+      "url": "https://datacatalogfiles.worldbank.org/ddh-published/0039597/DR0049199/country_level_data.csv",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 35581,
+      "sha256": "ea41e5b5f577b29df94a963519e70bd82e17efea4cfec3a33b0e9a6bd881cc04",
+      "timestamp_utc": "2026-11-26T17:12:09.329282+00:00"
+    },
+    {
+      "file": "wb_what_a_waste_city.csv",
+      "url": "https://datacatalogfiles.worldbank.org/ddh-published/0039597/DR0049200/city_level_data_0_0.csv",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 96818,
+      "sha256": "ab6115bce4b5f647e81c211f5dc934d97ad4d42d95d4592071b287d00e6fa2b6",
+      "timestamp_utc": "2026-11-26T17:12:09.329866+00:00"
+    },
+    {
+      "file": "wb_what_a_waste_country_codebook.csv",
+      "url": "https://datacatalogfiles.worldbank.org/ddh-published/0039597/DR0049201/country_level_codebook.csv",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 1388380,
+      "sha256": "bc3c20f219c27c970c0a66f7229b0f52fba3c6c9523be680a58a3c8928d6bc80",
+      "timestamp_utc": "2026-11-26T17:12:09.335721+00:00"
+    },
+    {
+      "file": "wb_api_countries_meta.json",
+      "url": "https://api.worldbank.org/v2/country?format=json&per_page=500",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 184439,
+      "sha256": "3ef5964dc96da09d00fad59622f811d721fecc6a33e9c8611a33d10ad3590c20",
+      "timestamp_utc": "2026-11-26T17:12:09.339044+00:00"
+    },
+    {
+      "file": "wb_api_EN.POP.DNST.json",
+      "url": "https://api.worldbank.org/v2/country/all/indicator/EN.POP.DNST?format=json&per_page=20000&date=2015:2024",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 704542,
+      "sha256": "06d7a1f27ac216b680af30ea459bcd92cfadae4bd89b5b31bb2f559edb3905ad",
+      "timestamp_utc": "2026-11-26T17:12:09.354580+00:00"
+    },
+    {
+      "file": "wb_api_SP.URB.GROW.json",
+      "url": "https://api.worldbank.org/v2/country/all/indicator/SP.URB.GROW?format=json&per_page=20000&date=2015:2024",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 662452,
+      "sha256": "9bb19da94e4fb62a5c217a3a7159636ca94c534d08bf10d58ae15acb2d966872",
+      "timestamp_utc": "2026-11-26T17:12:09.369068+00:00"
+    },
+    {
+      "file": "wb_api_SP.POP.TOTL.json",
+      "url": "https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=20000&date=2015:2024",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 593728,
+      "sha256": "d0a4f0c291c4e482dcdb6bbc7bc45563dedc4a316c2e72e109db5e0c0526ae81",
+      "timestamp_utc": "2026-11-26T17:12:09.382141+00:00"
+    },
+    {
+      "file": "wb_api_AG.LND.TOTL.K2.json",
+      "url": "https://api.worldbank.org/v2/country/all/indicator/AG.LND.TOTL.K2?format=json&per_page=20000&date=2015:2024",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 600603,
+      "sha256": "f33b8c4fdfde9e57cfee51b48c2fe1da66401d0a4b1f75f1000e7d44c19a66e7",
+      "timestamp_utc": "2026-11-26T17:12:09.394741+00:00"
+    },
+    {
+      "file": "wb_api_NY.GDP.PCAP.CD.json",
+      "url": "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.PCAP.CD?format=json&per_page=20000&date=2015:2024",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 652130,
+      "sha256": "c45fc92c05223a61b17a6f05747deb4e7e93971b4fd1907bf00abb695c84ce66",
+      "timestamp_utc": "2026-11-26T17:12:09.407702+00:00"
+    },
+    {
+      "file": "wb_api_SP.URB.TOTL.IN.ZS.json",
+      "url": "https://api.worldbank.org/v2/country/all/indicator/SP.URB.TOTL.IN.ZS?format=json&per_page=20000&date=2015:2024",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 691434,
+      "sha256": "ea3948a24d8234d701d30316b7a789ea3ace96c3076de575648fccf39f804272",
+      "timestamp_utc": "2026-11-26T17:12:09.421193+00:00"
+    },
+    {
+      "file": "EDGAR_2025_GHG_booklet_2025.xlsx",
+      "url": "https://edgar.jrc.ec.europa.eu/booklet/EDGAR_2025_GHG_booklet_2025.xlsx",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 4608243,
+      "sha256": "8bd6b8a405b9c40548d8df11d06aaed8838d31acce1d4dee1cb858d7eade3597",
+      "timestamp_utc": "2026-11-26T17:12:09.603508+00:00"
+    },
+    {
+      "file": "EDGAR_AR5_GHG_1970_2024.zip",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/EDGAR/datasets/EDGAR_2025_GHG/EDGAR_AR5_GHG_1970_2024.zip",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 9479943,
+      "sha256": "5074337221a099126fa49f6a9b18979e05b7dae455b9c1fba4082ad34da02021",
+      "timestamp_utc": "2026-11-26T17:12:09.636120+00:00",
+      "extracted_files": [
+        "EDGAR_AR5_GHG_1970_2024.xlsx",
+        "_readme.html"
+      ]
+    },
+    {
+      "file": "EDGAR_CH4_1970_2024.zip",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/EDGAR/datasets/EDGAR_2025_GHG/EDGAR_CH4_1970_2024.zip",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 5329056,
+      "sha256": "773473726f2d1fb69061498118915d4312cdf60da3c8b39d591174205d02aca0",
+      "timestamp_utc": "2026-11-26T17:12:09.700489+00:00",
+      "extracted_files": [
+        "EDGAR_CH4_1970_2024.xlsx",
+        "_readme.html"
+      ]
+    },
+    {
+      "file": "EDGAR_PM2.5_1970_2024.zip",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/EDGAR/datasets/EDGAR_2025_GHG/EDGAR_PM2.5_1970_2024.zip",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 6559237,
+      "sha256": "d6867c254150c40389c53f33a70198e720a84d9b7bc7b9a29a3ce6fd525cd332",
+      "timestamp_utc": "2026-11-26T17:12:09.746252+00:00",
+      "extracted_files": [
+        "EDGAR_PM2.5_1970_2024.xlsx",
+        "_readme.html"
+      ]
+    },
+    {
+      "file": "EDGAR_PM25_1970_2022.zip",
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/EDGAR/datasets/v81_FT2022_AP_new/EDGAR_PM25_1970_2022.zip",
+      "status": "cached",
+      "http_status": null,
+      "size_bytes": 5979136,
+      "sha256": "4af5b9c3fcac47d0b507f5b2d8cc55eb4bb851e31fb814ed45b8a50adda6c5a3",
+      "timestamp_utc": "2026-11-26T17:12:09.770018+00:00",
+      "extracted_files": [
+        "EDGAR_PM2.5_1970_2022.xlsx",
+        "_readme.html"
+      ]
+    }
+  ]
+}

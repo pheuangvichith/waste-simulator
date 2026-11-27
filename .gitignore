@@ -1,0 +1,22 @@
+# Python virtualenvs & caches
+ds-pipeline/.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Node / Web build outputs
+web-simulator/node_modules/
+web-simulator/dist/
+web-simulator/.vite/
+
+# Bulky re-downloadable raw binaries (100% reproducible via 00_fetch_raw_data.py + MANIFEST.json)
+ds-pipeline/data/raw/*.zip
+ds-pipeline/data/raw/*.xlsx
+ds-pipeline/data/raw/edgar_*/
+ds-pipeline/data/raw/wb_api_*.json
+ds-pipeline/data/raw/wb_what_a_waste_country_codebook.csv
+ds-pipeline/data/raw/wb_open_data_panel.csv
+
+# OS / editor noise
+.DS_Store
+*.part
