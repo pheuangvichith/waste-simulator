@@ -1,7 +1,7 @@
 # Project Progress & Baseline Checkpoint (`sic-waste-simulator`)
 
 **โปรเจกต์:** Cross-Regional Waste Density & Waste-Sector Emission Simulator (ศูนย์ SIC 2026 — *"Innovation for Better Society"*)
-**Branches / Tags:** `main` (`v0.2-ds-baseline`) | `feat/ds-v2-full-scope` (`v0.3-ds-v2-full-scope`)
+**Branches / Tags:** `main` (`v0.2-ds-baseline`) | `feat/ds-v2-full-scope` (`v0.3-ds-v2-full-scope`, `v0.4-ds-handoff-ready`)
 
 ---
 
@@ -10,9 +10,10 @@
 | เฟส | สถานะ | ผลลัพธ์สำคัญ |
 |---|---|---|
 | **Phase 1: Data Acquisition & Scale Gate** | **Done** | ดึงข้อมูลจริง 100% จาก World Bank (*What a Waste 2.0* + Open Data API 2015–2024) และ EDGAR 2025 AR5 GHG / CH4 + v8.1 AP PM2.5 (`4.C`) พร้อมรายงาน [phase1_data_gate_report.md](ds-pipeline/data/processed/phase1_data_gate_report.md) |
-| **Phase 2: Cleaning, Modeling & 6-Axis Stress Test (v2 Full-Scope)** | **Done** | อัปเกรด K-Means (`k=3`) + Cross-Regional Benchmark + Ridge (`B_phys_5`) + Unified `t=0` + 5-Yr Policy Ramp-Up + Mass Balance + IPCC FOD Legacy Decay + Multi-Pollutant Air Layer (`PM2.5/PM10/BC/CO` + Dry-Season `2.0x`) + Dual Vientiane Spatial Views + 6-Axis Stress Test (9 กราฟ 300 DPI) |
-| **Phase 3: Interactive Web Simulator (`web-simulator/`)** | **Pending** | สร้าง React + TypeScript + Vite + Tailwind Client-Side Simulator อ่านจาก `web-simulator/src/data/model_artifacts.json` |
-| **Phase 4: QA, Deployment & Slide Summary** | **Pending** | Unit Test เทียบเลข Python == TypeScript, Deploy พร้อมโหมด Offline และสรุป `presentation-assets/summary_report.md` |
+| **Phase 2: Cleaning, Modeling & 6-Axis Stress Test (v2 Full-Scope)** | **Done** | อัปเกรด K-Means (`k=3`) + Cross-Regional Benchmark + Ridge (`B_phys_5`) + Unified `t=0` + 5-Yr Policy Ramp-Up + Mass Balance + IPCC FOD Legacy Decay + Multi-Pollutant Air Layer (`PM2.5/PM10/BC/CO` + Dry-Season `2.0x`) + Dual Vientiane Spatial Views + 6-Axis Stress Test |
+| **Web Handoff Package (`web-simulator/`)** | **Done (Ready for Web Dev)** | ส่งมอบ [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`16` keys) + คู่มือสมการ/สคีมา/Parity Test Fixtures ใน [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) (ทีมเว็บนำไปพัฒนา UI ต่อได้ทันที) |
+| **Presentation Assets & Slide Summary** | **Done** | กราฟ 300 DPI 9 รูป (`01_`–`09_`) + พิมพ์เขียวสไลด์ 10 หน้า & คู่มือตอบคำถามกรรมการใน [summary_report.md](presentation-assets/summary_report.md) |
+| **Phase 3: Interactive Web Simulator UI** | **Delegated** | อยู่ระหว่างการพัฒนาโดยทีมเว็บของผู้ใช้งานโดยอ้างอิงจาก `WEB_HANDOFF_SPEC.md` และ `model_artifacts.json` |
 
 ---
 
@@ -59,5 +60,5 @@
 
 - **Plan & Scripts:** [PROJECT_PLAN.md](PROJECT_PLAN.md), `ds-pipeline/requirements.txt`, `ds-pipeline/scripts/00_fetch_raw_data.py`, `ds-pipeline/scripts/01_data_gate_audit.py`, `ds-pipeline/scripts/01_prepare_data.py`, `ds-pipeline/scripts/02_train_and_export.py`, `ds-pipeline/scripts/03_stress_test_volatility.py`
 - **Processed Outputs & Reports:** `ds-pipeline/data/processed/clean_merged_dataset.csv`, `vientiane_reference.json`, `stress_test_results.json`, `phase1_data_gate_report.md`, `phase2_modeling_report.md`, `phase2_stress_test_report.md`
-- **Web Artifact:** [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`16` keys, `v2-full-scope` + `stress_test_summary`)
-- **Presentation Charts (`presentation-assets/`):** `01_eda_waste_vs_emissions.png` ถึง `09_cross_regional_and_social_impact.png` (9 ไฟล์ 300 DPI)
+- **Web Handoff:** [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`16` keys, `v2-full-scope` + `stress_test_summary`), [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md)
+- **Presentation Assets (`presentation-assets/`):** `01_eda_waste_vs_emissions.png` ถึง `09_cross_regional_and_social_impact.png` (9 ไฟล์ 300 DPI) + [summary_report.md](presentation-assets/summary_report.md)
