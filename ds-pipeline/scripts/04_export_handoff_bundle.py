@@ -90,14 +90,15 @@ def write_team_readme(dst: Path) -> None:
 ## 1. ใครต้องเปิดโฟลเดอร์ไหน?
 
 ### A. เพื่อนที่รับหน้าที่ทำสไลด์ → เปิดโฟลเดอร์ `presentation/`
-- [`01_summary_report_numbers.md`](presentation/01_summary_report_numbers.md) — **ผังสไลด์ 10 หน้า + ตารางตัวเลขจริงทั้งหมด** (เทียบโมเดล, กลุ่มประเทศ, เวียงจันทน์ 2 สเกล, Monte Carlo, Social Co-Benefits) + แนวตอบ Q&A
+- [`01_summary_report_numbers.md`](presentation/01_summary_report_numbers.md) — **ผังสไลด์ 10 หน้า + ตารางตัวเลขจริงทั้งหมด** (Scenario Explorer & Empirical Critical Benchmark `29.4 [19.7–41.4]`, เทียบโมเดล, เวียงจันทน์ 2 สเกล, True IPCC Tier-2 FOD, Monte Carlo, Social Co-Benefits) + แนวตอบ Q&A
 - [`02_story_and_methodology_plain.md`](presentation/02_story_and_methodology_plain.md) — สรุปหัวข้อ & ขบวนการ 5 ก้าวแบบภาษาคนทั่วไป (ไว้อ่านเข้าใจภาพรวมใน 2 นาที)
-- `charts/01_*.png` ถึง `charts/12_*.png` — รูปกราฟความละเอียดสูง **300 DPI** (พร้อมวางลง PowerPoint / Canva ได้เลย รวมถึงกราฟ Entropy/SDE และ Geo-Climate Engine)
+- `charts/01_*.png` ถึง `charts/13_*.png` — รูปกราฟความละเอียดสูง **300 DPI** (ครบทั้งชุดหลัก, Entropy/SDE, Geo-Climate Engine และ Scientific Hardening Chart 13)
 
 ### B. เพื่อนที่รับหน้าที่ทำหน้าเว็บ → เปิดโฟลเดอร์ `web-handoff/`
-- [`model_artifacts.json`](web-handoff/model_artifacts.json) — ไฟล์ข้อมูลกลางหนึ่งเดียว (`17` keys: ค่าสัมประสิทธิ์ Ridge, 126 ประเทศ, 7 ภูมิภาค + ASEAN, เส้นจำลอง 2 สเกล, Social Co-Benefits, Monte Carlo & Tornado และชุดวิเคราะห์ Entropy & SDE)
-- [`geo_engine_presets.json`](web-handoff/geo_engine_presets.json) — ข้อมูลจำลอง 10 เมืองจริงทั่วโลก (ลาว, อาเซียน, เมกา, ยุโรป, รัสเซีย/ไซบีเรีย, ญี่ปุ่น) สำหรับฟีเจอร์ย้ายพื้นที่
-- [`WEB_HANDOFF_SPEC.md`](web-handoff/WEB_HANDOFF_SPEC.md) — คู่มือสคีมา + โค้ดสูตรคำนวณฝั่ง Client (`JS/TS`) + **ตาราง Parity Test Fixtures** สำหรับเช็กว่าเลขบนเว็บตรงกับ Python (`<= 0.005`) และคำแนะนำให้เว็บทำงานแบบ **Offline 100%**
+- [`model_artifacts.json`](web-handoff/model_artifacts.json) — ไฟล์ข้อมูลกลางหนึ่งเดียว (`18` keys: ค่าสัมประสิทธิ์ Ridge, 126 ประเทศ, 7 ภูมิภาค + ASEAN, เส้นจำลอง 2 สเกล, Social Co-Benefits, Monte Carlo & Tornado, Entropy & SDE และ `scientific_hardening` ที่มีช่วง `95% CI` รายปี + `P95` bounds)
+- [`model_artifacts.schema.json`](web-handoff/model_artifacts.schema.json) — Draft-07 JSON Schema สำหรับ validate `model_artifacts.json` อัตโนมัติ
+- [`geo_engine_presets.json`](web-handoff/geo_engine_presets.json) — ข้อมูลจำลอง 10 เมืองจริงทั่วโลก พร้อมสถานะ `extrapolation_status`
+- [`WEB_HANDOFF_SPEC.md`](web-handoff/WEB_HANDOFF_SPEC.md) — คู่มือสคีมา + โค้ดสูตรคำนวณฝั่ง Client (`JS/TS`) + **ตาราง Parity Test Fixtures** (`<= 0.005`) และคำแนะนำให้เว็บทำงานแบบ **Offline 100%**
 
 ### C. ข้อมูลดิบคลีน & ตารางสำหรับเปิดใน Excel → เปิดโฟลเดอร์ `datasets/`
 - `clean_merged_dataset.csv` — ข้อมูลจริง `126` ประเทศ × `42` คอลัมน์ (World Bank + EDGAR)
@@ -105,17 +106,17 @@ def write_team_readme(dst: Path) -> None:
 - `cross_regional_benchmarks.csv` — ตารางเปรียบเทียบ **7 ภูมิภาค World Bank + ASEAN** (`8` แถว)
 - `laos_and_peers_benchmark.csv` — ข้อมูลเปรียบเทียบ **ลาว + 9 ประเทศคู่เทียบ** (`LAO, THA, VNM, KHM, IDN, PHL, IND, JPN, KOR, SGP`)
 - `social_co_benefits_summary.csv` — ตารางสรุปผลประโยชน์ต่อสังคม 15 ปี (`Policy Action` vs `BAU`)
-- `vientiane_reference.json`, `stress_test_results.json`, `entropy_stochastic_results.json`, และ `geo_climate_engine_results.json` — ข้อมูลอ้างอิงฉบับเต็ม
+- `vientiane_reference.json`, `stress_test_results.json`, `entropy_stochastic_results.json`, `geo_climate_engine_results.json`, และ `scientific_hardening_results.json` — ข้อมูลอ้างอิงฉบับเต็ม
 
 ### D. เอกสารวิชาการ & แผนโปรเจกต์ → เปิดโฟลเดอร์ `reports/`
-- `phase1_data_gate_report.md`, `phase2_modeling_report.md`, `phase2_stress_test_report.md`, `phase2_entropy_stochastic_report.md`, `phase2_geo_climate_engine_report.md`, `PROJECT_PLAN.md`, `PROGRESS.md`
+- [`MODEL_CARD.md`](reports/MODEL_CARD.md), `phase1_data_gate_report.md`, `phase2_modeling_report.md`, `phase2_stress_test_report.md`, `phase2_entropy_stochastic_report.md`, `phase2_geo_climate_engine_report.md`, `phase2_scientific_hardening_report.md`, `PROJECT_PLAN.md`, `PROGRESS.md`
 
 ---
 
 ## 2. กฎเหล็กตอนประกอบสไลด์กับหน้าเว็บ
-1. **ห้ามแก้ไขตัวเลขด้วยมือ:** ตัวเลขบนสไลด์และหน้าเว็บต้องดึงจาก `01_summary_report_numbers.md` / `model_artifacts.json` เพื่อให้ตรงกัน 100%
+1. **ใช้ภาษาแบบ Scenario Explorer & Critical Benchmark:** นำเสนอว่าเป็น *แบบจำลองเปรียบเทียบฉากทัศน์เชิงประจักษ์* (ไม่ใช่พยากรณ์ค่าจริงจุดเดียวหรือผล causal RCT) และตัวเลข PM2.5 เป็นอัตราปล่อย **Emission Loading (`kg/km²/yr`)** ไม่ใช่ความเข้มข้นอากาศ (`µg/m³`)
 2. **Offline Ready:** เว็บ Simulator ต้องเปิดใช้งานได้แม้ไม่มีอินเทอร์เน็ตในวันแข่งขัน
-3. **เปิดเผยข้อจำกัดอย่างซื่อสัตย์:** ระบุชัดเจนว่าโมเดลตัดน้ำเสีย (`4.D`) ออก และใช้บัญชีฟิสิกส์ **Bottom-up Wiedinmyer (2014) / IPCC (`9.8 kg PM2.5/t`)** สำหรับควันเผาขยะกลางแจ้งหลัง Regression ดิบ `4.C` ไม่ผ่าน CV (`R² = -0.14`) โดยชี้แจงความต่างของสเกลเทียบกับคลังข้อมูล EDGAR อย่างโปร่งใส
+3. **เปิดเผยข้อจำกัดอย่างซื่อสัตย์:** ระบุชัดเจนว่าตัดน้ำเสีย (`4.D`) ออก, ใช้ 100% ข้อมูลเปิดจริงร่วมกับ engineering proxies ที่มีเอกสารกำกับ (`MODEL_CARD.md`), และใช้ **Bottom-up Wiedinmyer (2014) / IPCC (`9.8 kg PM2.5/t`)** หลัง Regression `4.C` ไม่ผ่าน CV (`R² = -0.14`)
 """
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(content, encoding="utf-8")
@@ -212,7 +213,7 @@ def main() -> None:
     )
 
     chart_files = sorted(PRES_DIR.glob("[0-9][0-9]_*.png"))
-    assert len(chart_files) == 12, f"Expected 12 presentation PNGs, found {len(chart_files)}"
+    assert len(chart_files) == 13, f"Expected 13 presentation PNGs, found {len(chart_files)}"
     for ch in chart_files:
         copy_verified(ch, charts_out / ch.name)
 
@@ -221,6 +222,7 @@ def main() -> None:
     copy_verified(src_artifacts, web_out / "model_artifacts.json")
     copy_verified(WEB_DIR / "WEB_HANDOFF_SPEC.md", web_out / "WEB_HANDOFF_SPEC.md")
     copy_verified(WEB_DIR / "src" / "data" / "geo_engine_presets.json", web_out / "geo_engine_presets.json")
+    copy_verified(WEB_DIR / "model_artifacts.schema.json", web_out / "model_artifacts.schema.json")
 
     # Datasets (raw clean + Excel CSVs)
     copy_verified(DS_PROCESSED / "clean_merged_dataset.csv", data_out / "clean_merged_dataset.csv")
@@ -228,6 +230,7 @@ def main() -> None:
     copy_verified(DS_PROCESSED / "stress_test_results.json", data_out / "stress_test_results.json")
     copy_verified(DS_PROCESSED / "entropy_stochastic_results.json", data_out / "entropy_stochastic_results.json")
     copy_verified(DS_PROCESSED / "geo_climate_engine_results.json", data_out / "geo_climate_engine_results.json")
+    copy_verified(DS_PROCESSED / "scientific_hardening_results.json", data_out / "scientific_hardening_results.json")
 
     artifacts = json.loads(src_artifacts.read_text(encoding="utf-8"))
     csv_counts = export_excel_csvs(artifacts, data_out)
@@ -239,9 +242,18 @@ def main() -> None:
         "phase2_stress_test_report.md",
         "phase2_entropy_stochastic_report.md",
         "phase2_geo_climate_engine_report.md",
+        "phase2_scientific_hardening_report.md",
     ]:
         copy_verified(DS_PROCESSED / fname, rep_out / fname)
     copy_verified(ROOT_DIR / "PROJECT_PLAN.md", rep_out / "PROJECT_PLAN.md")
+    copy_markdown_rewritten(
+        ROOT_DIR / "MODEL_CARD.md",
+        rep_out / "MODEL_CARD.md",
+        replacements=[
+            ("[MANIFEST.json](ds-pipeline/data/raw/MANIFEST.json)", "`ds-pipeline/data/raw/MANIFEST.json`"),
+            ("[geo_engine_presets.json](web-simulator/src/data/geo_engine_presets.json)", "[geo_engine_presets.json](../web-handoff/geo_engine_presets.json)"),
+        ],
+    )
     copy_markdown_rewritten(
         ROOT_DIR / "PROGRESS.md",
         rep_out / "PROGRESS.md",
@@ -249,14 +261,20 @@ def main() -> None:
             ("(ds-pipeline/data/processed/phase1_data_gate_report.md)", "(phase1_data_gate_report.md)"),
             ("(ds-pipeline/data/processed/phase2_entropy_stochastic_report.md)", "(phase2_entropy_stochastic_report.md)"),
             ("(ds-pipeline/data/processed/phase2_geo_climate_engine_report.md)", "(phase2_geo_climate_engine_report.md)"),
+            ("(ds-pipeline/data/processed/phase2_scientific_hardening_report.md)", "(phase2_scientific_hardening_report.md)"),
             ("(ds-pipeline/data/processed/clean_merged_dataset.csv)", "(../datasets/clean_merged_dataset.csv)"),
             ("(web-simulator/src/data/model_artifacts.json)", "(../web-handoff/model_artifacts.json)"),
+            ("(web-simulator/model_artifacts.schema.json)", "(../web-handoff/model_artifacts.schema.json)"),
             ("(web-simulator/src/data/geo_engine_presets.json)", "(../web-handoff/geo_engine_presets.json)"),
             ("(web-simulator/WEB_HANDOFF_SPEC.md)", "(../web-handoff/WEB_HANDOFF_SPEC.md)"),
             ("(presentation-assets/summary_report.md)", "(../presentation/01_summary_report_numbers.md)"),
             ("(presentation-assets/story_and_methodology_plain.md)", "(../presentation/02_story_and_methodology_plain.md)"),
+            ("(MODEL_CARD.md)", "(MODEL_CARD.md)"),
             ("[geo_waste_engine.py](ds-pipeline/engine/geo_waste_engine.py)", "`geo_waste_engine.py`"),
+            ("[ipcc_fod_process.py](ds-pipeline/engine/ipcc_fod_process.py)", "`ipcc_fod_process.py`"),
             ("[06_run_geo_climate_engine.py](ds-pipeline/scripts/06_run_geo_climate_engine.py)", "`06_run_geo_climate_engine.py`"),
+            ("[07_scientific_hardening.py](ds-pipeline/scripts/07_scientific_hardening.py)", "`07_scientific_hardening.py`"),
+            ("[tests/](tests/test_models_and_ipcc_physics.py)", "`tests/`"),
         ],
     )
 
@@ -281,6 +299,7 @@ def main() -> None:
         "sic-waste-simulator-handoff/presentation/01_summary_report_numbers.md",
         "sic-waste-simulator-handoff/presentation/02_story_and_methodology_plain.md",
         "sic-waste-simulator-handoff/web-handoff/model_artifacts.json",
+        "sic-waste-simulator-handoff/web-handoff/model_artifacts.schema.json",
         "sic-waste-simulator-handoff/web-handoff/geo_engine_presets.json",
         "sic-waste-simulator-handoff/web-handoff/WEB_HANDOFF_SPEC.md",
         "sic-waste-simulator-handoff/datasets/clean_merged_dataset.csv",
@@ -292,8 +311,11 @@ def main() -> None:
         "sic-waste-simulator-handoff/datasets/stress_test_results.json",
         "sic-waste-simulator-handoff/datasets/entropy_stochastic_results.json",
         "sic-waste-simulator-handoff/datasets/geo_climate_engine_results.json",
+        "sic-waste-simulator-handoff/datasets/scientific_hardening_results.json",
+        "sic-waste-simulator-handoff/reports/MODEL_CARD.md",
         "sic-waste-simulator-handoff/reports/phase2_entropy_stochastic_report.md",
         "sic-waste-simulator-handoff/reports/phase2_geo_climate_engine_report.md",
+        "sic-waste-simulator-handoff/reports/phase2_scientific_hardening_report.md",
         "sic-waste-simulator-handoff/reports/PROGRESS.md",
         *[f"sic-waste-simulator-handoff/presentation/charts/{ch.name}" for ch in chart_files],
     ]

@@ -1,0 +1,2075 @@
+{
+  "generated_at": "2026-11-27T16:38:37.202247+00:00",
+  "random_state": 42,
+  "area_decoupled_and_confounder_audit": {
+    "n_samples": 126,
+    "cv_protocol": "5-Fold x 10 Repeated K-Fold (Ridge alpha=2.0)",
+    "pearson_r_log_total_msw_vs_total_ghg": 0.9094,
+    "pearson_r_log_waste_density_vs_ghg_density": 0.8736,
+    "specifications": [
+      {
+        "spec_id": "density_baseline",
+        "label": "Per-km2 Density Baseline: log1p(GHG/km2) ~ log1p(WD) + mgmt4",
+        "n_features": 5,
+        "cv_r2": 0.7776,
+        "cv_r2_std": 0.0646,
+        "cv_rmse_log": 0.7,
+        "cv_median_ape": 42.2,
+        "coef_pct_controlled": -0.2771,
+        "coef_collection_rate": 0.2436,
+        "coef_scale_driver": 1.3762
+      },
+      {
+        "spec_id": "total_no_area",
+        "label": "Area-Decoupled Totals (NO Area Divisor): log1p(Total GHG) ~ log1p(Total MSW) + mgmt4",
+        "n_features": 5,
+        "cv_r2": 0.8404,
+        "cv_r2_std": 0.0536,
+        "cv_rmse_log": 0.8188,
+        "cv_median_ape": 39.9,
+        "coef_pct_controlled": -0.272,
+        "coef_collection_rate": 0.2252,
+        "coef_scale_driver": 1.9487
+      },
+      {
+        "spec_id": "total_plus_area",
+        "label": "Total Volume + Area Offset: log1p(Total GHG) ~ log1p(Total MSW) + log1p(Area) + mgmt4",
+        "n_features": 6,
+        "cv_r2": 0.839,
+        "cv_r2_std": 0.0634,
+        "cv_rmse_log": 0.8177,
+        "cv_median_ape": 40.1,
+        "coef_pct_controlled": -0.2424,
+        "coef_collection_rate": 0.2761,
+        "coef_scale_driver": 1.7306
+      },
+      {
+        "spec_id": "density_plus_area",
+        "label": "Density + Country Scale: log1p(GHG/km2) ~ log1p(WD) + log1p(Area) + mgmt4",
+        "n_features": 6,
+        "cv_r2": 0.7816,
+        "cv_r2_std": 0.0631,
+        "cv_rmse_log": 0.6935,
+        "cv_median_ape": 41.2,
+        "coef_pct_controlled": -0.2281,
+        "coef_collection_rate": 0.2367,
+        "coef_scale_driver": 1.2677
+      },
+      {
+        "spec_id": "intensity_per_ton_mgmt_only",
+        "label": "Mass-Normalized Intensity Only: log1p(GHG/ton) ~ mgmt4",
+        "n_features": 4,
+        "cv_r2": 0.1326,
+        "cv_r2_std": 0.1733,
+        "cv_rmse_log": 0.2607,
+        "cv_median_ape": 43.0,
+        "coef_pct_controlled": -0.1253,
+        "coef_collection_rate": 0.1111,
+        "coef_scale_driver": 0.0
+      },
+      {
+        "spec_id": "intensity_per_ton_plus_area",
+        "label": "Mass-Normalized Intensity + Area: log1p(GHG/ton) ~ mgmt4 + log1p(Area)",
+        "n_features": 5,
+        "cv_r2": 0.116,
+        "cv_r2_std": 0.1956,
+        "cv_rmse_log": 0.2625,
+        "cv_median_ape": 42.5,
+        "coef_pct_controlled": -0.1216,
+        "coef_collection_rate": 0.1068,
+        "coef_scale_driver": 0.0
+      },
+      {
+        "spec_id": "density_plus_income_controls",
+        "label": "Income-Controlled Density: log1p(GHG/km2) ~ log1p(WD) + mgmt4 + Income Tiers",
+        "n_features": 8,
+        "cv_r2": 0.784,
+        "cv_r2_std": 0.0611,
+        "cv_rmse_log": 0.6908,
+        "cv_median_ape": 42.4,
+        "coef_pct_controlled": -0.3189,
+        "coef_collection_rate": 0.0871,
+        "coef_scale_driver": 1.3657
+      },
+      {
+        "spec_id": "density_plus_region_controls",
+        "label": "Region-Controlled Density: log1p(GHG/km2) ~ log1p(WD) + mgmt4 + WB Regions",
+        "n_features": 11,
+        "cv_r2": 0.7608,
+        "cv_r2_std": 0.0646,
+        "cv_rmse_log": 0.7277,
+        "cv_median_ape": 45.6,
+        "coef_pct_controlled": -0.2858,
+        "coef_collection_rate": 0.2058,
+        "coef_scale_driver": 1.3788
+      }
+    ],
+    "interpretation": "Removing land area completely (Total GHG ~ Total MSW + mgmt4) raises CV R2 from 0.7776 to 0.8404 (Pearson r=0.9094), confirming that per-km2 predictive skill is driven by physical waste mass rather than shared-denominator coupling. Management coefficients remain stable under Income/Region controls, though pure per-ton intensity CV R2=0.1326 highlights why policy sliders represent empirical scenarios rather than RCT causal estimates."
+  },
+  "true_ipcc_tier2_process_comparison": {
+    "parameters": {
+      "vientiane_composition": {
+        "food": 0.34,
+        "yard": 0.3,
+        "paper": 0.07
+      },
+      "doc_defaults": {
+        "food": 0.15,
+        "yard": 0.2,
+        "paper": 0.4
+      },
+      "k_tropical_wet_per_yr": {
+        "food": 0.185,
+        "yard": 0.1,
+        "paper": 0.07
+      },
+      "doc_f": 0.5,
+      "f_ch4": 0.5,
+      "mcf_landfill": 0.8,
+      "mcf_open_dump": 0.4,
+      "gwp_ch4_ar5": 28.0,
+      "open_burn_fossil_co2e_t_per_t": 0.45,
+      "reference": "IPCC 2006 Vol. 5 Ch. 3 (Eq. 3.1-3.6, Tables 2.4, 3.1, 3.3)"
+    },
+    "laos_national_cross_check": {
+      "edgar_actual_t_km2_yr": 0.6388,
+      "ipcc_process_total_t_km2_yr": 1.0802,
+      "ipcc_ch4_co2e_t_km2_yr": 0.9053,
+      "ipcc_burn_co2e_t_km2_yr": 0.175
+    },
+    "vientiane_spatial_views": {
+      "prefecture": {
+        "base_waste_density_kg_km2_day": 162.5,
+        "area_km2": 3920.0,
+        "scenarios": {
+          "low": {
+            "year0_process_ghg": 34.0827,
+            "year0_ch4_co2e": 27.7837,
+            "year0_open_burn_co2e": 6.299,
+            "year15_process_ghg": 31.2199,
+            "year15_ch4_co2e": 29.6714,
+            "year15_open_burn_co2e": 1.5485,
+            "year15_cumulative_process_ghg": 500.5,
+            "year15_ridge_ghg": 30.2066,
+            "year15_ridge_fod_blend_ghg": 27.653,
+            "trajectory": [
+              {
+                "year": 0,
+                "waste_density": 162.5,
+                "ch4_tons_km2_yr": 0.9923,
+                "ch4_co2e_t_km2_yr": 27.7837,
+                "open_burn_co2e_t_km2_yr": 6.299,
+                "total_process_ghg_t_km2_yr": 34.0827,
+                "cumulative_process_ghg_t_km2": 34.08,
+                "ddocm_stock_t_km2": 14.5
+              },
+              {
+                "year": 1,
+                "waste_density": 166.579,
+                "ch4_tons_km2_yr": 1.027,
+                "ch4_co2e_t_km2_yr": 28.7562,
+                "open_burn_co2e_t_km2_yr": 5.3846,
+                "total_process_ghg_t_km2_yr": 34.1407,
+                "cumulative_process_ghg_t_km2": 68.22,
+                "ddocm_stock_t_km2": 14.83
+              },
+              {
+                "year": 2,
+                "waste_density": 170.76,
+                "ch4_tons_km2_yr": 1.0496,
+                "ch4_co2e_t_km2_yr": 29.3887,
+                "open_burn_co2e_t_km2_yr": 4.4203,
+                "total_process_ghg_t_km2_yr": 33.809,
+                "cumulative_process_ghg_t_km2": 102.03,
+                "ddocm_stock_t_km2": 15.03
+              },
+              {
+                "year": 3,
+                "waste_density": 175.046,
+                "ch4_tons_km2_yr": 1.0612,
+                "ch4_co2e_t_km2_yr": 29.7124,
+                "open_burn_co2e_t_km2_yr": 3.4042,
+                "total_process_ghg_t_km2_yr": 33.1165,
+                "cumulative_process_ghg_t_km2": 135.15,
+                "ddocm_stock_t_km2": 15.09
+              },
+              {
+                "year": 4,
+                "waste_density": 179.44,
+                "ch4_tons_km2_yr": 1.0626,
+                "ch4_co2e_t_km2_yr": 29.7529,
+                "open_burn_co2e_t_km2_yr": 2.3343,
+                "total_process_ghg_t_km2_yr": 32.0872,
+                "cumulative_process_ghg_t_km2": 167.24,
+                "ddocm_stock_t_km2": 15.02
+              },
+              {
+                "year": 5,
+                "waste_density": 183.944,
+                "ch4_tons_km2_yr": 1.0547,
+                "ch4_co2e_t_km2_yr": 29.5317,
+                "open_burn_co2e_t_km2_yr": 1.2085,
+                "total_process_ghg_t_km2_yr": 30.7402,
+                "cumulative_process_ghg_t_km2": 197.98,
+                "ddocm_stock_t_km2": 14.84
+              },
+              {
+                "year": 6,
+                "waste_density": 188.561,
+                "ch4_tons_km2_yr": 1.0381,
+                "ch4_co2e_t_km2_yr": 29.0662,
+                "open_burn_co2e_t_km2_yr": 1.2388,
+                "total_process_ghg_t_km2_yr": 30.3051,
+                "cumulative_process_ghg_t_km2": 228.28,
+                "ddocm_stock_t_km2": 14.72
+              },
+              {
+                "year": 7,
+                "waste_density": 193.293,
+                "ch4_tons_km2_yr": 1.0266,
+                "ch4_co2e_t_km2_yr": 28.7459,
+                "open_burn_co2e_t_km2_yr": 1.2699,
+                "total_process_ghg_t_km2_yr": 30.0158,
+                "cumulative_process_ghg_t_km2": 258.3,
+                "ddocm_stock_t_km2": 14.65
+              },
+              {
+                "year": 8,
+                "waste_density": 198.145,
+                "ch4_tons_km2_yr": 1.0197,
+                "ch4_co2e_t_km2_yr": 28.5519,
+                "open_burn_co2e_t_km2_yr": 1.3018,
+                "total_process_ghg_t_km2_yr": 29.8537,
+                "cumulative_process_ghg_t_km2": 288.15,
+                "ddocm_stock_t_km2": 14.63
+              },
+              {
+                "year": 9,
+                "waste_density": 203.118,
+                "ch4_tons_km2_yr": 1.0167,
+                "ch4_co2e_t_km2_yr": 28.4685,
+                "open_burn_co2e_t_km2_yr": 1.3345,
+                "total_process_ghg_t_km2_yr": 29.803,
+                "cumulative_process_ghg_t_km2": 317.95,
+                "ddocm_stock_t_km2": 14.65
+              },
+              {
+                "year": 10,
+                "waste_density": 208.217,
+                "ch4_tons_km2_yr": 1.0172,
+                "ch4_co2e_t_km2_yr": 28.4822,
+                "open_burn_co2e_t_km2_yr": 1.368,
+                "total_process_ghg_t_km2_yr": 29.8502,
+                "cumulative_process_ghg_t_km2": 347.8,
+                "ddocm_stock_t_km2": 14.71
+              },
+              {
+                "year": 11,
+                "waste_density": 213.443,
+                "ch4_tons_km2_yr": 1.0208,
+                "ch4_co2e_t_km2_yr": 28.5819,
+                "open_burn_co2e_t_km2_yr": 1.4023,
+                "total_process_ghg_t_km2_yr": 29.9843,
+                "cumulative_process_ghg_t_km2": 377.79,
+                "ddocm_stock_t_km2": 14.8
+              },
+              {
+                "year": 12,
+                "waste_density": 218.8,
+                "ch4_tons_km2_yr": 1.0271,
+                "ch4_co2e_t_km2_yr": 28.7581,
+                "open_burn_co2e_t_km2_yr": 1.4375,
+                "total_process_ghg_t_km2_yr": 30.1956,
+                "cumulative_process_ghg_t_km2": 407.98,
+                "ddocm_stock_t_km2": 14.92
+              },
+              {
+                "year": 13,
+                "waste_density": 224.292,
+                "ch4_tons_km2_yr": 1.0358,
+                "ch4_co2e_t_km2_yr": 29.0027,
+                "open_burn_co2e_t_km2_yr": 1.4736,
+                "total_process_ghg_t_km2_yr": 30.4763,
+                "cumulative_process_ghg_t_km2": 438.46,
+                "ddocm_stock_t_km2": 15.08
+              },
+              {
+                "year": 14,
+                "waste_density": 229.922,
+                "ch4_tons_km2_yr": 1.0468,
+                "ch4_co2e_t_km2_yr": 29.3091,
+                "open_burn_co2e_t_km2_yr": 1.5106,
+                "total_process_ghg_t_km2_yr": 30.8197,
+                "cumulative_process_ghg_t_km2": 469.28,
+                "ddocm_stock_t_km2": 15.26
+              },
+              {
+                "year": 15,
+                "waste_density": 235.693,
+                "ch4_tons_km2_yr": 1.0597,
+                "ch4_co2e_t_km2_yr": 29.6714,
+                "open_burn_co2e_t_km2_yr": 1.5485,
+                "total_process_ghg_t_km2_yr": 31.2199,
+                "cumulative_process_ghg_t_km2": 500.5,
+                "ddocm_stock_t_km2": 15.46
+              }
+            ]
+          },
+          "mid": {
+            "year0_process_ghg": 34.0827,
+            "year0_ch4_co2e": 27.7837,
+            "year0_open_burn_co2e": 6.299,
+            "year15_process_ghg": 64.3544,
+            "year15_ch4_co2e": 51.7337,
+            "year15_open_burn_co2e": 12.6207,
+            "year15_cumulative_process_ghg": 756.32,
+            "year15_ridge_ghg": 45.6011,
+            "year15_ridge_fod_blend_ghg": 46.0833,
+            "trajectory": [
+              {
+                "year": 0,
+                "waste_density": 162.5,
+                "ch4_tons_km2_yr": 0.9923,
+                "ch4_co2e_t_km2_yr": 27.7837,
+                "open_burn_co2e_t_km2_yr": 6.299,
+                "total_process_ghg_t_km2_yr": 34.0827,
+                "cumulative_process_ghg_t_km2": 34.08,
+                "ddocm_stock_t_km2": 14.5
+              },
+              {
+                "year": 1,
+                "waste_density": 170.206,
+                "ch4_tons_km2_yr": 1.027,
+                "ch4_co2e_t_km2_yr": 28.7562,
+                "open_burn_co2e_t_km2_yr": 6.5977,
+                "total_process_ghg_t_km2_yr": 35.3539,
+                "cumulative_process_ghg_t_km2": 69.44,
+                "ddocm_stock_t_km2": 15.03
+              },
+              {
+                "year": 2,
+                "waste_density": 178.277,
+                "ch4_tons_km2_yr": 1.0649,
+                "ch4_co2e_t_km2_yr": 29.8162,
+                "open_burn_co2e_t_km2_yr": 6.9105,
+                "total_process_ghg_t_km2_yr": 36.7267,
+                "cumulative_process_ghg_t_km2": 106.16,
+                "ddocm_stock_t_km2": 15.6
+              },
+              {
+                "year": 3,
+                "waste_density": 186.731,
+                "ch4_tons_km2_yr": 1.1058,
+                "ch4_co2e_t_km2_yr": 30.9623,
+                "open_burn_co2e_t_km2_yr": 7.2382,
+                "total_process_ghg_t_km2_yr": 38.2006,
+                "cumulative_process_ghg_t_km2": 144.36,
+                "ddocm_stock_t_km2": 16.22
+              },
+              {
+                "year": 4,
+                "waste_density": 195.586,
+                "ch4_tons_km2_yr": 1.1498,
+                "ch4_co2e_t_km2_yr": 32.1939,
+                "open_burn_co2e_t_km2_yr": 7.5815,
+                "total_process_ghg_t_km2_yr": 39.7754,
+                "cumulative_process_ghg_t_km2": 184.14,
+                "ddocm_stock_t_km2": 16.87
+              },
+              {
+                "year": 5,
+                "waste_density": 204.86,
+                "ch4_tons_km2_yr": 1.1968,
+                "ch4_co2e_t_km2_yr": 33.511,
+                "open_burn_co2e_t_km2_yr": 7.941,
+                "total_process_ghg_t_km2_yr": 41.452,
+                "cumulative_process_ghg_t_km2": 225.59,
+                "ddocm_stock_t_km2": 17.57
+              },
+              {
+                "year": 6,
+                "waste_density": 214.575,
+                "ch4_tons_km2_yr": 1.2469,
+                "ch4_co2e_t_km2_yr": 34.9141,
+                "open_burn_co2e_t_km2_yr": 8.3176,
+                "total_process_ghg_t_km2_yr": 43.2317,
+                "cumulative_process_ghg_t_km2": 268.82,
+                "ddocm_stock_t_km2": 18.32
+              },
+              {
+                "year": 7,
+                "waste_density": 224.75,
+                "ch4_tons_km2_yr": 1.3002,
+                "ch4_co2e_t_km2_yr": 36.4043,
+                "open_burn_co2e_t_km2_yr": 8.712,
+                "total_process_ghg_t_km2_yr": 45.1163,
+                "cumulative_process_ghg_t_km2": 313.94,
+                "ddocm_stock_t_km2": 19.1
+              },
+              {
+                "year": 8,
+                "waste_density": 235.407,
+                "ch4_tons_km2_yr": 1.3565,
+                "ch4_co2e_t_km2_yr": 37.9833,
+                "open_burn_co2e_t_km2_yr": 9.1251,
+                "total_process_ghg_t_km2_yr": 47.1084,
+                "cumulative_process_ghg_t_km2": 361.05,
+                "ddocm_stock_t_km2": 19.93
+              },
+              {
+                "year": 9,
+                "waste_density": 246.571,
+                "ch4_tons_km2_yr": 1.4162,
+                "ch4_co2e_t_km2_yr": 39.6529,
+                "open_burn_co2e_t_km2_yr": 9.5578,
+                "total_process_ghg_t_km2_yr": 49.2107,
+                "cumulative_process_ghg_t_km2": 410.26,
+                "ddocm_stock_t_km2": 20.81
+              },
+              {
+                "year": 10,
+                "waste_density": 258.263,
+                "ch4_tons_km2_yr": 1.4791,
+                "ch4_co2e_t_km2_yr": 41.4156,
+                "open_burn_co2e_t_km2_yr": 10.011,
+                "total_process_ghg_t_km2_yr": 51.4266,
+                "cumulative_process_ghg_t_km2": 461.68,
+                "ddocm_stock_t_km2": 21.74
+              },
+              {
+                "year": 11,
+                "waste_density": 270.51,
+                "ch4_tons_km2_yr": 1.5455,
+                "ch4_co2e_t_km2_yr": 43.2741,
+                "open_burn_co2e_t_km2_yr": 10.4858,
+                "total_process_ghg_t_km2_yr": 53.7599,
+                "cumulative_process_ghg_t_km2": 515.44,
+                "ddocm_stock_t_km2": 22.71
+              },
+              {
+                "year": 12,
+                "waste_density": 283.337,
+                "ch4_tons_km2_yr": 1.6154,
+                "ch4_co2e_t_km2_yr": 45.2315,
+                "open_burn_co2e_t_km2_yr": 10.983,
+                "total_process_ghg_t_km2_yr": 56.2146,
+                "cumulative_process_ghg_t_km2": 571.66,
+                "ddocm_stock_t_km2": 23.74
+              },
+              {
+                "year": 13,
+                "waste_density": 296.773,
+                "ch4_tons_km2_yr": 1.689,
+                "ch4_co2e_t_km2_yr": 47.2914,
+                "open_burn_co2e_t_km2_yr": 11.5038,
+                "total_process_ghg_t_km2_yr": 58.7952,
+                "cumulative_process_ghg_t_km2": 630.45,
+                "ddocm_stock_t_km2": 24.82
+              },
+              {
+                "year": 14,
+                "waste_density": 310.846,
+                "ch4_tons_km2_yr": 1.7663,
+                "ch4_co2e_t_km2_yr": 49.4574,
+                "open_burn_co2e_t_km2_yr": 12.0493,
+                "total_process_ghg_t_km2_yr": 61.5068,
+                "cumulative_process_ghg_t_km2": 691.96,
+                "ddocm_stock_t_km2": 25.96
+              },
+              {
+                "year": 15,
+                "waste_density": 325.586,
+                "ch4_tons_km2_yr": 1.8476,
+                "ch4_co2e_t_km2_yr": 51.7337,
+                "open_burn_co2e_t_km2_yr": 12.6207,
+                "total_process_ghg_t_km2_yr": 64.3544,
+                "cumulative_process_ghg_t_km2": 756.32,
+                "ddocm_stock_t_km2": 27.15
+              }
+            ]
+          },
+          "high": {
+            "year0_process_ghg": 34.0827,
+            "year0_ch4_co2e": 27.7837,
+            "year0_open_burn_co2e": 6.299,
+            "year15_process_ghg": 93.0625,
+            "year15_ch4_co2e": 63.4658,
+            "year15_open_burn_co2e": 29.5967,
+            "year15_cumulative_process_ghg": 962.42,
+            "year15_ridge_ghg": 55.2836,
+            "year15_ridge_fod_blend_ghg": 58.7398,
+            "trajectory": [
+              {
+                "year": 0,
+                "waste_density": 162.5,
+                "ch4_tons_km2_yr": 0.9923,
+                "ch4_co2e_t_km2_yr": 27.7837,
+                "open_burn_co2e_t_km2_yr": 6.299,
+                "total_process_ghg_t_km2_yr": 34.0827,
+                "cumulative_process_ghg_t_km2": 34.08,
+                "ddocm_stock_t_km2": 14.5
+              },
+              {
+                "year": 1,
+                "waste_density": 173.365,
+                "ch4_tons_km2_yr": 1.027,
+                "ch4_co2e_t_km2_yr": 28.7562,
+                "open_burn_co2e_t_km2_yr": 7.7681,
+                "total_process_ghg_t_km2_yr": 36.5242,
+                "cumulative_process_ghg_t_km2": 70.61,
+                "ddocm_stock_t_km2": 15.09
+              },
+              {
+                "year": 2,
+                "waste_density": 184.957,
+                "ch4_tons_km2_yr": 1.0692,
+                "ch4_co2e_t_km2_yr": 29.9383,
+                "open_burn_co2e_t_km2_yr": 9.4054,
+                "total_process_ghg_t_km2_yr": 39.3437,
+                "cumulative_process_ghg_t_km2": 109.95,
+                "ddocm_stock_t_km2": 15.77
+              },
+              {
+                "year": 3,
+                "waste_density": 197.324,
+                "ch4_tons_km2_yr": 1.1188,
+                "ch4_co2e_t_km2_yr": 31.3273,
+                "open_burn_co2e_t_km2_yr": 11.227,
+                "total_process_ghg_t_km2_yr": 42.5543,
+                "cumulative_process_ghg_t_km2": 152.5,
+                "ddocm_stock_t_km2": 16.56
+              },
+              {
+                "year": 4,
+                "waste_density": 210.518,
+                "ch4_tons_km2_yr": 1.1758,
+                "ch4_co2e_t_km2_yr": 32.923,
+                "open_burn_co2e_t_km2_yr": 13.2501,
+                "total_process_ghg_t_km2_yr": 46.1731,
+                "cumulative_process_ghg_t_km2": 198.68,
+                "ddocm_stock_t_km2": 17.44
+              },
+              {
+                "year": 5,
+                "waste_density": 224.594,
+                "ch4_tons_km2_yr": 1.2403,
+                "ch4_co2e_t_km2_yr": 34.7273,
+                "open_burn_co2e_t_km2_yr": 15.4936,
+                "total_process_ghg_t_km2_yr": 50.2209,
+                "cumulative_process_ghg_t_km2": 248.9,
+                "ddocm_stock_t_km2": 18.43
+              },
+              {
+                "year": 6,
+                "waste_density": 239.612,
+                "ch4_tons_km2_yr": 1.3123,
+                "ch4_co2e_t_km2_yr": 36.7443,
+                "open_burn_co2e_t_km2_yr": 16.5296,
+                "total_process_ghg_t_km2_yr": 53.2739,
+                "cumulative_process_ghg_t_km2": 302.17,
+                "ddocm_stock_t_km2": 19.5
+              },
+              {
+                "year": 7,
+                "waste_density": 255.633,
+                "ch4_tons_km2_yr": 1.3902,
+                "ch4_co2e_t_km2_yr": 38.927,
+                "open_burn_co2e_t_km2_yr": 17.6348,
+                "total_process_ghg_t_km2_yr": 56.5618,
+                "cumulative_process_ghg_t_km2": 358.73,
+                "ddocm_stock_t_km2": 20.66
+              },
+              {
+                "year": 8,
+                "waste_density": 272.726,
+                "ch4_tons_km2_yr": 1.4744,
+                "ch4_co2e_t_km2_yr": 41.2829,
+                "open_burn_co2e_t_km2_yr": 18.814,
+                "total_process_ghg_t_km2_yr": 60.0969,
+                "cumulative_process_ghg_t_km2": 418.83,
+                "ddocm_stock_t_km2": 21.9
+              },
+              {
+                "year": 9,
+                "waste_density": 290.961,
+                "ch4_tons_km2_yr": 1.565,
+                "ch4_co2e_t_km2_yr": 43.8206,
+                "open_burn_co2e_t_km2_yr": 20.072,
+                "total_process_ghg_t_km2_yr": 63.8926,
+                "cumulative_process_ghg_t_km2": 482.72,
+                "ddocm_stock_t_km2": 23.25
+              },
+              {
+                "year": 10,
+                "waste_density": 310.416,
+                "ch4_tons_km2_yr": 1.6625,
+                "ch4_co2e_t_km2_yr": 46.5497,
+                "open_burn_co2e_t_km2_yr": 21.414,
+                "total_process_ghg_t_km2_yr": 67.9637,
+                "cumulative_process_ghg_t_km2": 550.69,
+                "ddocm_stock_t_km2": 24.69
+              },
+              {
+                "year": 11,
+                "waste_density": 331.172,
+                "ch4_tons_km2_yr": 1.7672,
+                "ch4_co2e_t_km2_yr": 49.4805,
+                "open_burn_co2e_t_km2_yr": 22.8459,
+                "total_process_ghg_t_km2_yr": 72.3264,
+                "cumulative_process_ghg_t_km2": 623.01,
+                "ddocm_stock_t_km2": 26.24
+              },
+              {
+                "year": 12,
+                "waste_density": 353.315,
+                "ch4_tons_km2_yr": 1.8794,
+                "ch4_co2e_t_km2_yr": 52.6246,
+                "open_burn_co2e_t_km2_yr": 24.3734,
+                "total_process_ghg_t_km2_yr": 76.998,
+                "cumulative_process_ghg_t_km2": 700.01,
+                "ddocm_stock_t_km2": 27.9
+              },
+              {
+                "year": 13,
+                "waste_density": 376.939,
+                "ch4_tons_km2_yr": 1.9998,
+                "ch4_co2e_t_km2_yr": 55.9943,
+                "open_burn_co2e_t_km2_yr": 26.0031,
+                "total_process_ghg_t_km2_yr": 81.9974,
+                "cumulative_process_ghg_t_km2": 782.01,
+                "ddocm_stock_t_km2": 29.68
+              },
+              {
+                "year": 14,
+                "waste_density": 402.143,
+                "ch4_tons_km2_yr": 2.1287,
+                "ch4_co2e_t_km2_yr": 59.6032,
+                "open_burn_co2e_t_km2_yr": 27.7418,
+                "total_process_ghg_t_km2_yr": 87.345,
+                "cumulative_process_ghg_t_km2": 869.35,
+                "ddocm_stock_t_km2": 31.59
+              },
+              {
+                "year": 15,
+                "waste_density": 429.032,
+                "ch4_tons_km2_yr": 2.2666,
+                "ch4_co2e_t_km2_yr": 63.4658,
+                "open_burn_co2e_t_km2_yr": 29.5967,
+                "total_process_ghg_t_km2_yr": 93.0625,
+                "cumulative_process_ghg_t_km2": 962.42,
+                "ddocm_stock_t_km2": 33.63
+              }
+            ]
+          }
+        },
+        "process_ghg_avoided_15yr_tons": 1002814.0,
+        "process_cars_removed_per_yr": 14534.0
+      },
+      "urban_core": {
+        "base_waste_density_kg_km2_day": 697.65,
+        "area_km2": 348.0,
+        "scenarios": {
+          "low": {
+            "year0_process_ghg": 146.325,
+            "year0_ch4_co2e": 119.282,
+            "year0_open_burn_co2e": 27.043,
+            "year15_process_ghg": 134.0343,
+            "year15_ch4_co2e": 127.3862,
+            "year15_open_burn_co2e": 6.6481,
+            "year15_cumulative_process_ghg": 2148.76,
+            "year15_ridge_ghg": 102.8805,
+            "year15_ridge_fod_blend_ghg": 94.2881,
+            "trajectory": [
+              {
+                "year": 0,
+                "waste_density": 697.65,
+                "ch4_tons_km2_yr": 4.2601,
+                "ch4_co2e_t_km2_yr": 119.282,
+                "open_burn_co2e_t_km2_yr": 27.043,
+                "total_process_ghg_t_km2_yr": 146.325,
+                "cumulative_process_ghg_t_km2": 146.32,
+                "ddocm_stock_t_km2": 62.24
+              },
+              {
+                "year": 1,
+                "waste_density": 715.161,
+                "ch4_tons_km2_yr": 4.4092,
+                "ch4_co2e_t_km2_yr": 123.4569,
+                "open_burn_co2e_t_km2_yr": 23.1172,
+                "total_process_ghg_t_km2_yr": 146.5741,
+                "cumulative_process_ghg_t_km2": 292.9,
+                "ddocm_stock_t_km2": 63.68
+              },
+              {
+                "year": 2,
+                "waste_density": 733.112,
+                "ch4_tons_km2_yr": 4.5062,
+                "ch4_co2e_t_km2_yr": 126.1725,
+                "open_burn_co2e_t_km2_yr": 18.9772,
+                "total_process_ghg_t_km2_yr": 145.1497,
+                "cumulative_process_ghg_t_km2": 438.05,
+                "ddocm_stock_t_km2": 64.51
+              },
+              {
+                "year": 3,
+                "waste_density": 751.513,
+                "ch4_tons_km2_yr": 4.5558,
+                "ch4_co2e_t_km2_yr": 127.562,
+                "open_burn_co2e_t_km2_yr": 14.6148,
+                "total_process_ghg_t_km2_yr": 142.1768,
+                "cumulative_process_ghg_t_km2": 580.23,
+                "ddocm_stock_t_km2": 64.77
+              },
+              {
+                "year": 4,
+                "waste_density": 770.376,
+                "ch4_tons_km2_yr": 4.562,
+                "ch4_co2e_t_km2_yr": 127.7361,
+                "open_burn_co2e_t_km2_yr": 10.0215,
+                "total_process_ghg_t_km2_yr": 137.7576,
+                "cumulative_process_ghg_t_km2": 717.98,
+                "ddocm_stock_t_km2": 64.49
+              },
+              {
+                "year": 5,
+                "waste_density": 789.712,
+                "ch4_tons_km2_yr": 4.5281,
+                "ch4_co2e_t_km2_yr": 126.7863,
+                "open_burn_co2e_t_km2_yr": 5.1884,
+                "total_process_ghg_t_km2_yr": 131.9747,
+                "cumulative_process_ghg_t_km2": 849.96,
+                "ddocm_stock_t_km2": 63.71
+              },
+              {
+                "year": 6,
+                "waste_density": 809.534,
+                "ch4_tons_km2_yr": 4.4567,
+                "ch4_co2e_t_km2_yr": 124.788,
+                "open_burn_co2e_t_km2_yr": 5.3186,
+                "total_process_ghg_t_km2_yr": 130.1066,
+                "cumulative_process_ghg_t_km2": 980.06,
+                "ddocm_stock_t_km2": 63.18
+              },
+              {
+                "year": 7,
+                "waste_density": 829.853,
+                "ch4_tons_km2_yr": 4.4076,
+                "ch4_co2e_t_km2_yr": 123.4128,
+                "open_burn_co2e_t_km2_yr": 5.4521,
+                "total_process_ghg_t_km2_yr": 128.8649,
+                "cumulative_process_ghg_t_km2": 1108.93,
+                "ddocm_stock_t_km2": 62.89
+              },
+              {
+                "year": 8,
+                "waste_density": 850.682,
+                "ch4_tons_km2_yr": 4.3779,
+                "ch4_co2e_t_km2_yr": 122.58,
+                "open_burn_co2e_t_km2_yr": 5.589,
+                "total_process_ghg_t_km2_yr": 128.169,
+                "cumulative_process_ghg_t_km2": 1237.1,
+                "ddocm_stock_t_km2": 62.79
+              },
+              {
+                "year": 9,
+                "waste_density": 872.035,
+                "ch4_tons_km2_yr": 4.3651,
+                "ch4_co2e_t_km2_yr": 122.2217,
+                "open_burn_co2e_t_km2_yr": 5.7293,
+                "total_process_ghg_t_km2_yr": 127.951,
+                "cumulative_process_ghg_t_km2": 1365.05,
+                "ddocm_stock_t_km2": 62.88
+              },
+              {
+                "year": 10,
+                "waste_density": 893.923,
+                "ch4_tons_km2_yr": 4.3672,
+                "ch4_co2e_t_km2_yr": 122.2808,
+                "open_burn_co2e_t_km2_yr": 5.8731,
+                "total_process_ghg_t_km2_yr": 128.1538,
+                "cumulative_process_ghg_t_km2": 1493.2,
+                "ddocm_stock_t_km2": 63.14
+              },
+              {
+                "year": 11,
+                "waste_density": 916.36,
+                "ch4_tons_km2_yr": 4.3825,
+                "ch4_co2e_t_km2_yr": 122.7088,
+                "open_burn_co2e_t_km2_yr": 6.0205,
+                "total_process_ghg_t_km2_yr": 128.7293,
+                "cumulative_process_ghg_t_km2": 1621.93,
+                "ddocm_stock_t_km2": 63.54
+              },
+              {
+                "year": 12,
+                "waste_density": 939.361,
+                "ch4_tons_km2_yr": 4.4095,
+                "ch4_co2e_t_km2_yr": 123.4652,
+                "open_burn_co2e_t_km2_yr": 6.1716,
+                "total_process_ghg_t_km2_yr": 129.6368,
+                "cumulative_process_ghg_t_km2": 1751.57,
+                "ddocm_stock_t_km2": 64.07
+              },
+              {
+                "year": 13,
+                "waste_density": 962.939,
+                "ch4_tons_km2_yr": 4.447,
+                "ch4_co2e_t_km2_yr": 124.5154,
+                "open_burn_co2e_t_km2_yr": 6.3265,
+                "total_process_ghg_t_km2_yr": 130.842,
+                "cumulative_process_ghg_t_km2": 1882.41,
+                "ddocm_stock_t_km2": 64.73
+              },
+              {
+                "year": 14,
+                "waste_density": 987.108,
+                "ch4_tons_km2_yr": 4.494,
+                "ch4_co2e_t_km2_yr": 125.8306,
+                "open_burn_co2e_t_km2_yr": 6.4853,
+                "total_process_ghg_t_km2_yr": 132.3159,
+                "cumulative_process_ghg_t_km2": 2014.73,
+                "ddocm_stock_t_km2": 65.5
+              },
+              {
+                "year": 15,
+                "waste_density": 1011.885,
+                "ch4_tons_km2_yr": 4.5495,
+                "ch4_co2e_t_km2_yr": 127.3862,
+                "open_burn_co2e_t_km2_yr": 6.6481,
+                "total_process_ghg_t_km2_yr": 134.0343,
+                "cumulative_process_ghg_t_km2": 2148.76,
+                "ddocm_stock_t_km2": 66.38
+              }
+            ]
+          },
+          "mid": {
+            "year0_process_ghg": 146.325,
+            "year0_ch4_co2e": 119.282,
+            "year0_open_burn_co2e": 27.043,
+            "year15_process_ghg": 276.2883,
+            "year15_ch4_co2e": 222.1047,
+            "year15_open_burn_co2e": 54.1836,
+            "year15_cumulative_process_ghg": 3247.04,
+            "year15_ridge_ghg": 154.2404,
+            "year15_ridge_fod_blend_ghg": 156.4733,
+            "trajectory": [
+              {
+                "year": 0,
+                "waste_density": 697.65,
+                "ch4_tons_km2_yr": 4.2601,
+                "ch4_co2e_t_km2_yr": 119.282,
+                "open_burn_co2e_t_km2_yr": 27.043,
+                "total_process_ghg_t_km2_yr": 146.325,
+                "cumulative_process_ghg_t_km2": 146.32,
+                "ddocm_stock_t_km2": 62.24
+              },
+              {
+                "year": 1,
+                "waste_density": 730.733,
+                "ch4_tons_km2_yr": 4.4092,
+                "ch4_co2e_t_km2_yr": 123.4569,
+                "open_burn_co2e_t_km2_yr": 28.3254,
+                "total_process_ghg_t_km2_yr": 151.7823,
+                "cumulative_process_ghg_t_km2": 298.11,
+                "ddocm_stock_t_km2": 64.52
+              },
+              {
+                "year": 2,
+                "waste_density": 765.384,
+                "ch4_tons_km2_yr": 4.5717,
+                "ch4_co2e_t_km2_yr": 128.0077,
+                "open_burn_co2e_t_km2_yr": 29.6686,
+                "total_process_ghg_t_km2_yr": 157.6763,
+                "cumulative_process_ghg_t_km2": 455.78,
+                "ddocm_stock_t_km2": 66.99
+              },
+              {
+                "year": 3,
+                "waste_density": 801.678,
+                "ch4_tons_km2_yr": 4.7474,
+                "ch4_co2e_t_km2_yr": 132.9284,
+                "open_burn_co2e_t_km2_yr": 31.0755,
+                "total_process_ghg_t_km2_yr": 164.0038,
+                "cumulative_process_ghg_t_km2": 619.79,
+                "ddocm_stock_t_km2": 69.63
+              },
+              {
+                "year": 4,
+                "waste_density": 839.694,
+                "ch4_tons_km2_yr": 4.9363,
+                "ch4_co2e_t_km2_yr": 138.2159,
+                "open_burn_co2e_t_km2_yr": 32.5491,
+                "total_process_ghg_t_km2_yr": 170.765,
+                "cumulative_process_ghg_t_km2": 790.55,
+                "ddocm_stock_t_km2": 72.45
+              },
+              {
+                "year": 5,
+                "waste_density": 879.512,
+                "ch4_tons_km2_yr": 5.1382,
+                "ch4_co2e_t_km2_yr": 143.8704,
+                "open_burn_co2e_t_km2_yr": 34.0925,
+                "total_process_ghg_t_km2_yr": 177.963,
+                "cumulative_process_ghg_t_km2": 968.52,
+                "ddocm_stock_t_km2": 75.45
+              },
+              {
+                "year": 6,
+                "waste_density": 921.219,
+                "ch4_tons_km2_yr": 5.3534,
+                "ch4_co2e_t_km2_yr": 149.8943,
+                "open_burn_co2e_t_km2_yr": 35.7092,
+                "total_process_ghg_t_km2_yr": 185.6035,
+                "cumulative_process_ghg_t_km2": 1154.12,
+                "ddocm_stock_t_km2": 78.63
+              },
+              {
+                "year": 7,
+                "waste_density": 964.903,
+                "ch4_tons_km2_yr": 5.5819,
+                "ch4_co2e_t_km2_yr": 156.2922,
+                "open_burn_co2e_t_km2_yr": 37.4025,
+                "total_process_ghg_t_km2_yr": 193.6948,
+                "cumulative_process_ghg_t_km2": 1347.81,
+                "ddocm_stock_t_km2": 82.01
+              },
+              {
+                "year": 8,
+                "waste_density": 1010.659,
+                "ch4_tons_km2_yr": 5.824,
+                "ch4_co2e_t_km2_yr": 163.0709,
+                "open_burn_co2e_t_km2_yr": 39.1762,
+                "total_process_ghg_t_km2_yr": 202.2471,
+                "cumulative_process_ghg_t_km2": 1550.06,
+                "ddocm_stock_t_km2": 85.58
+              },
+              {
+                "year": 9,
+                "waste_density": 1058.584,
+                "ch4_tons_km2_yr": 6.08,
+                "ch4_co2e_t_km2_yr": 170.239,
+                "open_burn_co2e_t_km2_yr": 41.0339,
+                "total_process_ghg_t_km2_yr": 211.2728,
+                "cumulative_process_ghg_t_km2": 1761.33,
+                "ddocm_stock_t_km2": 89.35
+              },
+              {
+                "year": 10,
+                "waste_density": 1108.782,
+                "ch4_tons_km2_yr": 6.3502,
+                "ch4_co2e_t_km2_yr": 177.8066,
+                "open_burn_co2e_t_km2_yr": 42.9797,
+                "total_process_ghg_t_km2_yr": 220.7863,
+                "cumulative_process_ghg_t_km2": 1982.12,
+                "ddocm_stock_t_km2": 93.33
+              },
+              {
+                "year": 11,
+                "waste_density": 1161.361,
+                "ch4_tons_km2_yr": 6.6352,
+                "ch4_co2e_t_km2_yr": 185.7856,
+                "open_burn_co2e_t_km2_yr": 45.0178,
+                "total_process_ghg_t_km2_yr": 230.8034,
+                "cumulative_process_ghg_t_km2": 2212.92,
+                "ddocm_stock_t_km2": 97.51
+              },
+              {
+                "year": 12,
+                "waste_density": 1216.432,
+                "ch4_tons_km2_yr": 6.9353,
+                "ch4_co2e_t_km2_yr": 194.1895,
+                "open_burn_co2e_t_km2_yr": 47.1526,
+                "total_process_ghg_t_km2_yr": 241.342,
+                "cumulative_process_ghg_t_km2": 2454.27,
+                "ddocm_stock_t_km2": 101.92
+              },
+              {
+                "year": 13,
+                "waste_density": 1274.116,
+                "ch4_tons_km2_yr": 7.2512,
+                "ch4_co2e_t_km2_yr": 203.0329,
+                "open_burn_co2e_t_km2_yr": 49.3885,
+                "total_process_ghg_t_km2_yr": 252.4215,
+                "cumulative_process_ghg_t_km2": 2706.69,
+                "ddocm_stock_t_km2": 106.56
+              },
+              {
+                "year": 14,
+                "waste_density": 1334.534,
+                "ch4_tons_km2_yr": 7.5833,
+                "ch4_co2e_t_km2_yr": 212.3321,
+                "open_burn_co2e_t_km2_yr": 51.7305,
+                "total_process_ghg_t_km2_yr": 264.0627,
+                "cumulative_process_ghg_t_km2": 2970.75,
+                "ddocm_stock_t_km2": 111.44
+              },
+              {
+                "year": 15,
+                "waste_density": 1397.818,
+                "ch4_tons_km2_yr": 7.9323,
+                "ch4_co2e_t_km2_yr": 222.1047,
+                "open_burn_co2e_t_km2_yr": 54.1836,
+                "total_process_ghg_t_km2_yr": 276.2883,
+                "cumulative_process_ghg_t_km2": 3247.04,
+                "ddocm_stock_t_km2": 116.56
+              }
+            ]
+          },
+          "high": {
+            "year0_process_ghg": 146.325,
+            "year0_ch4_co2e": 119.282,
+            "year0_open_burn_co2e": 27.043,
+            "year15_process_ghg": 399.5389,
+            "year15_ch4_co2e": 272.4732,
+            "year15_open_burn_co2e": 127.0657,
+            "year15_cumulative_process_ghg": 4131.88,
+            "year15_ridge_ghg": 186.5832,
+            "year15_ridge_fod_blend_ghg": 199.2505,
+            "trajectory": [
+              {
+                "year": 0,
+                "waste_density": 697.65,
+                "ch4_tons_km2_yr": 4.2601,
+                "ch4_co2e_t_km2_yr": 119.282,
+                "open_burn_co2e_t_km2_yr": 27.043,
+                "total_process_ghg_t_km2_yr": 146.325,
+                "cumulative_process_ghg_t_km2": 146.32,
+                "ddocm_stock_t_km2": 62.24
+              },
+              {
+                "year": 1,
+                "waste_density": 744.298,
+                "ch4_tons_km2_yr": 4.4092,
+                "ch4_co2e_t_km2_yr": 123.4569,
+                "open_burn_co2e_t_km2_yr": 33.35,
+                "total_process_ghg_t_km2_yr": 156.8069,
+                "cumulative_process_ghg_t_km2": 303.13,
+                "ddocm_stock_t_km2": 64.76
+              },
+              {
+                "year": 2,
+                "waste_density": 794.064,
+                "ch4_tons_km2_yr": 4.5904,
+                "ch4_co2e_t_km2_yr": 128.5319,
+                "open_burn_co2e_t_km2_yr": 40.3796,
+                "total_process_ghg_t_km2_yr": 168.9115,
+                "cumulative_process_ghg_t_km2": 472.04,
+                "ddocm_stock_t_km2": 67.71
+              },
+              {
+                "year": 3,
+                "waste_density": 847.159,
+                "ch4_tons_km2_yr": 4.8034,
+                "ch4_co2e_t_km2_yr": 134.4953,
+                "open_burn_co2e_t_km2_yr": 48.2001,
+                "total_process_ghg_t_km2_yr": 182.6954,
+                "cumulative_process_ghg_t_km2": 654.74,
+                "ddocm_stock_t_km2": 71.08
+              },
+              {
+                "year": 4,
+                "waste_density": 903.803,
+                "ch4_tons_km2_yr": 5.0481,
+                "ch4_co2e_t_km2_yr": 141.3459,
+                "open_burn_co2e_t_km2_yr": 56.8859,
+                "total_process_ghg_t_km2_yr": 198.2318,
+                "cumulative_process_ghg_t_km2": 852.97,
+                "ddocm_stock_t_km2": 74.88
+              },
+              {
+                "year": 5,
+                "waste_density": 964.235,
+                "ch4_tons_km2_yr": 5.3247,
+                "ch4_co2e_t_km2_yr": 149.0923,
+                "open_burn_co2e_t_km2_yr": 66.5178,
+                "total_process_ghg_t_km2_yr": 215.6101,
+                "cumulative_process_ghg_t_km2": 1068.58,
+                "ddocm_stock_t_km2": 79.12
+              },
+              {
+                "year": 6,
+                "waste_density": 1028.708,
+                "ch4_tons_km2_yr": 5.634,
+                "ch4_co2e_t_km2_yr": 157.7518,
+                "open_burn_co2e_t_km2_yr": 70.9654,
+                "total_process_ghg_t_km2_yr": 228.7172,
+                "cumulative_process_ghg_t_km2": 1297.3,
+                "ddocm_stock_t_km2": 83.72
+              },
+              {
+                "year": 7,
+                "waste_density": 1097.491,
+                "ch4_tons_km2_yr": 5.9687,
+                "ch4_co2e_t_km2_yr": 167.1224,
+                "open_burn_co2e_t_km2_yr": 75.7104,
+                "total_process_ghg_t_km2_yr": 242.8329,
+                "cumulative_process_ghg_t_km2": 1540.13,
+                "ddocm_stock_t_km2": 88.68
+              },
+              {
+                "year": 8,
+                "waste_density": 1170.874,
+                "ch4_tons_km2_yr": 6.3299,
+                "ch4_co2e_t_km2_yr": 177.237,
+                "open_burn_co2e_t_km2_yr": 80.7727,
+                "total_process_ghg_t_km2_yr": 258.0097,
+                "cumulative_process_ghg_t_km2": 1798.14,
+                "ddocm_stock_t_km2": 94.04
+              },
+              {
+                "year": 9,
+                "waste_density": 1249.163,
+                "ch4_tons_km2_yr": 6.719,
+                "ch4_co2e_t_km2_yr": 188.1321,
+                "open_burn_co2e_t_km2_yr": 86.1735,
+                "total_process_ghg_t_km2_yr": 274.3056,
+                "cumulative_process_ghg_t_km2": 2072.45,
+                "ddocm_stock_t_km2": 99.81
+              },
+              {
+                "year": 10,
+                "waste_density": 1332.687,
+                "ch4_tons_km2_yr": 7.1375,
+                "ch4_co2e_t_km2_yr": 199.8486,
+                "open_burn_co2e_t_km2_yr": 91.9354,
+                "total_process_ghg_t_km2_yr": 291.784,
+                "cumulative_process_ghg_t_km2": 2364.23,
+                "ddocm_stock_t_km2": 106.0
+              },
+              {
+                "year": 11,
+                "waste_density": 1421.796,
+                "ch4_tons_km2_yr": 7.5868,
+                "ch4_co2e_t_km2_yr": 212.4314,
+                "open_burn_co2e_t_km2_yr": 98.0826,
+                "total_process_ghg_t_km2_yr": 310.514,
+                "cumulative_process_ghg_t_km2": 2674.74,
+                "ddocm_stock_t_km2": 112.66
+              },
+              {
+                "year": 12,
+                "waste_density": 1516.863,
+                "ch4_tons_km2_yr": 8.0689,
+                "ch4_co2e_t_km2_yr": 225.9295,
+                "open_burn_co2e_t_km2_yr": 104.6408,
+                "total_process_ghg_t_km2_yr": 330.5703,
+                "cumulative_process_ghg_t_km2": 3005.31,
+                "ddocm_stock_t_km2": 119.79
+              },
+              {
+                "year": 13,
+                "waste_density": 1618.286,
+                "ch4_tons_km2_yr": 8.5856,
+                "ch4_co2e_t_km2_yr": 240.3964,
+                "open_burn_co2e_t_km2_yr": 111.6375,
+                "total_process_ghg_t_km2_yr": 352.0339,
+                "cumulative_process_ghg_t_km2": 3357.35,
+                "ddocm_stock_t_km2": 127.44
+              },
+              {
+                "year": 14,
+                "waste_density": 1726.492,
+                "ch4_tons_km2_yr": 9.1389,
+                "ch4_co2e_t_km2_yr": 255.8902,
+                "open_burn_co2e_t_km2_yr": 119.102,
+                "total_process_ghg_t_km2_yr": 374.9922,
+                "cumulative_process_ghg_t_km2": 3732.34,
+                "ddocm_stock_t_km2": 135.63
+              },
+              {
+                "year": 15,
+                "waste_density": 1841.932,
+                "ch4_tons_km2_yr": 9.7312,
+                "ch4_co2e_t_km2_yr": 272.4732,
+                "open_burn_co2e_t_km2_yr": 127.0657,
+                "total_process_ghg_t_km2_yr": 399.5389,
+                "cumulative_process_ghg_t_km2": 4131.88,
+                "ddocm_stock_t_km2": 144.4
+              }
+            ]
+          }
+        },
+        "process_ghg_avoided_15yr_tons": 382201.0,
+        "process_cars_removed_per_yr": 5539.0
+      }
+    }
+  },
+  "bootstrap_prediction_bands_95": {
+    "n_boot": 1000,
+    "method": "Non-parametric country-level bootstrap (B=1,000, log1p Ridge alpha=2.0)",
+    "spatial_views": {
+      "prefecture": {
+        "low": [
+          {
+            "year": 0,
+            "p025": 19.04,
+            "p25": 22.86,
+            "p50": 24.94,
+            "p75": 27.15,
+            "p975": 31.64
+          },
+          {
+            "year": 1,
+            "p025": 19.6,
+            "p25": 23.06,
+            "p50": 24.81,
+            "p75": 26.82,
+            "p975": 30.59
+          },
+          {
+            "year": 2,
+            "p025": 20.0,
+            "p25": 23.25,
+            "p50": 24.72,
+            "p75": 26.63,
+            "p975": 29.86
+          },
+          {
+            "year": 3,
+            "p025": 20.24,
+            "p25": 23.16,
+            "p50": 24.72,
+            "p75": 26.38,
+            "p975": 29.39
+          },
+          {
+            "year": 4,
+            "p025": 20.07,
+            "p25": 23.12,
+            "p50": 24.73,
+            "p75": 26.22,
+            "p975": 29.32
+          },
+          {
+            "year": 5,
+            "p025": 19.71,
+            "p25": 22.99,
+            "p50": 24.67,
+            "p75": 26.33,
+            "p975": 29.67
+          },
+          {
+            "year": 6,
+            "p025": 20.14,
+            "p25": 23.47,
+            "p50": 25.21,
+            "p75": 26.91,
+            "p975": 30.32
+          },
+          {
+            "year": 7,
+            "p025": 20.58,
+            "p25": 23.97,
+            "p50": 25.75,
+            "p75": 27.5,
+            "p975": 30.97
+          },
+          {
+            "year": 8,
+            "p025": 21.04,
+            "p25": 24.48,
+            "p50": 26.3,
+            "p75": 28.09,
+            "p975": 31.64
+          },
+          {
+            "year": 9,
+            "p025": 21.48,
+            "p25": 25.01,
+            "p50": 26.86,
+            "p75": 28.72,
+            "p975": 32.32
+          },
+          {
+            "year": 10,
+            "p025": 21.93,
+            "p25": 25.55,
+            "p50": 27.42,
+            "p75": 29.34,
+            "p975": 33.02
+          },
+          {
+            "year": 11,
+            "p025": 22.38,
+            "p25": 26.1,
+            "p50": 28.0,
+            "p75": 29.98,
+            "p975": 33.76
+          },
+          {
+            "year": 12,
+            "p025": 22.84,
+            "p25": 26.66,
+            "p50": 28.59,
+            "p75": 30.64,
+            "p975": 34.52
+          },
+          {
+            "year": 13,
+            "p025": 23.31,
+            "p25": 27.24,
+            "p50": 29.22,
+            "p75": 31.29,
+            "p975": 35.29
+          },
+          {
+            "year": 14,
+            "p025": 23.76,
+            "p25": 27.81,
+            "p50": 29.85,
+            "p75": 31.98,
+            "p975": 36.08
+          },
+          {
+            "year": 15,
+            "p025": 24.23,
+            "p25": 28.4,
+            "p50": 30.48,
+            "p75": 32.67,
+            "p975": 36.89
+          }
+        ],
+        "mid": [
+          {
+            "year": 0,
+            "p025": 19.04,
+            "p25": 22.86,
+            "p50": 24.94,
+            "p75": 27.15,
+            "p975": 31.64
+          },
+          {
+            "year": 1,
+            "p025": 20.02,
+            "p25": 23.88,
+            "p50": 26.05,
+            "p75": 28.39,
+            "p975": 33.01
+          },
+          {
+            "year": 2,
+            "p025": 20.94,
+            "p25": 24.98,
+            "p50": 27.26,
+            "p75": 29.65,
+            "p975": 34.45
+          },
+          {
+            "year": 3,
+            "p025": 21.95,
+            "p25": 26.16,
+            "p50": 28.48,
+            "p75": 30.94,
+            "p975": 35.93
+          },
+          {
+            "year": 4,
+            "p025": 22.99,
+            "p25": 27.38,
+            "p50": 29.76,
+            "p75": 32.31,
+            "p975": 37.49
+          },
+          {
+            "year": 5,
+            "p025": 23.95,
+            "p25": 28.64,
+            "p50": 31.09,
+            "p75": 33.73,
+            "p975": 39.21
+          },
+          {
+            "year": 6,
+            "p025": 24.86,
+            "p25": 29.77,
+            "p50": 32.38,
+            "p75": 35.13,
+            "p975": 40.87
+          },
+          {
+            "year": 7,
+            "p025": 25.8,
+            "p25": 30.96,
+            "p50": 33.67,
+            "p75": 36.56,
+            "p975": 42.53
+          },
+          {
+            "year": 8,
+            "p025": 26.79,
+            "p25": 32.2,
+            "p50": 34.99,
+            "p75": 38.02,
+            "p975": 44.35
+          },
+          {
+            "year": 9,
+            "p025": 27.79,
+            "p25": 33.48,
+            "p50": 36.36,
+            "p75": 39.54,
+            "p975": 46.24
+          },
+          {
+            "year": 10,
+            "p025": 28.84,
+            "p25": 34.82,
+            "p50": 37.81,
+            "p75": 41.12,
+            "p975": 48.21
+          },
+          {
+            "year": 11,
+            "p025": 29.91,
+            "p25": 36.23,
+            "p50": 39.31,
+            "p75": 42.73,
+            "p975": 50.26
+          },
+          {
+            "year": 12,
+            "p025": 30.96,
+            "p25": 37.64,
+            "p50": 40.87,
+            "p75": 44.48,
+            "p975": 52.39
+          },
+          {
+            "year": 13,
+            "p025": 32.1,
+            "p25": 39.14,
+            "p50": 42.49,
+            "p75": 46.28,
+            "p975": 54.62
+          },
+          {
+            "year": 14,
+            "p025": 33.38,
+            "p25": 40.65,
+            "p50": 44.17,
+            "p75": 48.2,
+            "p975": 56.95
+          },
+          {
+            "year": 15,
+            "p025": 34.69,
+            "p25": 42.21,
+            "p50": 45.94,
+            "p75": 50.15,
+            "p975": 59.38
+          }
+        ],
+        "high": [
+          {
+            "year": 0,
+            "p025": 19.04,
+            "p25": 22.86,
+            "p50": 24.94,
+            "p75": 27.15,
+            "p975": 31.64
+          },
+          {
+            "year": 1,
+            "p025": 19.82,
+            "p25": 24.0,
+            "p50": 26.29,
+            "p75": 28.73,
+            "p975": 33.81
+          },
+          {
+            "year": 2,
+            "p025": 20.79,
+            "p25": 25.2,
+            "p50": 27.69,
+            "p75": 30.41,
+            "p975": 36.13
+          },
+          {
+            "year": 3,
+            "p025": 21.75,
+            "p25": 26.51,
+            "p50": 29.13,
+            "p75": 32.13,
+            "p975": 38.58
+          },
+          {
+            "year": 4,
+            "p025": 22.58,
+            "p25": 27.88,
+            "p50": 30.69,
+            "p75": 33.92,
+            "p975": 41.02
+          },
+          {
+            "year": 5,
+            "p025": 23.53,
+            "p25": 29.31,
+            "p50": 32.28,
+            "p75": 35.96,
+            "p975": 43.62
+          },
+          {
+            "year": 6,
+            "p025": 24.82,
+            "p25": 30.97,
+            "p50": 34.13,
+            "p75": 38.06,
+            "p975": 46.25
+          },
+          {
+            "year": 7,
+            "p025": 26.05,
+            "p25": 32.7,
+            "p50": 36.03,
+            "p75": 40.26,
+            "p975": 49.04
+          },
+          {
+            "year": 8,
+            "p025": 27.47,
+            "p25": 34.53,
+            "p50": 38.06,
+            "p75": 42.51,
+            "p975": 51.98
+          },
+          {
+            "year": 9,
+            "p025": 28.87,
+            "p25": 36.42,
+            "p50": 40.17,
+            "p75": 44.89,
+            "p975": 55.03
+          },
+          {
+            "year": 10,
+            "p025": 30.47,
+            "p25": 38.44,
+            "p50": 42.49,
+            "p75": 47.42,
+            "p975": 58.09
+          },
+          {
+            "year": 11,
+            "p025": 32.19,
+            "p25": 40.54,
+            "p50": 44.9,
+            "p75": 50.27,
+            "p975": 61.53
+          },
+          {
+            "year": 12,
+            "p025": 33.9,
+            "p25": 42.81,
+            "p50": 47.43,
+            "p75": 53.12,
+            "p975": 65.41
+          },
+          {
+            "year": 13,
+            "p025": 35.55,
+            "p25": 45.13,
+            "p50": 50.12,
+            "p75": 56.16,
+            "p975": 69.25
+          },
+          {
+            "year": 14,
+            "p025": 37.29,
+            "p25": 47.59,
+            "p50": 52.91,
+            "p75": 59.38,
+            "p975": 73.31
+          },
+          {
+            "year": 15,
+            "p025": 39.12,
+            "p25": 50.19,
+            "p50": 55.91,
+            "p75": 62.69,
+            "p975": 77.6
+          }
+        ]
+      },
+      "urban_core": {
+        "low": [
+          {
+            "year": 0,
+            "p025": 60.6,
+            "p25": 76.81,
+            "p50": 85.26,
+            "p75": 94.9,
+            "p975": 117.08
+          },
+          {
+            "year": 1,
+            "p025": 62.55,
+            "p25": 77.25,
+            "p50": 85.19,
+            "p75": 94.08,
+            "p975": 113.05
+          },
+          {
+            "year": 2,
+            "p025": 63.22,
+            "p25": 77.77,
+            "p50": 84.83,
+            "p75": 93.36,
+            "p975": 110.57
+          },
+          {
+            "year": 3,
+            "p025": 64.42,
+            "p25": 77.9,
+            "p50": 84.98,
+            "p75": 92.82,
+            "p975": 108.63
+          },
+          {
+            "year": 4,
+            "p025": 64.42,
+            "p25": 77.7,
+            "p50": 84.98,
+            "p75": 92.43,
+            "p975": 107.19
+          },
+          {
+            "year": 5,
+            "p025": 63.59,
+            "p25": 77.39,
+            "p50": 84.56,
+            "p75": 92.42,
+            "p975": 107.65
+          },
+          {
+            "year": 6,
+            "p025": 64.8,
+            "p25": 78.95,
+            "p50": 86.38,
+            "p75": 94.46,
+            "p975": 110.06
+          },
+          {
+            "year": 7,
+            "p025": 66.02,
+            "p25": 80.53,
+            "p50": 88.19,
+            "p75": 96.53,
+            "p975": 112.51
+          },
+          {
+            "year": 8,
+            "p025": 67.25,
+            "p25": 82.19,
+            "p50": 90.01,
+            "p75": 98.62,
+            "p975": 115.0
+          },
+          {
+            "year": 9,
+            "p025": 68.52,
+            "p25": 83.87,
+            "p50": 91.93,
+            "p75": 100.72,
+            "p975": 117.54
+          },
+          {
+            "year": 10,
+            "p025": 69.8,
+            "p25": 85.63,
+            "p50": 93.92,
+            "p75": 102.93,
+            "p975": 120.13
+          },
+          {
+            "year": 11,
+            "p025": 71.11,
+            "p25": 87.41,
+            "p50": 95.93,
+            "p75": 105.19,
+            "p975": 122.78
+          },
+          {
+            "year": 12,
+            "p025": 72.44,
+            "p25": 89.23,
+            "p50": 97.97,
+            "p75": 107.38,
+            "p975": 125.52
+          },
+          {
+            "year": 13,
+            "p025": 73.8,
+            "p25": 91.05,
+            "p50": 100.05,
+            "p75": 109.67,
+            "p975": 128.37
+          },
+          {
+            "year": 14,
+            "p025": 75.19,
+            "p25": 92.96,
+            "p50": 102.09,
+            "p75": 111.96,
+            "p975": 131.28
+          },
+          {
+            "year": 15,
+            "p025": 76.73,
+            "p25": 94.88,
+            "p50": 104.32,
+            "p75": 114.38,
+            "p975": 134.34
+          }
+        ],
+        "mid": [
+          {
+            "year": 0,
+            "p025": 60.6,
+            "p25": 76.81,
+            "p50": 85.26,
+            "p75": 94.9,
+            "p975": 117.08
+          },
+          {
+            "year": 1,
+            "p025": 63.32,
+            "p25": 80.26,
+            "p50": 89.14,
+            "p75": 99.1,
+            "p975": 122.14
+          },
+          {
+            "year": 2,
+            "p025": 66.1,
+            "p25": 83.74,
+            "p50": 93.18,
+            "p75": 103.37,
+            "p975": 127.49
+          },
+          {
+            "year": 3,
+            "p025": 69.13,
+            "p25": 87.46,
+            "p50": 97.19,
+            "p75": 108.02,
+            "p975": 133.55
+          },
+          {
+            "year": 4,
+            "p025": 72.23,
+            "p25": 91.4,
+            "p50": 101.63,
+            "p75": 112.86,
+            "p975": 139.52
+          },
+          {
+            "year": 5,
+            "p025": 75.3,
+            "p25": 95.4,
+            "p50": 106.17,
+            "p75": 118.0,
+            "p975": 145.54
+          },
+          {
+            "year": 6,
+            "p025": 78.14,
+            "p25": 99.01,
+            "p50": 110.37,
+            "p75": 122.78,
+            "p975": 151.6
+          },
+          {
+            "year": 7,
+            "p025": 80.9,
+            "p25": 102.77,
+            "p50": 114.59,
+            "p75": 127.99,
+            "p975": 157.9
+          },
+          {
+            "year": 8,
+            "p025": 83.77,
+            "p25": 106.75,
+            "p50": 119.01,
+            "p75": 133.29,
+            "p975": 164.5
+          },
+          {
+            "year": 9,
+            "p025": 86.74,
+            "p25": 110.87,
+            "p50": 123.56,
+            "p75": 138.75,
+            "p975": 171.42
+          },
+          {
+            "year": 10,
+            "p025": 89.85,
+            "p25": 115.13,
+            "p50": 128.42,
+            "p75": 144.33,
+            "p975": 178.62
+          },
+          {
+            "year": 11,
+            "p025": 93.23,
+            "p25": 119.5,
+            "p50": 133.43,
+            "p75": 150.08,
+            "p975": 186.13
+          },
+          {
+            "year": 12,
+            "p025": 96.75,
+            "p25": 124.09,
+            "p50": 138.62,
+            "p75": 156.32,
+            "p975": 193.94
+          },
+          {
+            "year": 13,
+            "p025": 100.39,
+            "p25": 129.01,
+            "p50": 144.18,
+            "p75": 162.72,
+            "p975": 202.16
+          },
+          {
+            "year": 14,
+            "p025": 104.18,
+            "p25": 134.01,
+            "p50": 149.95,
+            "p75": 169.33,
+            "p975": 210.81
+          },
+          {
+            "year": 15,
+            "p025": 108.11,
+            "p25": 139.21,
+            "p50": 155.83,
+            "p75": 176.23,
+            "p975": 219.82
+          }
+        ],
+        "high": [
+          {
+            "year": 0,
+            "p025": 60.6,
+            "p25": 76.81,
+            "p50": 85.26,
+            "p75": 94.9,
+            "p975": 117.08
+          },
+          {
+            "year": 1,
+            "p025": 62.85,
+            "p25": 80.69,
+            "p50": 90.11,
+            "p75": 100.05,
+            "p975": 124.97
+          },
+          {
+            "year": 2,
+            "p025": 65.08,
+            "p25": 84.46,
+            "p50": 94.47,
+            "p75": 105.71,
+            "p975": 132.97
+          },
+          {
+            "year": 3,
+            "p025": 67.85,
+            "p25": 88.73,
+            "p50": 99.71,
+            "p75": 111.76,
+            "p975": 140.83
+          },
+          {
+            "year": 4,
+            "p025": 70.99,
+            "p25": 92.64,
+            "p50": 104.98,
+            "p75": 118.31,
+            "p975": 149.76
+          },
+          {
+            "year": 5,
+            "p025": 74.29,
+            "p25": 97.27,
+            "p50": 110.38,
+            "p75": 125.33,
+            "p975": 159.58
+          },
+          {
+            "year": 6,
+            "p025": 78.01,
+            "p25": 102.28,
+            "p50": 116.66,
+            "p75": 132.54,
+            "p975": 169.55
+          },
+          {
+            "year": 7,
+            "p025": 81.9,
+            "p25": 107.88,
+            "p50": 123.37,
+            "p75": 140.22,
+            "p975": 179.99
+          },
+          {
+            "year": 8,
+            "p025": 85.99,
+            "p25": 113.75,
+            "p50": 130.39,
+            "p75": 148.12,
+            "p975": 190.65
+          },
+          {
+            "year": 9,
+            "p025": 90.25,
+            "p25": 119.88,
+            "p50": 137.49,
+            "p75": 156.57,
+            "p975": 201.93
+          },
+          {
+            "year": 10,
+            "p025": 94.68,
+            "p25": 126.32,
+            "p50": 144.94,
+            "p75": 165.28,
+            "p975": 213.87
+          },
+          {
+            "year": 11,
+            "p025": 99.36,
+            "p25": 133.07,
+            "p50": 152.99,
+            "p75": 174.43,
+            "p975": 226.52
+          },
+          {
+            "year": 12,
+            "p025": 104.49,
+            "p25": 140.12,
+            "p50": 161.46,
+            "p75": 184.3,
+            "p975": 240.05
+          },
+          {
+            "year": 13,
+            "p025": 109.87,
+            "p25": 147.75,
+            "p50": 170.44,
+            "p75": 194.84,
+            "p975": 255.13
+          },
+          {
+            "year": 14,
+            "p025": 115.54,
+            "p25": 155.54,
+            "p50": 179.87,
+            "p75": 206.23,
+            "p975": 270.24
+          },
+          {
+            "year": 15,
+            "p025": 121.51,
+            "p25": 163.74,
+            "p50": 189.96,
+            "p75": 218.38,
+            "p975": 286.23
+          }
+        ]
+      }
+    }
+  },
+  "extrapolation_domain": {
+    "bounds": {
+      "metric": "waste_density_kg_km2_day",
+      "n_training_countries": 126,
+      "min": 1.02,
+      "p05": 5.23,
+      "p25": 26.08,
+      "p50": 72.12,
+      "p75": 220.8,
+      "p90": 424.89,
+      "p95_warning_threshold": 1014.49,
+      "p99": 12910.48,
+      "max": 31472.87,
+      "n_countries_above_p95": 7
+    },
+    "city_classifications": [
+      {
+        "preset_id": "laos_vientiane_prefecture",
+        "name": "Vientiane Prefecture (3,920 km2)",
+        "base_waste_density_kg_km2_day": 162.5,
+        "training_percentile_rank": 69.8,
+        "extrapolation_status": "within_training_p95"
+      },
+      {
+        "preset_id": "laos_vientiane_urban_core",
+        "name": "Vientiane 4-District Core (348 km2)",
+        "base_waste_density_kg_km2_day": 697.65,
+        "training_percentile_rank": 93.7,
+        "extrapolation_status": "within_training_p95"
+      },
+      {
+        "preset_id": "asean_bangkok",
+        "name": "Bangkok Metropolitan (THA)",
+        "base_waste_density_kg_km2_day": 7317.81,
+        "training_percentile_rank": 98.4,
+        "extrapolation_status": "high_density_extrapolation_warning"
+      },
+      {
+        "preset_id": "asean_hanoi",
+        "name": "Hanoi Municipality (VNM)",
+        "base_waste_density_kg_km2_day": 1949.99,
+        "training_percentile_rank": 96.0,
+        "extrapolation_status": "high_density_extrapolation_warning"
+      },
+      {
+        "preset_id": "usa_seattle",
+        "name": "Seattle City (USA)",
+        "base_waste_density_kg_km2_day": 9101.75,
+        "training_percentile_rank": 98.4,
+        "extrapolation_status": "high_density_extrapolation_warning"
+      },
+      {
+        "preset_id": "europe_berlin",
+        "name": "Berlin City-State (DEU)",
+        "base_waste_density_kg_km2_day": 4149.25,
+        "training_percentile_rank": 96.8,
+        "extrapolation_status": "high_density_extrapolation_warning"
+      },
+      {
+        "preset_id": "europe_stockholm",
+        "name": "Stockholm Municipality (SWE)",
+        "base_waste_density_kg_km2_day": 5816.57,
+        "training_percentile_rank": 97.6,
+        "extrapolation_status": "high_density_extrapolation_warning"
+      },
+      {
+        "preset_id": "russia_moscow",
+        "name": "Moscow Metropolis (RUS)",
+        "base_waste_density_kg_km2_day": 6000.99,
+        "training_percentile_rank": 97.6,
+        "extrapolation_status": "high_density_extrapolation_warning"
+      },
+      {
+        "preset_id": "russia_kemerovo_siberia",
+        "name": "Kemerovo, Siberia (RUS)",
+        "base_waste_density_kg_km2_day": 1763.62,
+        "training_percentile_rank": 95.2,
+        "extrapolation_status": "high_density_extrapolation_warning"
+      },
+      {
+        "preset_id": "japan_yokohama",
+        "name": "Yokohama City (JPN)",
+        "base_waste_density_kg_km2_day": 7409.24,
+        "training_percentile_rank": 98.4,
+        "extrapolation_status": "high_density_extrapolation_warning"
+      }
+    ]
+  }
+}

@@ -1,8 +1,8 @@
 # Web Simulator Developer Handoff Specification (`sic-waste-simulator`)
 
-**Data Artifact Version:** `v0.8-audit-verified` (`model_artifacts.json`, `369,296 bytes`, `17` top-level keys)
-**Companion Engine Artifact:** `geo_engine_presets.json` (`246,426 bytes`, `engine_version: "geo-climate-v1"`, `10` global cities)
-**Single Source of Truth:** `web-simulator/src/data/model_artifacts.json` + `web-simulator/src/data/geo_engine_presets.json`
+**Data Artifact Version:** `v1.1-science-hardened` (`model_artifacts.json`, `398,670 bytes`, `18` top-level keys, validated by `model_artifacts.schema.json`)
+**Companion Engine Artifact:** `geo_engine_presets.json` (`247,842 bytes`, `engine_version: "geo-climate-v1"`, `10` global cities + `extrapolation_bounds`)
+**Single Source of Truth:** `web-simulator/src/data/model_artifacts.json` + `web-simulator/src/data/geo_engine_presets.json` + `web-simulator/model_artifacts.schema.json`
 **Deployment Constraint:** **100% Client-Side & Offline-Capable** (zero backend API calls, zero runtime dependency on external CDNs — critical for live finals demo reliability).
 
 ---
@@ -15,7 +15,7 @@
 
 ---
 
-## 2. Exact Schema Map of `model_artifacts.json` (`17` Keys)
+## 2. Exact Schema Map of `model_artifacts.json` (`18` Keys — see `model_artifacts.schema.json`)
 
 | Top-Level Key | Type | Purpose in Web UI |
 |---|---|---|
@@ -36,12 +36,13 @@
 | `emission_factors` | Object | Summary pollutant & open-dump factors (`source_open_burning`, `pm25_open_burning_kg_per_ton_waste: 9.8`, `pm10_open_burning_kg_per_ton_waste: 11.9`, `bc_open_burning_kg_per_ton_waste: 0.65`, `co_open_burning_kg_per_ton_waste: 38.0`, `co2e_open_burning_t_per_ton_waste: 0.45`, `ch4_open_dump_kg_per_ton_waste: 32.0`) |
 | `stress_test_summary` | Object | 6-axis robustness results: `noise_degradation[18]`, `bootstrap_ci_95`, `cluster_stability`, `cross_regional_and_temporal` (`structural_regimes`, `leave_one_region_out`, `eas_holdout_lao_blind`, `peer_loco`, `temporal_evaluation_protocol`, `temporal_years`), `vientiane_montecarlo.{low_vol,med_vol,high_vol}.scenarios.{low,mid,high}` (`ghg_percentiles`, `pm25_percentiles`, breach probs), `tornado_sensitivity` |
 | `entropy_and_stochastic_analysis` | Object | Information theory & Merton Jump-Diffusion + OU SDE (`5,000` paths): `generated_at`, `empirical_calibration`, `vientiane_baseline_entropy`, `cluster_entropy_profiles`, `inter_cluster_emission_jsd_bits`, `vientiane_jsd_trajectories`, `mutual_information_vs_linear`, `peers_55yr_edgar_dynamics`, `sde_specification`, `sde_scenarios.{low,mid,high}` (`lyapunov_exponent_15yr`, `first_passage_summary` with unconditional Kaplan-Meier crossing quantiles, `year15_tail_distribution` VaR95/CVaR95, `entropy_growth`, `survival_yearly`, `annual_quantiles`) |
+| `scientific_hardening` | Object | `model_framing` (`Scenario Explorer & Critical Benchmark`), `critical_benchmark_label`, `pm25_unit_clarification` (`kg/km2/yr emission loading, not ug/m3`), `area_decoupled_audit` (8 sensitivity specs, `Total GHG ~ Total MSW CV R² = 0.8404`), `true_ipcc_tier2_process_crosscheck` (independent CH4+burn FOD process model), `bootstrap_prediction_bands_95.{prefecture,urban_core}.{low,mid,high}[0..15]` (`p025..p975`), `extrapolation_bounds` (`p95_warning_threshold: 1014.49`), `city_extrapolation_classifications[10]` |
 
 ### 2.1 Companion Geo-Climate Engine Artifact: `geo_engine_presets.json`
-Optional Appendix / Cross-City Portability dataset (`246,426 bytes`, `engine_version: "geo-climate-v1"`):
-- `generated_at` (ISO timestamp) & `engine_version`: `"geo-climate-v1"`
+Optional Appendix / Downscaled Exploratory City Dataset (`247,842 bytes`, `engine_version: "geo-climate-v1"`):
+- `generated_at` (ISO timestamp), `engine_version`: `"geo-climate-v1"`, & `extrapolation_bounds` (`p95_warning_threshold: 1014.49`, `max: 31472.87`)
 - `climate_profiles`: `4` IPCC Table 3.3 zones (`tropical_wet`, `temperate_wet`, `arid_dry`, `boreal_subarctic`) with `half_life_fast_yrs`, `half_life_slow_yrs`, `k_fast`, `k_slow`, `seasonal_amplitude`, `winter_snow_suppression`.
-- `city_presets`: `10` real global cities (`laos_vientiane_prefecture`, `laos_vientiane_urban_core`, `asean_bangkok`, `asean_hanoi`, `usa_seattle`, `europe_berlin`, `europe_stockholm`, `russia_moscow`, `russia_kemerovo_siberia`, `japan_yokohama`) — each with `location`, `climate`, `monthly_seasonal_weights[12]`, `bau`, and `policy_action` (`year0`, `year15`, `trajectory[0..15]`).
+- `city_presets`: `10` real global cities — each with `location` (now includes `extrapolation_status` and `training_percentile_rank`), `climate`, `monthly_seasonal_weights[12]`, `bau`, and `policy_action` (`year0`, `year15`, `trajectory[0..15]`).
 
 ---
 
@@ -215,14 +216,16 @@ export function simulateV2Trajectory({
 1. **Cluster Benchmark View (`benchmarks`):**
    - Scatter plot of all `126` countries colored by `cluster_id` (`0=#10b981 Best-Case`, `1=#f59e0b Transition`, `2=#ef4444 Critical`), toggling between `log(Waste Density) vs log(Solid GHG)` and `PCA 2D (85.0% variance)` + regional comparison bar chart (`benchmarks.regional_summary`).
    - Annotate `is_peer === true` countries (`LAO, THA, VNM, KHM, IDN, PHL, IND, JPN, KOR, SGP`) plus Vientiane Prefecture (`162.5`, `24.68`) & Urban Core (`697.65`, `84.39`).
-2. **15-Year Scenario & Volatility Fan Chart:**
-   - Solid lines for Low / Median (BAU) / High + live Custom Policy line + horizontal thresholds (`17.12` Early Warning, `29.40` Critical Tipping Point) + vertical shaded 5-year Policy Ramp-Up zone (`0..5y`).
-   - Toggles for: **Spatial Scale** (`Prefecture 3,920 km2` vs `Urban Core 348 km2`), **Metric** (`GHG Ridge / GHG + FOD Legacy` vs `PM2.5 Annual & Dry-Season 2x Peak` vs `Cumulative Uncollected W_cum`), and **Monte Carlo 90% Fan (`P05–P95`)** (`stress_test_summary.vientiane_montecarlo` + optional SDE percentiles `entropy_and_stochastic_analysis.sde_scenarios`).
+2. **15-Year Scenario & Uncertainty Band Explorer (`scientific_hardening` + `stress_test_summary`):**
+   - Frame clearly as **"Scenario Explorer & Modelled Range" (not official point forecasts)**. Render solid lines for Low / Median (BAU) / High + live Custom Policy line + **Bootstrap 95% Prediction Band (`scientific_hardening.bootstrap_prediction_bands_95`)** + horizontal **Global Empirical Critical Benchmark (`29.40 [95% CI: 19.71–41.43]`)** & Early Warning (`17.12`).
+   - Toggles for: **Spatial Scale** (`Prefecture 3,920 km2` vs `Urban Core 348 km2`), **Metric** (`GHG Ridge / True IPCC Tier-2 FOD Cross-Check / GHG + FOD Legacy` vs `PM2.5 Emission Loading kg/km2/yr Annual & Dry-Season 2x Peak` vs `Cumulative Uncollected W_cum`), and **Uncertainty Fan (`P02.5–P97.5` Bootstrap CI or `P05–P95` Monte Carlo / SDE)**. Show an **Extrapolation Warning Banner** whenever simulated `waste_density > scientific_hardening.extrapolation_bounds.p95_warning_threshold` (`1,014.49 kg/km2/day`, and always on `high_density_extrapolation_warning` global cities).
+   - Clarify air-pollution unit everywhere as **Emission Loading (`kg PM2.5 / km2 / yr`)**, NOT ambient `µg/m³` or AQI.
 3. **Interactive Policy Sliders & Collection Guardrail (IMPORTANT):**
    - Because Ridge `collection_rate` has a positive coefficient (`+0.2436`) while `pct_controlled` has `-0.2771` (collecting waste without treatment recovery concentrates organics into anaerobic landfills), **enable a "Coupled Recovery Guardrail" toggle ON by default**: increasing `collection_rate` should automatically shift waste toward `pct_controlled` / `pct_landfill` and reduce `pct_open_burn` / `pct_open_dump` while keeping `pct_open_dump + pct_landfill + pct_controlled <= 1.0`.
    - Always render a live **100% Mass Balance bar** beside the sliders (`Controlled + Landfill + Open Dump + Unaccounted Remainder`).
 4. **Model Transparency & Stress-Test Drawer:**
-   - Display `model_comparison`, `bootstrap_ci_95` (`100%` / `99.4%` sign stability), `cross_regional_and_temporal` (Laos LLO `1.25%` err, Blind Leave-EAS-Out `6.84%` err, Vintage `>=2013` `R²=0.734`, **Out-of-Fold Temporal 2024 `R²=0.7292`**), `tornado_sensitivity`, and explicit caveats: `4.D Wastewater` excluded; raw EDGAR `4.C` PM2.5 regression rejected (`CV R²=-0.136`), so open-burning air pollutants use bottom-up **Wiedinmyer (2014) / IPCC EF (`9.8 kg PM2.5/t`)** physical accounting (noting `~5.25x` global median difference vs national EDGAR `4.C` inventories across peers).
+   - Always pair `log1p CV R² = 0.7761` with **`Median APE = 42.4%`**, raw-scale `CV R² = -1.7577` / `MAPE = 106.2%`, and **Out-of-Fold Temporal 2024 `R² = 0.7292` (`LAO 2024 err = 22.07%`)**.
+   - Display the **10-Peer Leave-One-Country-Out (`peer_loco`) table** (showing full error spread `LAO 1.3%` – `IND 305.4%`), **`area_decoupled_audit`** (`Total GHG ~ Total MSW CV R² = 0.8404` vs `GHG/ton ~ mgmt = 0.1326`), `bootstrap_ci_95`, `tornado_sensitivity`, and explicit caveats: *non-causal statistical scenario explorer*; `4.D Wastewater` excluded; documented engineering proxies (`pct_open_burn`, `65/35`, `2.0x`); raw EDGAR `4.C` PM2.5 regression rejected (`CV R²=-0.136`) in favor of bottom-up Wiedinmyer (2014) (`~5.25x` global median vs EDGAR `4.C`).
 
 ---
 

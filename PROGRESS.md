@@ -1,7 +1,7 @@
 # Project Progress & Baseline Checkpoint (`sic-waste-simulator`)
 
 **โปรเจกต์:** Cross-Regional Waste Density & Waste-Sector Emission Simulator (ศูนย์ SIC 2026 — *"Innovation for Better Society"*)
-**Branches / Tags:** `main` (`v0.2-ds-baseline`) | `feat/ds-v2-full-scope` (`v0.3-ds-v2-full-scope`..`v0.6-entropy-stochastic-math`) | `feat/geo-climate-engine` (`v0.7-geo-climate-engine` → **`v0.8-audit-verified`**)
+**Branches / Tags:** `main` (`v0.2-ds-baseline` → `v1.0-ds-ready` → **`v1.1-science-hardened`**) | Merged cleanly from `feat/ds-v2-full-scope` & `feat/geo-climate-engine`
 
 ---
 
@@ -13,7 +13,8 @@
 | **Phase 2: Cleaning, Modeling & 6-Axis Stress Test (v2 Full-Scope)** | **Done** | อัปเกรด K-Means (`k=3`) + Cross-Regional Benchmark + Ridge (`B_phys_5`) + Unified `t=0` + 5-Yr Policy Ramp-Up + Mass Balance + IPCC FOD Legacy Decay + Multi-Pollutant Air Layer (`PM2.5/PM10/BC/CO` + Dry-Season `2.0x`) + Dual Vientiane Spatial Views + 6-Axis Stress Test |
 | **Advanced Math: Entropy & Field-Calibrated Jump-Diffusion SDE** | **Done** | วิเคราะห์ Shannon Entropy (`126` ประเทศ), JSD Distance สู่ Best-Case, Mutual Information (bits), 55-Yr EDGAR Dynamics (`1970–2024`, PE3/Spectral/Hurst R/S) และ Merton Jump-Diffusion + OU SDE `5,000` เส้นทาง × `180` เดือน (`VaR_95`, `CVaR_95`, Survival `S(t)`, Vasicek `h(E_t)`, Lyapunov) ใน [phase2_entropy_stochastic_report.md](ds-pipeline/data/processed/phase2_entropy_stochastic_report.md) |
 | **Portable Geo-Climate Engine (`feat/geo-climate-engine`)** | **Done** | แยกโมดูล [geo_waste_engine.py](ds-pipeline/engine/geo_waste_engine.py) (`Core_5` คงที่ + 6 ตัวแปรภูมิภาค: IPCC `k`, องค์ประกอบท้องถิ่น, `LFG Capture`, `WTE` vs เผา, ฤดูกาล/หิมะ/ซีกโลก, `SP.URB.GROW`) ทดสอบ `10` เมืองโลก + `126/126` ประเทศผ่านครบ & ตรงกับเวียงจันทน์เดิม `100%` (`<= 0.005`) |
-| **Web Handoff Package (`web-simulator/`)** | **Done (Audit Verified)** | ส่งมอบ [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`17` keys, 100-yr FOD, OOF Stress Test & SDE) + [geo_engine_presets.json](web-simulator/src/data/geo_engine_presets.json) (`10` เมืองโลก) + [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) |
+| **Web Handoff Package (`web-simulator/`)** | **Done (Schema + Parity Verified)** | ส่งมอบ [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`18` keys + `scientific_hardening`, 95% bands) + [model_artifacts.schema.json](web-simulator/model_artifacts.schema.json) + [geo_engine_presets.json](web-simulator/src/data/geo_engine_presets.json) (`P95` flags) + [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) |
+| **Scientific Hardening & Automated Tests (`v1.1`)** | **Done** | เพิ่มโมดูล [ipcc_fod_process.py](ds-pipeline/engine/ipcc_fod_process.py), สคริปต์ [07_scientific_hardening.py](ds-pipeline/scripts/07_scientific_hardening.py) (`Area-Decoupled CV R²=0.8404`, True IPCC Tier-2, 95% Prediction Bands, `P95=1,014.5`), [MODEL_CARD.md](MODEL_CARD.md), กราฟ `13_` และชุดทดสอบอัตโนมัติใน `tests/` |
 | **Presentation Charts & Team Zip Bundle** | **Done** | กราฟ 300 DPI `12` รูป (`01_`–`12_`) + [summary_report.md](presentation-assets/summary_report.md) + [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md) + แพ็ก `.zip` (ลบบทพูดออกชั่วคราวตามคำสั่ง) |
 | **Phase 3: Interactive Web Simulator UI** | **Delegated** | อยู่ระหว่างการพัฒนาโดยทีมเว็บของผู้ใช้งานโดยอ้างอิงจาก `WEB_HANDOFF_SPEC.md` และ `model_artifacts.json` |
 
@@ -68,12 +69,17 @@
   - **Teleportation Counterfactual (Yr 15 Un-Decayed Stock / Yr 0 Decay Flux / Yr 15 Legacy GHG, 100-yr Spin-Up):** Tropical `331.0 t/km²` (`Yr0 flux 24.4 t/y`, `Yr15 Legacy 46.08`), Temperate `444.1` (`22.2 t/y`, `45.78`), Arid `536.6` (`20.3 t/y`, `45.59`), Boreal Siberia `689.1 t/km²` (`17.2 t/y`, `45.36`)
   - **10 Global Cities + Global Smoke Test:** `126/126` ประเทศรันผ่านครบ (รวม 14 ประเทศ `disposal=0` ไร้ปัญหา `-35%` cliff / `1e-9` blow-up), `Policy Yr15 <= BAU Yr15` ทุกเมือง (`Moscow 844.7 → 568.7`, `Bangkok 774.4 → 530.5`, `Hanoi 422.4 → 283.7`, `Seattle 752.8 → 584.4`, `Yokohama 394.8 → 392.7`, `Kemerovo Siberia 318.9 → 209.8`), และเวียงจันทน์คงค่าเดิม `100%` (`<= 0.005`)
 
+- **Scientific Hardening (`v1.1-science-hardened`, [phase2_scientific_hardening_report.md](ds-pipeline/data/processed/phase2_scientific_hardening_report.md)):**
+  - **Area-Decoupled & Confounder Checks (`5×10` CV):** `Total GHG ~ Total MSW + mgmt4` ได้ **`CV R² = 0.8404 ± 0.0536`** (`r = 0.9094`, ยืนยันไม่มี shared-denominator illusion), `+ Income Tiers = 0.7840`, `+ WB Regions = 0.7608`, `Mass Intensity GHG/ton ~ mgmt4 = 0.1326` (ตอกย้ำ Non-Causal Scenario Explorer + `Med APE = 42.4%`)
+  - **True IPCC Tier-2 FOD Cross-Check (`DOC, DOCf=0.5, MCF, F=0.5, 16/12, GWP=28`):** Prefecture Low `34.08 → 31.22` (ใกล้ Ridge `30.48 [24.23–36.89]`), BAU `34.08 → 64.35`, Avoided Process GHG **`1,002,814 t`** (`~14,534 cars/yr`); Urban Core Avoided **`382,201 t`**
+  - **Training Domain & Extrapolation Bounds (`N=126`):** `P95 = 1,014.49 kg/km²/day` — เวียงจันทน์ทั้ง 2 สเกล (`162.5` & `697.65`) อยู่ในเกณฑ์ `within_training_p95` ส่วนเมืองใหญ่ (`Bangkok/Hanoi/Seattle/Moscow`) ติดป้าย `high_density_extrapolation_warning`
+
 ---
 
 ## 3. โครงสร้างไฟล์หลักที่มีอยู่ตอนนี้
 
-- **Plan, Engine & Scripts:** [PROJECT_PLAN.md](PROJECT_PLAN.md), [geo_waste_engine.py](ds-pipeline/engine/geo_waste_engine.py), `ds-pipeline/scripts/00_`..`05_`, [06_run_geo_climate_engine.py](ds-pipeline/scripts/06_run_geo_climate_engine.py)
-- **Processed Outputs & Reports:** `clean_merged_dataset.csv`, `vientiane_reference.json`, `stress_test_results.json`, `entropy_stochastic_results.json`, `geo_climate_engine_results.json`, `phase1_..phase2_*.md`
-- **Web Handoff:** [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`17` keys), [geo_engine_presets.json](web-simulator/src/data/geo_engine_presets.json) (`10` เมืองโลก), [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md)
-- **Presentation Assets (`presentation-assets/`):** `01_`–`12_geo_climate_engine_portability.png` (`12` ไฟล์ 300 DPI) + `summary_report.md` + `story_and_methodology_plain.md`
+- **Plan, Model Card, Engine & Scripts:** [PROJECT_PLAN.md](PROJECT_PLAN.md), [MODEL_CARD.md](MODEL_CARD.md), [geo_waste_engine.py](ds-pipeline/engine/geo_waste_engine.py), [ipcc_fod_process.py](ds-pipeline/engine/ipcc_fod_process.py), `ds-pipeline/scripts/00_`..`07_scientific_hardening.py`
+- **Processed Outputs & Reports:** `clean_merged_dataset.csv`, `vientiane_reference.json`, `stress_test_results.json`, `entropy_stochastic_results.json`, `geo_climate_engine_results.json`, `scientific_hardening_results.json`, `phase1_..phase2_*.md`
+- **Web Handoff & Schema:** [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`18` keys), [model_artifacts.schema.json](web-simulator/model_artifacts.schema.json), [geo_engine_presets.json](web-simulator/src/data/geo_engine_presets.json) (`10` เมืองโลก + `P95` bounds), [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md)
+- **Presentation Assets & Tests:** `01_`–`13_scientific_hardening_ipcc_and_decoupling.png` (`13` ไฟล์ 300 DPI) + `summary_report.md` + `story_and_methodology_plain.md` + `tests/` (`unittest` อัตโนมัติ)
 - **Team Handoff Export (reproducible via `04_`):** `handoff-bundle/` และ `sic-waste-simulator-handoff.zip`

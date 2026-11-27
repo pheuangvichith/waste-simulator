@@ -1,0 +1,159 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/pheuangvichith/waste-simulator/blob/main/web-simulator/model_artifacts.schema.json",
+  "title": "WasteSimulatorModelArtifacts",
+  "description": "Strict schema contract for web-simulator/src/data/model_artifacts.json (18 top-level keys, offline-first client-side simulator).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "meta",
+    "model_comparison",
+    "selected_model",
+    "air_pollutants_ef",
+    "legacy_decay_config",
+    "open_burning_pm25_engine",
+    "pm25_regression_diagnostic",
+    "benchmarks",
+    "scenarios_presets",
+    "laos_validation",
+    "vientiane_baseline",
+    "vientiane_spatial_presets",
+    "social_impact_comparison",
+    "clustering_diagnostics",
+    "emission_factors",
+    "stress_test_summary",
+    "entropy_and_stochastic_analysis",
+    "scientific_hardening"
+  ],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["version", "sample_size", "target_metric", "target_unit", "target_ipcc_scope"],
+      "properties": {
+        "sample_size": { "type": "integer", "const": 126 },
+        "pm25_edgar_sample_size": { "type": "integer", "minimum": 1 },
+        "version": { "type": "string" },
+        "target_metric": { "type": "string" },
+        "target_unit": { "type": "string" },
+        "target_ipcc_scope": { "type": "string" }
+      }
+    },
+    "model_comparison": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["name", "cv_r2", "cv_r2_std", "train_r2_log", "cv_rmse_log", "cv_r2_orig", "cv_mape", "cv_median_ape"]
+      }
+    },
+    "selected_model": {
+      "type": "object",
+      "required": ["name", "alpha", "target_transform", "features", "intercept", "scaler_mean", "scaler_std", "coefficients"],
+      "properties": {
+        "name": { "type": "string", "const": "Ridge" },
+        "alpha": { "type": "number", "exclusiveMinimum": 0 },
+        "features": { "type": "array", "minItems": 5, "maxItems": 5, "items": { "type": "string" } },
+        "intercept": { "type": "number" },
+        "scaler_mean": { "type": "object" },
+        "scaler_std": { "type": "object" },
+        "coefficients": { "type": "object" }
+      }
+    },
+    "air_pollutants_ef": {
+      "type": "object",
+      "required": ["kg_per_kg_burned", "kg_per_ton_burned", "dry_season_peak_multiplier"]
+    },
+    "legacy_decay_config": {
+      "type": "object",
+      "required": ["spin_up_years", "organic_fast_share", "paper_slow_share", "half_life_fast_yrs", "half_life_slow_yrs", "ridge_equilibrium_weight", "fod_legacy_weight", "ramp_years"],
+      "properties": {
+        "spin_up_years": { "type": "integer", "minimum": 60 }
+      }
+    },
+    "open_burning_pm25_engine": {
+      "type": "object",
+      "required": ["ef_pm25_kg_per_ton_burned", "laos_physics_validation", "asean_edgar_reference"]
+    },
+    "pm25_regression_diagnostic": {
+      "type": "object",
+      "required": ["status", "sample_size", "model_comparison"]
+    },
+    "benchmarks": {
+      "type": "object",
+      "required": ["tipping_point_value", "early_warning_value", "clusters", "regional_summary", "countries"],
+      "properties": {
+        "tipping_point_value": { "type": "number" },
+        "early_warning_value": { "type": "number" },
+        "clusters": { "type": "array", "minItems": 3, "maxItems": 3 },
+        "regional_summary": { "type": "array", "minItems": 8 },
+        "countries": { "type": "array", "minItems": 126, "maxItems": 126 }
+      }
+    },
+    "scenarios_presets": {
+      "type": "object",
+      "required": ["low", "mid", "high"]
+    },
+    "laos_validation": {
+      "type": "object",
+      "required": ["country_actual_ghg_t_km2_yr", "solid_waste_ghg", "open_burning_pm25_physics"]
+    },
+    "vientiane_baseline": {
+      "type": "object",
+      "required": ["population", "administrative_area_km2", "waste_density_kg_km2_day", "collection_rate", "pct_open_burn", "pct_open_dump", "pct_landfill", "pct_controlled", "scenario_projections"]
+    },
+    "vientiane_spatial_presets": {
+      "type": "object",
+      "required": ["prefecture", "urban_core"],
+      "properties": {
+        "prefecture": { "$ref": "#/definitions/spatialPreset" },
+        "urban_core": { "$ref": "#/definitions/spatialPreset" }
+      }
+    },
+    "social_impact_comparison": {
+      "type": "object",
+      "required": ["prefecture", "urban_core"]
+    },
+    "clustering_diagnostics": {
+      "type": "object",
+      "required": ["k_sweep", "pca_explained_variance", "sensitivity_no_microstates"]
+    },
+    "emission_factors": {
+      "type": "object",
+      "required": [
+        "source_open_burning",
+        "pm25_open_burning_kg_per_ton_waste",
+        "pm10_open_burning_kg_per_ton_waste",
+        "bc_open_burning_kg_per_ton_waste",
+        "co_open_burning_kg_per_ton_waste",
+        "co2e_open_burning_t_per_ton_waste",
+        "ch4_open_dump_kg_per_ton_waste"
+      ]
+    },
+    "stress_test_summary": {
+      "type": "object",
+      "required": ["noise_degradation", "bootstrap_ci_95", "cluster_stability", "cross_regional_and_temporal", "vientiane_montecarlo", "tornado_sensitivity"]
+    },
+    "entropy_and_stochastic_analysis": {
+      "type": "object",
+      "required": ["empirical_calibration", "vientiane_baseline_entropy", "mutual_information_vs_linear", "peers_55yr_edgar_dynamics", "sde_specification", "sde_scenarios"]
+    },
+    "scientific_hardening": {
+      "type": "object",
+      "required": ["model_framing", "critical_benchmark_label", "pm25_unit_clarification", "area_decoupled_audit", "true_ipcc_tier2_process_crosscheck", "bootstrap_prediction_bands_95", "extrapolation_bounds", "city_extrapolation_classifications"]
+    }
+  },
+  "definitions": {
+    "spatialPreset": {
+      "type": "object",
+      "required": ["label", "area_km2", "population", "base_waste_density_kg_km2_day", "scenario_projections"],
+      "properties": {
+        "area_km2": { "type": "number", "exclusiveMinimum": 0 },
+        "base_waste_density_kg_km2_day": { "type": "number", "exclusiveMinimum": 0 },
+        "scenario_projections": {
+          "type": "object",
+          "required": ["low", "mid", "high"]
+        }
+      }
+    }
+  }
+}

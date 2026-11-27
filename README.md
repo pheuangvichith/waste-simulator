@@ -1,32 +1,33 @@
 # Cross-Regional Waste Density & Waste-Sector Emission Simulator
 
 > **SIC Center 2026 — *"Innovation for Better Society"* (Lao PDR)**  
-> เครื่องจำลองความหนาแน่นขยะและการปล่อยก๊าซเรือนกระจก + ฝุ่นควันจากการเผาขยะระดับพื้นที่ (`kg/km²/day` → `t CO₂e/km²/yr` & `kg PM2.5/km²/yr`) สร้างจากข้อมูลเปิดจริง **126 ประเทศทั่วโลก** เพื่อวางแผนนโยบาย 15 ปีสำหรับนครหลวงเวียงจันทน์
+> **Empirical Scenario Explorer & Policy Benchmark** — เครื่องมือจำลองสถานการณ์ขยะและมลพิษภาคขยะเชิงเปรียบเทียบจากข้อมูลเปิดจริง **126 ประเทศ** + สมการฟิสิกส์ IPCC สำหรับวางแผนนโยบาย 15 ปีของนครหลวงเวียงจันทน์ *(designed for directional scenario comparison, not official point forecasting or RCT causal attribution; see [`MODEL_CARD.md`](MODEL_CARD.md))*
 
 ---
 
-## Key Verified Results (`v0.8-audit-verified`)
+## Key Verified Results (`v1.1-science-hardened`)
 
-- **100% Real Open Data (`126` Countries × `42` Columns):** Built from **World Bank *What a Waste 2.0*** + **WB Open Data API (2015–2024)** + **EU JRC EDGAR 2025 AR5 GHG (`1970–2024`) & v8.1 Air Pollutant PM2.5 (`1970–2022`)**. Strictly isolates Solid Waste (`IPCC 4.A + 4.B + 4.C`) by stripping out **`4.D Wastewater`** (**78.18%** of Laos waste-sector GHG).
-- **Data-Driven Global Tipping Point (`K-Means k=3`):** Establishes **`29.40 t CO₂e/km²/yr`** (Cluster 2 Critical Median, `n=51`) and Early Warning **`17.12`** (P25), with 80% subsample stability `ARI = 0.8029` across `Best-Case` (`JPN, KOR, SGP`), `Transition` (`LAO, KHM, IND`), and `Critical` (`THA, VNM, PHL, IDN`) clusters + 7 WB regions.
-- **Validated Statistical GHG Core (`Ridge`, `alpha=2.0`, `log1p`, 5 physical features):**
-  - `5×10` Repeated CV `R² (log1p)` = **`0.7761 ± 0.0642`**
-  - **Leave-Laos-Out:** Actual `0.6388` vs Predicted `0.6468` (**`1.25%` error**)
-  - **Blind Leave-EAS-Out** (holding out all 22 East Asia & Pacific countries): `LORO R² = 0.8892`, Laos prediction error = **`6.84%`**
-  - **Out-of-Fold Temporal Drift (`5×10` CV):** `0.7773` (2018) → `0.7453` (2022) → **`0.7292` (2024)**
-- **Vientiane 15-Year Projections (`Unified t=0`, 5-Yr Policy Ramp-Up, Mass Balance, Dynamic `c(t)`, 100-Yr FOD Spin-Up):**
-  - **Prefecture (`3,920 km²`, `997,000` pop, `162.5 kg/km²/day`):** **BAU breaches `29.40` in `3.94 yrs`** (`45.60 t CO₂e/km²/yr` at Yr 15, `46.08` with FOD legacy), whereas **Policy Action** delays breach to **`13.71 yrs`** (**`+9.77 yrs` bought back**), avoiding **`570,909 t CO₂e`** (`~8,274 cars/yr`), **`9,305.0 t PM2.5`**, and **`1,671,998 t`** uncollected waste over 15 years.
-  - **4-District Urban Core (`348 km²`, `380,000` pop, `697.65 kg/km²/day`):** Already at **`84.39 t CO₂e/km²/yr`** at `Year 0` (`154.24` by Yr 15 under BAU); Policy Action avoids **`170,844 t CO₂e`** (`~2,476 cars/yr`) and **`3,546.5 t PM2.5`**.
+- **100% Real Open-Data Inputs + Documented Proxies (`126` Countries × `42` Columns):** Built from **World Bank *What a Waste 2.0*** + **WB Open Data API (2015–2024)** + **EU JRC EDGAR 2025 AR5 GHG (`1970–2024`) & v8.1 Air Pollutant PM2.5 (`1970–2022`)**, alongside explicitly documented engineering proxies (`pct_open_burn`, `2.0×` dry-season multiplier). Strictly isolates Solid Waste (`IPCC 4.A + 4.B + 4.C`) by stripping out **`4.D Wastewater`** (**78.18%** of Laos waste-sector GHG).
+- **Global Empirical Critical Benchmark (`K-Means k=3`):** Establishes **`29.40 t CO₂e/km²/yr` [95% CI: 19.71–41.43]** (Cluster 2 median, `n=51`) and Early Warning **`17.12`** (P25), with 80% subsample stability `ARI = 0.8029` across `Best-Case` (`JPN, KOR, SGP`), `Transition` (`LAO, KHM, IND`), and `Critical` (`THA, VNM, PHL, IDN`) clusters + 7 WB regions. Interpreted as an empirical benchmark rather than a hard non-linear planetary threshold.
+- **Validated Statistical Core & Honest Uncertainty (`Ridge`, `alpha=2.0`, `log1p`, 5 physical features):**
+  - `5×10` Repeated CV `R² (log1p)` = **`0.7761 ± 0.0642`** | **Median APE = `42.4%`** (raw-scale CV `R² = -1.7577`, `MAPE = 106.2%` driven by high-density microstate right tail)
+  - **Area-Decoupled Sensitivity Proof:** Removing land area (`log Total GHG ~ log Total MSW + mgmt`) lifts `CV R²` to **`0.8404`** (`r = 0.9094`), ruling out shared-denominator illusion (`GHG/ton ~ mgmt` = `0.1326`, confirming non-causal scenario boundaries).
+  - **Leave-Laos-Out & 10-Peer LOCO:** Laos baseline error **`1.25%`** (`0.6468` vs `0.6388`), drifting to **`22.07%`** on EDGAR 2024; 10-peer LOCO spans `1.3%` (`LAO`) – `305.4%` (`IND`); Blind Leave-EAS-Out `LORO R² = 0.8892` (`LAO 6.84%`).
+  - **Out-of-Fold Temporal Drift (`5×10` CV):** `0.7773` (2018) → `0.7453` (2022) → **`0.7292` (2024)**.
+- **Vientiane 15-Year Scenario Explorer (100-Yr FOD Spin-Up + True IPCC Tier-2 Cross-Check):**
+  - **Prefecture (`3,920 km²`, `997k` pop, `162.5 kg/km²/day` — `within_training_p95` `1,014.5`):** **BAU** modelled Yr 15 reaches **`45.94 [95% CI: 34.69–59.38] t CO₂e/km²/yr`** (benchmark crossed ~`3.94 yrs`), whereas **Policy Action** stabilizes near **`30.48 [24.23–36.89]`** (~`13.71 yrs`), buying **`+9.77 yrs`** and lowering cumulative modelled burden by **`570,909 t CO₂e`** (`~8,274 cars/yr`), **`9,305.0 t PM2.5` emission loading (`kg/km²/yr`, NOT ambient `µg/m³`)**, and **`1,671,998 t`** uncollected waste. Monte Carlo still estimates **`60.1%` 15-yr benchmark breach probability under Policy Action** (vs `95.0%` BAU): strong risk reduction, not elimination.
+  - **True IPCC Tier-2 Process Cross-Check (`DOC/DOCf/MCF/F/GWP28`):** Independent process physics confirms Policy Action stabilization (`34.08 → 31.22` vs Ridge `30.21`) and steeper BAU buildup (`64.35 t CO₂e/km²/yr`).
+  - **4-District Urban Core (`348 km²`, `380k` pop, `697.65 kg/km²/day` — `93.7th` %ile, `within_training_p95`):** Downscaled exploratory scenario starts at **`84.39 t CO₂e/km²/yr`** (`Year 0`); Policy avoids `170,844 t CO₂e` + `3,546.5 t PM2.5` loading.
 - **Optional Advanced Appendix Modules:**
-  - **Entropy & Field-Calibrated Jump-Diffusion + OU SDE (`5,000` paths × `180` months):** Calibrated on real `1995–2024` ASEAN EDGAR returns (`LAO` modern drift `+6.14%/yr`, Hurst `0.9579`); Low Policy unconditional P50 crossing = **`12.67y`** (`S(5y) = 99.24%` vs BAU `16.90%`).
-  - **Portable Geo-Climate Engine (`geo-climate-v1`):** Invariant `Core_5` Ridge + 6-trait IPCC Table 3.3 climate/city adapter verified across `10` global cities (`Vientiane`, `Bangkok`, `Hanoi`, `Seattle`, `Berlin`, `Stockholm`, `Moscow`, `Kemerovo Siberia`, `Yokohama`) and `126/126` countries.
+  - **Information Entropy & Merton Jump-Diffusion + OU SDE (`5,000` paths × `180` months):** Calibrated on `1995–2024` ASEAN EDGAR returns (`LAO` modern drift `+6.14%/yr`, Hurst `0.9579`); Low Policy unconditional P50 crossing = **`12.67y`** (`S(5y) = 99.24%` vs BAU `16.90%`).
+  - **Downscaled Geo-Climate Explorer (`geo-climate-v1`):** Invariant `Core_5` Ridge + 6-trait IPCC Table 3.3 adapter across `10` global cities (`Vientiane` within `P95`; mega-cities `Bangkok/Hanoi/Seattle/Moscow` carry explicit `high_density_extrapolation_warning`).
 
 ---
 
 ## Visual Highlights
 
 ![Vientiane 15-Year v2 Simulation](presentation-assets/05_vientiane_3level_projection.png)
-![Cross-Regional Benchmarks and Social Co-Benefits](presentation-assets/09_cross_regional_and_social_impact.png)
+![Scientific Hardening: Area-Decoupling and IPCC Tier-2 Physics](presentation-assets/13_scientific_hardening_ipcc_and_decoupling.png)
 
 ---
 
@@ -34,14 +35,15 @@
 
 | Path | Role | Link |
 |---|---|---|
-| `ds-pipeline/` | Data acquisition, audit gate, modeling, stress tests, entropy/SDE & geo-climate engine | [02_train_and_export.py](ds-pipeline/scripts/02_train_and_export.py) · [geo_waste_engine.py](ds-pipeline/engine/geo_waste_engine.py) |
-| `web-simulator/` | 100% client-side offline web data contract & JS math spec (`17` keys + `10` global city presets) | [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) · [model_artifacts.json](web-simulator/src/data/model_artifacts.json) · [geo_engine_presets.json](web-simulator/src/data/geo_engine_presets.json) |
-| `presentation-assets/` | 12 high-resolution (`300 DPI`) PNG charts & verified numerical pitch reference | [summary_report.md](presentation-assets/summary_report.md) · [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md) |
-| Root Docs | Master specification & project milestone checkpoint | [PROJECT_PLAN.md](PROJECT_PLAN.md) · [PROGRESS.md](PROGRESS.md) |
+| `ds-pipeline/` | Data acquisition, audit gate, modeling, stress tests, IPCC Tier-2 FOD & geo-climate engine | [02_train_and_export.py](ds-pipeline/scripts/02_train_and_export.py) · [07_scientific_hardening.py](ds-pipeline/scripts/07_scientific_hardening.py) · [ipcc_fod_process.py](ds-pipeline/engine/ipcc_fod_process.py) |
+| `web-simulator/` | 100% client-side offline data contract, Draft-07 JSON Schema & JS math spec (`18` keys) | [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) · [model_artifacts.schema.json](web-simulator/model_artifacts.schema.json) · [model_artifacts.json](web-simulator/src/data/model_artifacts.json) |
+| `presentation-assets/` | 13 high-resolution (`300 DPI`) PNG charts & verified numerical pitch reference | [summary_report.md](presentation-assets/summary_report.md) · [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md) |
+| `tests/` | Automated data manifest SHA-256, JSON schema, IPCC FOD, geo-engine & Node JS parity tests | [tests/](tests/test_models_and_ipcc_physics.py) |
+| Root Docs | Model Card, Master specification & project checkpoint | [MODEL_CARD.md](MODEL_CARD.md) · [PROJECT_PLAN.md](PROJECT_PLAN.md) · [PROGRESS.md](PROGRESS.md) |
 
 ---
 
-## Reproducing the Pipeline from Scratch
+## Reproducing the Pipeline & Automated Tests
 
 Large raw downloaded `.xlsx` / `.zip` archives are excluded from Git via [`.gitignore`](.gitignore) and fetched reproducibly from public World Bank / EU EDGAR sources with SHA-256 verification:
 
@@ -57,7 +59,11 @@ $PY ds-pipeline/scripts/02_train_and_export.py
 $PY ds-pipeline/scripts/03_stress_test_volatility.py
 $PY ds-pipeline/scripts/05_entropy_and_stochastic_math.py
 $PY ds-pipeline/scripts/06_run_geo_climate_engine.py
+$PY ds-pipeline/scripts/07_scientific_hardening.py
 $PY ds-pipeline/scripts/04_export_handoff_bundle.py
+
+# Run full automated verification suite (manifest SHA-256, JSON schema, IPCC FOD, Geo-Engine, Node JS parity)
+$PY -m unittest discover -s tests -v
 ```
 
 ---

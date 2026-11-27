@@ -80,7 +80,9 @@
           "pct_controlled": 0.1,
           "pct_wte": 0.0,
           "pct_open_burn": 0.236
-        }
+        },
+        "extrapolation_status": "within_training_p95",
+        "training_percentile_rank": 69.8
       },
       "climate": {
         "zone_id": "tropical_wet",
@@ -720,7 +722,9 @@
           "pct_controlled": 0.1,
           "pct_wte": 0.0,
           "pct_open_burn": 0.236
-        }
+        },
+        "extrapolation_status": "within_training_p95",
+        "training_percentile_rank": 93.7
       },
       "climate": {
         "zone_id": "tropical_wet",
@@ -1360,7 +1364,9 @@
           "pct_controlled": 0.6055,
           "pct_wte": 0.0,
           "pct_open_burn": 0.0
-        }
+        },
+        "extrapolation_status": "high_density_extrapolation_warning",
+        "training_percentile_rank": 98.4
       },
       "climate": {
         "zone_id": "tropical_wet",
@@ -2000,7 +2006,9 @@
           "pct_controlled": 0.156,
           "pct_wte": 0.054,
           "pct_open_burn": 0.0305
-        }
+        },
+        "extrapolation_status": "high_density_extrapolation_warning",
+        "training_percentile_rank": 96.0
       },
       "climate": {
         "zone_id": "tropical_wet",
@@ -2640,7 +2648,9 @@
           "pct_controlled": 0.5804,
           "pct_wte": 0.0,
           "pct_open_burn": 0.0
-        }
+        },
+        "extrapolation_status": "high_density_extrapolation_warning",
+        "training_percentile_rank": 98.4
       },
       "climate": {
         "zone_id": "temperate_wet",
@@ -3280,7 +3290,9 @@
           "pct_controlled": 0.93,
           "pct_wte": 0.65,
           "pct_open_burn": 0.0005
-        }
+        },
+        "extrapolation_status": "high_density_extrapolation_warning",
+        "training_percentile_rank": 96.8
       },
       "climate": {
         "zone_id": "temperate_wet",
@@ -3920,7 +3932,9 @@
           "pct_controlled": 0.921,
           "pct_wte": 0.711,
           "pct_open_burn": 0.0002
-        }
+        },
+        "extrapolation_status": "high_density_extrapolation_warning",
+        "training_percentile_rank": 97.6
       },
       "climate": {
         "zone_id": "boreal_subarctic",
@@ -4560,7 +4574,9 @@
           "pct_controlled": 0.04,
           "pct_wte": 0.0,
           "pct_open_burn": 0.1213
-        }
+        },
+        "extrapolation_status": "high_density_extrapolation_warning",
+        "training_percentile_rank": 97.6
       },
       "climate": {
         "zone_id": "boreal_subarctic",
@@ -5200,7 +5216,9 @@
           "pct_controlled": 0.019,
           "pct_wte": 0.0,
           "pct_open_burn": 0.1264
-        }
+        },
+        "extrapolation_status": "high_density_extrapolation_warning",
+        "training_percentile_rank": 95.2
       },
       "climate": {
         "zone_id": "boreal_subarctic",
@@ -5840,7 +5858,9 @@
           "pct_controlled": 0.908,
           "pct_wte": 0.6772,
           "pct_open_burn": 0.0
-        }
+        },
+        "extrapolation_status": "high_density_extrapolation_warning",
+        "training_percentile_rank": 98.4
       },
       "climate": {
         "zone_id": "temperate_wet",
@@ -6456,5 +6476,19 @@
         ]
       }
     }
+  },
+  "extrapolation_bounds": {
+    "metric": "waste_density_kg_km2_day",
+    "n_training_countries": 126,
+    "min": 1.02,
+    "p05": 5.23,
+    "p25": 26.08,
+    "p50": 72.12,
+    "p75": 220.8,
+    "p90": 424.89,
+    "p95_warning_threshold": 1014.49,
+    "p99": 12910.48,
+    "max": 31472.87,
+    "n_countries_above_p95": 7
   }
 }
