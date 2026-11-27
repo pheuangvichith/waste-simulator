@@ -147,6 +147,23 @@ def extract_vientiane_reference(waw_city: pd.DataFrame) -> dict[str, Any]:
         np.clip(alpha_lmc * (0.60 * (1.0 - coll) + 0.40 * pct_unmanaged), 0.0, 0.85)
     )
 
+    comp_vte = {
+        "food_organic": pct_val("composition_food_organic_waste_percent"),
+        "yard_garden": pct_val("composition_yard_garden_green_waste_percent"),
+        "organic_total": round(
+            pct_val("composition_food_organic_waste_percent")
+            + pct_val("composition_yard_garden_green_waste_percent"),
+            4,
+        ),
+        "plastic": pct_val("composition_plastic_percent"),
+        "paper_cardboard": pct_val("composition_paper_cardboard_percent"),
+        "glass": pct_val("composition_glass_percent"),
+        "rubber_leather": pct_val("composition_rubber_leather_percent"),
+        "metal": pct_val("composition_metal_percent"),
+        "other": pct_val("composition_other_percent"),
+    }
+    dist_km = row.get("transportation_distance_from_city_center_to_main_landfill_or_dumpsite_km")
+
     non_null_raw = {
         k: (float(v) if isinstance(v, (int, float, np.number)) and pd.notna(v) else str(v))
         for k, v in row.items()
@@ -166,6 +183,15 @@ def extract_vientiane_reference(waw_city: pd.DataFrame) -> dict[str, Any]:
         "pct_landfill": round(pct_landfill, 4),
         "pct_recycle": round(pct_recycle, 4),
         "pct_open_burn_proxy": round(pct_open_burn, 4),
+        "composition": comp_vte,
+        "transport_distance_km": float(dist_km) if pd.notna(dist_km) else None,
+        "urban_core_4_districts": {
+            "source": "Lao Population and Housing Census / JICA Vientiane Urban Master Plan",
+            "districts": ["Chanthabouly", "Sisattanak", "Sikhottabong", "Xaysettha"],
+            "area_km2": 348.0,
+            "population": 380000,
+            "pop_density_km2": round(380000.0 / 348.0, 2),
+        },
         "raw_non_null_fields": non_null_raw,
     }
 
@@ -182,6 +208,15 @@ def main() -> None:
 
     wb_open = pd.read_csv(RAW_DIR / "wb_open_data_latest.csv")
     wb_open["iso3c"] = wb_open["iso3c"].astype(str).str.strip().str.upper()
+
+    cb = pd.read_csv(RAW_DIR / "wb_what_a_waste_country_codebook.csv", low_memory=False)
+    cb["iso3c"] = cb["iso3c"].astype(str).str.strip().str.upper()
+    cb_msw = (
+        cb[cb["measurement"].astype(str).str.strip() == "total_msw_total_msw_generated_tons_year"]
+        .assign(msw_survey_year=lambda d: pd.to_numeric(d["year"], errors="coerce"))
+        .groupby("iso3c", as_index=False)["msw_survey_year"]
+        .first()
+    )
 
     vte_ref = extract_vientiane_reference(waw_city)
     vte_path = PROCESSED_DIR / "vientiane_reference.json"
@@ -204,9 +239,10 @@ def main() -> None:
     edgar_ch4_solid = extract_edgar_subset(df_ch4, {"4.A", "4.B", "4.C"}, "ch4_solid_waste_tons", ghg_years)
     edgar_pm25_4c = extract_edgar_subset(df_pm25, {"4.C"}, "pm25_4c_tons", pm_years)
 
-    # 3. Merge on iso3c (strict inner join for WAW + WB Open Data + EDGAR AR5 GHG; left join PM2.5 4C)
+    # 3. Merge on iso3c (strict inner join for WAW + WB Open Data + EDGAR AR5 GHG; left join PM2.5 4C & codebook year)
     merged = (
         waw_country.merge(wb_open, on="iso3c", how="inner")
+        .merge(cb_msw, on="iso3c", how="left")
         .merge(edgar_solid_ghg, on="iso3c", how="inner")
         .merge(edgar_wastewater_ghg, on="iso3c", how="left")
         .merge(edgar_ch4_4a, on="iso3c", how="left")
@@ -288,6 +324,21 @@ def main() -> None:
     waste_density = (msw_t * 1000.0) / (area * 365.0)
     msw_kg_cap_day = (msw_t * 1000.0) / (pop_w * 365.0)
 
+    # Real waste composition columns (NaN if underlying raw components are all missing)
+    food_org = pd.to_numeric(m["composition_food_organic_waste_percent"], errors="coerce")
+    yard_org = pd.to_numeric(m["composition_yard_garden_green_waste_percent"], errors="coerce")
+    both_org_na = food_org.isna() & yard_org.isna()
+    comp_organic_pct = ((food_org.fillna(0.0) + yard_org.fillna(0.0)) / 100.0).clip(0.0, 1.0)
+    comp_organic_pct = comp_organic_pct.where(~both_org_na, np.nan)
+
+    comp_plastic_pct = (pd.to_numeric(m["composition_plastic_percent"], errors="coerce") / 100.0).clip(0.0, 1.0)
+
+    paper_c = pd.to_numeric(m["composition_paper_cardboard_percent"], errors="coerce")
+    wood_c = pd.to_numeric(m["composition_wood_percent"], errors="coerce")
+    both_pw_na = paper_c.isna() & wood_c.isna()
+    comp_paper_wood_pct = ((paper_c.fillna(0.0) + wood_c.fillna(0.0)) / 100.0).clip(0.0, 1.0)
+    comp_paper_wood_pct = comp_paper_wood_pct.where(~both_pw_na, np.nan)
+
     clean = pd.DataFrame(
         {
             "iso3c": m["iso3c"].values,
@@ -295,6 +346,7 @@ def main() -> None:
             "region_id": m["region_id"].values,
             "income_id": m["income_id"].values,
             "where_measured": m["where_where_is_this_data_measured"].fillna("").values,
+            "msw_survey_year": pd.to_numeric(m["msw_survey_year"], errors="coerce").values,
             "population_waw": pop_w.values,
             "land_area_km2": area.values,
             "is_microstate": (area < 1000.0).values,
@@ -316,6 +368,9 @@ def main() -> None:
             "pct_controlled": pct_controlled.values,
             "pct_open_burn": pct_open_burn.values,
             "burned_waste_density_kg_km2_day": (waste_density * pct_open_burn).values,
+            "comp_organic_pct": comp_organic_pct.values,
+            "comp_plastic_pct": comp_plastic_pct.values,
+            "comp_paper_wood_pct": comp_paper_wood_pct.values,
             "ar5_solid_waste_ghg_tons_2017_2019_mean": m["ar5_solid_waste_ghg_tons_2017_2019_mean"].values,
             "ar5_solid_waste_ghg_tons_2018": m["ar5_solid_waste_ghg_tons_2018"].values,
             "ar5_solid_waste_ghg_tons_2022": m["ar5_solid_waste_ghg_tons_2022"].values,

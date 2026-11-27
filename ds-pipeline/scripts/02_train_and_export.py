@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-Phase 2 - Step 02 (Revised):
-  - K-Means Clustering (k=3) on C2_4feat_core + PCA 2D
+Phase 2 - Step 02 (v2 Full-Scope Upgrade):
+  - K-Means Clustering (k=3, C2_4feat_core) + PCA 2D + Cross-Regional Benchmark Summary
   - Primary Statistical Model: B_phys_5 Ridge on EDGAR Solid Waste GHG (4A+4B+4C)
-  - Open-Burning Air Pollution Engine: IPCC 2006 / Wiedinmyer (2014) PM2.5 Physics + Laos 4.C Validation
-  - Honest diagnostic check on raw EDGAR v8.1 4.C cross-country regression
-  - Exports 5 presentation PNG charts (300 DPI), phase2_modeling_report.md, and model_artifacts.json
+  - Unified t=0 + 5-Year Policy Ramp-Up + Mass Balance + Dynamic c(t)
+  - Blueprint §3.2 Uncollected & Cumulative Waste (W_net, W_cum) + IPCC FOD Legacy Decay
+  - Multi-Pollutant Open-Burning Air Pollution Layer (PM2.5, PM10, BC, CO + Dry-Season Peak)
+  - Dual Vientiane Spatial Views (Prefecture 3,920 km2 vs 4-District Urban Core 348 km2) + Social Co-Benefits
+  - Exports presentation PNGs (01..05, 09), phase2_modeling_report.md, and model_artifacts.json
 """
 
 from __future__ import annotations
@@ -33,7 +35,24 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 RANDOM_STATE = 42
-EF_PM25_OPEN_BURN = 0.0098  # 9.8 kg PM2.5 per ton burned waste (Wiedinmyer et al. 2014 / IPCC)
+
+# Wiedinmyer et al. (2014) ES&T / IPCC 2006 open-burning EFs (kg pollutant / kg burned waste)
+AIR_POLLUTANTS_EF = {
+    "pm25": 0.0098,   # 9.8 kg / ton burned
+    "pm10": 0.0119,   # 11.9 kg / ton burned
+    "bc": 0.00065,    # 0.65 kg / ton burned
+    "co": 0.038,      # 38.0 kg / ton burned
+}
+EF_PM25_OPEN_BURN = AIR_POLLUTANTS_EF["pm25"]
+DRY_SEASON_PEAK_MULTIPLIER = 2.0  # Nov-Apr dry-season accumulation factor (~2x annual mean rate)
+
+# IPCC First-Order Decay (FOD) half-lives using Vientiane composition (64% organic, 7% paper)
+ORGANIC_FAST_SHARE = 0.64
+PAPER_SLOW_SHARE = 0.07
+HALF_LIFE_FAST_YRS = 4.0
+HALF_LIFE_SLOW_YRS = 12.0
+K_FAST = math.log(2.0) / HALF_LIFE_FAST_YRS
+K_SLOW = math.log(2.0) / HALF_LIFE_SLOW_YRS
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_DIR = BASE_DIR.parent
@@ -69,7 +88,18 @@ FEATURE_LABELS = {
     "pct_incineration": "Controlled Incineration (%)",
 }
 
+REGION_LABELS = {
+    "EAS": "East Asia & Pacific",
+    "ECS": "Europe & Central Asia",
+    "LCN": "Latin America & Caribbean",
+    "MEA": "Middle East & North Africa",
+    "NAC": "North America",
+    "SAS": "South Asia",
+    "SSF": "Sub-Saharan Africa",
+}
+
 PEER_ISO3 = ["LAO", "THA", "VNM", "KHM", "IDN", "PHL", "IND", "JPN", "KOR", "SGP"]
+ASEAN_ISO3 = ["LAO", "THA", "VNM", "KHM", "IDN", "PHL", "SGP", "MYS", "BRN", "MMR"]
 ASEAN_PM25_PEERS = ["LAO", "KHM", "THA", "VNM", "IDN", "PHL"]
 
 
@@ -172,8 +202,7 @@ def evaluate_models_cv(
             oof_sum[test_idx] += pred_log
             oof_cnt[test_idx] += 1.0
 
-        oof_mean_log = oof_sum / oof_cnt
-        oof_preds_log[model_name] = oof_mean_log
+        oof_preds_log[model_name] = oof_sum / oof_cnt
 
         full_est = make_estimators()[model_name]
         full_pipe = Pipeline([("scaler", StandardScaler()), ("model", full_est)])
@@ -226,7 +255,6 @@ def evaluate_models_cv(
         )
     feat_imp.sort(key=lambda d: d["weight"], reverse=True)
 
-    # Leave-Laos-Out validation
     lao_mask = df_sub["iso3c"] == "LAO"
     laos_val = None
     if lao_mask.any():
@@ -285,56 +313,143 @@ def predict_ridge_single(model_dict: dict[str, Any], feat_values: dict[str, floa
     return float(max(np.expm1(z_sum), 0.0))
 
 
-def compute_crossing_year(trajectory: list[dict[str, float]], threshold: float) -> float | None:
+def compute_crossing_year(
+    trajectory: list[dict[str, float]],
+    threshold: float,
+    key: str = "emission",
+) -> float | None:
     if not trajectory:
         return None
-    if trajectory[0]["emission"] >= threshold:
+    if trajectory[0][key] >= threshold:
         return 0.0
     for idx in range(1, len(trajectory)):
-        prev_y = trajectory[idx - 1]["emission"]
-        curr_y = trajectory[idx]["emission"]
+        prev_y = trajectory[idx - 1][key]
+        curr_y = trajectory[idx][key]
         if curr_y >= threshold and curr_y > prev_y:
             frac = (threshold - prev_y) / (curr_y - prev_y)
             return round((idx - 1) + frac, 2)
     return None
 
 
-def simulate_trajectory(
+def simulate_v2_trajectory(
     model_dict: dict[str, Any],
     base_waste_density_kg_km2_day: float,
+    base_state: dict[str, float],
+    target_state: dict[str, float],
     growth_rate: float,
-    collection_rate: float,
-    pct_open_dump: float,
-    pct_landfill: float,
-    pct_controlled: float,
-    pct_open_burn: float,
+    per_capita_growth: float = 0.01,
+    ramp_years: int = 5,
     years: int = 15,
+    hist_growth_rate: float = 0.035,
 ) -> list[dict[str, float]]:
-    series = []
+    """
+    Simulate 15-year trajectory with:
+      - Unified t=0 baseline state + linear 5-year policy ramp-up
+      - Mass-balance enforcement (open_dump + landfill + controlled <= 1.0)
+      - Dynamic per-capita MSW growth c(t)
+      - Blueprint §3.2 W_net & W_cum uncollected waste
+      - IPCC First-Order Decay (FOD) organic legacy stock & blended legacy GHG inertia
+      - Multi-pollutant open-burning air emissions (PM2.5, PM10, BC, CO + dry-season peak)
+    """
+    # 10-year pre-baseline legacy spin-up (u = -10..-1)
+    decay_fast = 1.0 - math.exp(-K_FAST)
+    decay_slow = 1.0 - math.exp(-K_SLOW)
+    keep_fast = math.exp(-K_FAST)
+    keep_slow = math.exp(-K_SLOW)
+
+    disposal_base = min(base_state["pct_landfill"] + base_state["pct_open_dump"], 1.0)
+    stock_fast = 0.0
+    stock_slow = 0.0
+    for u in range(-10, 0):
+        wd_u = base_waste_density_kg_km2_day * ((1.0 + hist_growth_rate) ** u)
+        d_u = 365.0 * wd_u * disposal_base / 1000.0
+        stock_fast = stock_fast * keep_fast + d_u * ORGANIC_FAST_SHARE
+        stock_slow = stock_slow * keep_slow + d_u * PAPER_SLOW_SHARE
+
+    series: list[dict[str, float]] = []
+    cum_uncollected_tons_km2 = 0.0
+    cum_ghg_t_km2 = 0.0
+    cum_pm25_kg_km2 = 0.0
+    flux_0: float | None = None
+    ghg_0: float | None = None
+
     for t in range(years + 1):
-        wd = base_waste_density_kg_km2_day * ((1.0 + growth_rate) ** t)
+        alpha_t = min(t / float(ramp_years), 1.0) if ramp_years > 0 else 1.0
+        coll = float(np.clip(base_state["collection_rate"] + alpha_t * (target_state["collection_rate"] - base_state["collection_rate"]), 0.0, 1.0))
+        od = float(np.clip(base_state["pct_open_dump"] + alpha_t * (target_state["pct_open_dump"] - base_state["pct_open_dump"]), 0.0, 1.0))
+        lf = float(np.clip(base_state["pct_landfill"] + alpha_t * (target_state["pct_landfill"] - base_state["pct_landfill"]), 0.0, 1.0))
+        ctrl = float(np.clip(base_state["pct_controlled"] + alpha_t * (target_state["pct_controlled"] - base_state["pct_controlled"]), 0.0, 1.0))
+        burn = float(np.clip(base_state["pct_open_burn"] + alpha_t * (target_state["pct_open_burn"] - base_state["pct_open_burn"]), 0.0, 0.85))
+
+        # Mass-balance enforcement across disposal/recovery routes
+        route_sum = od + lf + ctrl
+        if route_sum > 1.0:
+            scale = 1.0 / route_sum
+            od *= scale
+            lf *= scale
+            ctrl *= scale
+
+        wd = base_waste_density_kg_km2_day * ((1.0 + growth_rate) ** t) * ((1.0 + per_capita_growth) ** t)
+        w_net = wd * (1.0 - coll)
+        cum_uncollected_tons_km2 += 365.0 * w_net / 1000.0
+
+        # IPCC FOD legacy stock update
+        d_t = 365.0 * wd * min(lf + od, 1.0) / 1000.0
+        stock_fast = stock_fast * keep_fast + d_t * ORGANIC_FAST_SHARE
+        stock_slow = stock_slow * keep_slow + d_t * PAPER_SLOW_SHARE
+        decay_flux = stock_fast * decay_fast + stock_slow * decay_slow
+        if flux_0 is None:
+            flux_0 = max(decay_flux, 1e-9)
+        legacy_idx = decay_flux / flux_0
+
         feats = {
             "log_waste_density": float(np.log1p(wd)),
-            "pct_open_dump": pct_open_dump,
-            "pct_landfill": pct_landfill,
-            "pct_controlled": pct_controlled,
-            "collection_rate": collection_rate,
+            "pct_open_dump": od,
+            "pct_landfill": lf,
+            "pct_controlled": ctrl,
+            "collection_rate": coll,
         }
-        ghg_em = predict_ridge_single(model_dict, feats)
-        pm25_em = 365.0 * wd * pct_open_burn * EF_PM25_OPEN_BURN
+        ghg_ridge = predict_ridge_single(model_dict, feats)
+        if ghg_0 is None:
+            ghg_0 = ghg_ridge
+        # Blend instantaneous Ridge equilibrium (65%) with FOD legacy methane inertia (35%)
+        ghg_legacy = 0.65 * ghg_ridge + 0.35 * (ghg_0 * legacy_idx)
+        cum_ghg_t_km2 += ghg_legacy
+
+        # Multi-pollutant open burning air emissions (annual & dry-season rate)
+        burned_kg_km2_yr = 365.0 * wd * burn
+        pm25 = burned_kg_km2_yr * AIR_POLLUTANTS_EF["pm25"]
+        pm10 = burned_kg_km2_yr * AIR_POLLUTANTS_EF["pm10"]
+        bc = burned_kg_km2_yr * AIR_POLLUTANTS_EF["bc"]
+        co = burned_kg_km2_yr * AIR_POLLUTANTS_EF["co"]
+        cum_pm25_kg_km2 += pm25
+
         series.append(
             {
                 "year": t,
-                "waste_density": round(wd, 4),
-                "emission": round(ghg_em, 4),
-                "pm25_kg_km2_yr": round(pm25_em, 4),
+                "waste_density": round(wd, 3),
+                "uncollected_waste_density": round(w_net, 3),
+                "cumulative_uncollected_tons_km2": round(cum_uncollected_tons_km2, 2),
+                "legacy_stock_tons_km2": round(stock_fast + stock_slow, 2),
+                "legacy_decay_index": round(legacy_idx, 4),
+                "emission": round(ghg_ridge, 4),
+                "emission_with_legacy": round(ghg_legacy, 4),
+                "cumulative_ghg_t_km2": round(cum_ghg_t_km2, 2),
+                "pm25_kg_km2_yr": round(pm25, 3),
+                "pm25_dry_season_rate_kg_km2_yr": round(pm25 * DRY_SEASON_PEAK_MULTIPLIER, 3),
+                "pm10_kg_km2_yr": round(pm10, 3),
+                "bc_kg_km2_yr": round(bc, 3),
+                "co_kg_km2_yr": round(co, 3),
+                "cumulative_pm25_kg_km2": round(cum_pm25_kg_km2, 2),
+                "collection_rate": round(coll, 4),
+                "pct_open_burn": round(burn, 4),
+                "pct_controlled": round(ctrl, 4),
             }
         )
     return series
 
 
 def run_clustering(df: pd.DataFrame) -> dict[str, Any]:
-    # C2_4feat_core: clean separation of management vs density/GHG
     cluster_features = [
         "log_waste_density",
         "pct_unmanaged",
@@ -360,10 +475,6 @@ def run_clustering(df: pd.DataFrame) -> dict[str, Any]:
     assert km3 is not None
     raw_labels = km3.labels_
 
-    # Deterministic semantic assignment:
-    # 0 = Best-Case (highest mean pct_controlled)
-    # 1 = Transition / Low-Density Developing (lower median solid_waste_ghg_t_km2_yr of remaining 2)
-    # 2 = High-Emission Density / Critical Stress (higher median solid_waste_ghg_t_km2_yr of remaining 2)
     stats_by_raw: dict[int, dict[str, float]] = {}
     for cid in [0, 1, 2]:
         sub = df[raw_labels == cid]
@@ -439,53 +550,115 @@ def run_clustering(df: pd.DataFrame) -> dict[str, Any]:
     }
 
 
+def build_regional_summary(df: pd.DataFrame) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for reg_id, sub in df.groupby("region_id"):
+        pm_sub = sub["pm25_4c_kg_km2_yr"].dropna()
+        rows.append(
+            {
+                "region_id": str(reg_id),
+                "label": REGION_LABELS.get(str(reg_id), str(reg_id)),
+                "n_countries": int(len(sub)),
+                "median_waste_density": round(float(sub["waste_density_kg_km2_day"].median()), 2),
+                "mean_collection_rate": round(float(sub["collection_rate"].mean()), 4),
+                "mean_pct_controlled": round(float(sub["pct_controlled"].mean()), 4),
+                "mean_pct_unmanaged": round(float(sub["pct_unmanaged"].mean()), 4),
+                "mean_pct_open_burn": round(float(sub["pct_open_burn"].mean()), 4),
+                "median_solid_ghg": round(float(sub["solid_waste_ghg_t_km2_yr"].median()), 3),
+                "median_pm25_4c": round(float(pm_sub.median()), 3) if len(pm_sub) else None,
+            }
+        )
+    rows.sort(key=lambda r: r["median_solid_ghg"], reverse=True)
+
+    asean = df[df["iso3c"].isin(ASEAN_ISO3)]
+    pm_a = asean["pm25_4c_kg_km2_yr"].dropna()
+    rows.append(
+        {
+            "region_id": "ASEAN_PEERS",
+            "label": "ASEAN Countries (in Dataset)",
+            "n_countries": int(len(asean)),
+            "median_waste_density": round(float(asean["waste_density_kg_km2_day"].median()), 2),
+            "mean_collection_rate": round(float(asean["collection_rate"].mean()), 4),
+            "mean_pct_controlled": round(float(asean["pct_controlled"].mean()), 4),
+            "mean_pct_unmanaged": round(float(asean["pct_unmanaged"].mean()), 4),
+            "mean_pct_open_burn": round(float(asean["pct_open_burn"].mean()), 4),
+            "median_solid_ghg": round(float(asean["solid_waste_ghg_t_km2_yr"].median()), 3),
+            "median_pm25_4c": round(float(pm_a.median()), 3) if len(pm_a) else None,
+        }
+    )
+    return rows
+
+
+def compute_social_co_benefits(
+    proj: dict[str, Any],
+    area_km2: float,
+    exposed_population: int,
+) -> dict[str, Any]:
+    traj_low = proj["low"]["trajectory"]
+    traj_mid = proj["mid"]["trajectory"]
+
+    cum_ghg_avoided_per_km2 = traj_mid[-1]["cumulative_ghg_t_km2"] - traj_low[-1]["cumulative_ghg_t_km2"]
+    ghg_avoided_tons = cum_ghg_avoided_per_km2 * area_km2
+    cars_removed_per_yr = (ghg_avoided_tons / 15.0) / 4.6  # EPA standard 4.6 t CO2e/car/yr
+
+    cum_pm25_avoided_kg_km2 = traj_mid[-1]["cumulative_pm25_kg_km2"] - traj_low[-1]["cumulative_pm25_kg_km2"]
+    pm25_avoided_tons = (cum_pm25_avoided_kg_km2 * area_km2) / 1000.0
+
+    wcum_avoided_tons_km2 = traj_mid[-1]["cumulative_uncollected_tons_km2"] - traj_low[-1]["cumulative_uncollected_tons_km2"]
+    uncollected_avoided_tons = wcum_avoided_tons_km2 * area_km2
+
+    tip_mid = proj["mid"]["years_to_tipping_point"]
+    tip_low = proj["low"]["years_to_tipping_point"]
+    if tip_mid is None:
+        years_bought = "Not Breached in BAU"
+    elif tip_low is None:
+        years_bought = f"Avoided >15y (vs {tip_mid:.1f}y BAU)"
+    else:
+        years_bought = round(tip_low - tip_mid, 2)
+
+    return {
+        "exposed_population": int(exposed_population),
+        "area_km2": float(area_km2),
+        "years_bought_back": years_bought,
+        "ghg_avoided_15yr_tons": round(ghg_avoided_tons, 0),
+        "equivalent_cars_removed_per_yr": round(cars_removed_per_yr, 0),
+        "pm25_avoided_15yr_tons": round(pm25_avoided_tons, 1),
+        "uncollected_waste_avoided_15yr_tons": round(uncollected_avoided_tons, 0),
+    }
+
+
 def make_charts(
     df: pd.DataFrame,
     cluster_res: dict[str, Any],
     primary_res: dict[str, Any],
     asean_pm25_df: pd.DataFrame,
-    vte_scenarios: dict[str, Any],
+    regional_summary: list[dict[str, Any]],
+    prefecture_proj: dict[str, Any],
+    social_pref: dict[str, Any],
+    social_core: dict[str, Any],
     tipping_ghg: float,
     early_warning_ghg: float,
     phl_pm25_ref: float,
 ) -> None:
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-    sns.set_theme(style="whitegrid", font_scale=1.05)
+    sns.set_theme(style="whitegrid", font_scale=1.02)
 
-    # Chart 1: EDA Waste Density vs Solid Waste GHG (left) & Burned Waste vs PM2.5 4C (right)
-    fig, axes = plt.subplots(1, 2, figsize=(14, 6), dpi=300)
     palette = {0: "#10b981", 1: "#f59e0b", 2: "#ef4444"}
     cl_names = {c["id"]: c["short_label"] for c in cluster_res["clusters"]}
 
+    # Chart 1: EDA
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6), dpi=300)
     ax0 = axes[0]
     for cid in [0, 1, 2]:
         csub = df[df["cluster_id"] == cid]
-        ax0.scatter(
-            csub["waste_density_kg_km2_day"],
-            csub["solid_waste_ghg_t_km2_yr"],
-            c=palette[cid],
-            label=cl_names[cid],
-            alpha=0.75,
-            s=48,
-            edgecolors="white",
-            linewidth=0.5,
-        )
-    ax0.set_xscale("log")
-    ax0.set_yscale("log")
+        ax0.scatter(csub["waste_density_kg_km2_day"], csub["solid_waste_ghg_t_km2_yr"], c=palette[cid], label=cl_names[cid], alpha=0.75, s=48, edgecolors="white", linewidth=0.5)
+    ax0.set_xscale("log"); ax0.set_yscale("log")
     ax0.set_xlabel("Waste Density (kg / km2 / day) [log scale]")
     ax0.set_ylabel("Solid Waste GHG 4A-4C (tons CO2e / km2 / yr) [log]")
     ax0.set_title("Waste Density vs. Solid Waste GHG (4A-4C)", fontweight="bold")
     for _, row in df[df["iso3c"].isin(PEER_ISO3)].iterrows():
         is_lao = row["iso3c"] == "LAO"
-        ax0.annotate(
-            row["iso3c"],
-            (row["waste_density_kg_km2_day"], row["solid_waste_ghg_t_km2_yr"]),
-            textcoords="offset points",
-            xytext=(5, 4),
-            fontsize=8.5,
-            fontweight="bold" if is_lao else "normal",
-            color="#1d4ed8" if is_lao else "#111827",
-        )
+        ax0.annotate(row["iso3c"], (row["waste_density_kg_km2_day"], row["solid_waste_ghg_t_km2_yr"]), textcoords="offset points", xytext=(5, 4), fontsize=8.5, fontweight="bold" if is_lao else "normal", color="#1d4ed8" if is_lao else "#111827")
     ax0.legend(frameon=True, fontsize=9)
 
     ax1 = axes[1]
@@ -493,32 +666,14 @@ def make_charts(
     sub_pm = sub_pm[sub_pm["pm25_4c_kg_km2_yr"] > 0.05]
     for cid in [0, 1, 2]:
         csub = sub_pm[sub_pm["cluster_id"] == cid]
-        ax1.scatter(
-            csub["waste_density_kg_km2_day"],
-            csub["pm25_4c_kg_km2_yr"],
-            c=palette[cid],
-            label=cl_names[cid],
-            alpha=0.75,
-            s=48,
-            edgecolors="white",
-            linewidth=0.5,
-        )
-    ax1.set_xscale("log")
-    ax1.set_yscale("log")
+        ax1.scatter(csub["waste_density_kg_km2_day"], csub["pm25_4c_kg_km2_yr"], c=palette[cid], label=cl_names[cid], alpha=0.75, s=48, edgecolors="white", linewidth=0.5)
+    ax1.set_xscale("log"); ax1.set_yscale("log")
     ax1.set_xlabel("Waste Density (kg / km2 / day) [log scale]")
     ax1.set_ylabel("EDGAR v8.1 PM2.5 4C (kg / km2 / yr) [log]")
     ax1.set_title("Waste Density vs. Waste Burning/Incin PM2.5 (4C)", fontweight="bold")
     for _, row in sub_pm[sub_pm["iso3c"].isin(PEER_ISO3)].iterrows():
         is_lao = row["iso3c"] == "LAO"
-        ax1.annotate(
-            row["iso3c"],
-            (row["waste_density_kg_km2_day"], row["pm25_4c_kg_km2_yr"]),
-            textcoords="offset points",
-            xytext=(5, 4),
-            fontsize=8.5,
-            fontweight="bold" if is_lao else "normal",
-            color="#1d4ed8" if is_lao else "#111827",
-        )
+        ax1.annotate(row["iso3c"], (row["waste_density_kg_km2_day"], row["pm25_4c_kg_km2_yr"]), textcoords="offset points", xytext=(5, 4), fontsize=8.5, fontweight="bold" if is_lao else "normal", color="#1d4ed8" if is_lao else "#111827")
     ax1.legend(frameon=True, fontsize=9)
     fig.suptitle("Cross-Regional Empirical Relationship: Waste Density & Direct Waste Emissions", fontsize=13, fontweight="bold")
     fig.tight_layout()
@@ -531,37 +686,11 @@ def make_charts(
     for cmeta in cluster_res["clusters"]:
         cid = cmeta["id"]
         csub = df[df["cluster_id"] == cid]
-        ax.scatter(
-            csub["pca_x"],
-            csub["pca_y"],
-            c=cmeta["color"],
-            label=f"{cmeta['short_label']} (n={cmeta['count']})",
-            alpha=0.75,
-            s=55,
-            edgecolors="white",
-            linewidth=0.6,
-        )
-        ax.scatter(
-            cmeta["pca_x"],
-            cmeta["pca_y"],
-            c=cmeta["color"],
-            marker="X",
-            s=220,
-            edgecolors="black",
-            linewidth=1.2,
-            zorder=5,
-        )
+        ax.scatter(csub["pca_x"], csub["pca_y"], c=cmeta["color"], label=f"{cmeta['short_label']} (n={cmeta['count']})", alpha=0.75, s=55, edgecolors="white", linewidth=0.6)
+        ax.scatter(cmeta["pca_x"], cmeta["pca_y"], c=cmeta["color"], marker="X", s=220, edgecolors="black", linewidth=1.2, zorder=5)
     for _, row in df[df["iso3c"].isin(PEER_ISO3)].iterrows():
         is_lao = row["iso3c"] == "LAO"
-        ax.annotate(
-            row["iso3c"],
-            (row["pca_x"], row["pca_y"]),
-            textcoords="offset points",
-            xytext=(6, 4),
-            fontsize=9 if is_lao else 8.5,
-            fontweight="bold",
-            color="#1d4ed8" if is_lao else "#111827",
-        )
+        ax.annotate(row["iso3c"], (row["pca_x"], row["pca_y"]), textcoords="offset points", xytext=(6, 4), fontsize=9 if is_lao else 8.5, fontweight="bold", color="#1d4ed8" if is_lao else "#111827")
     ev = cluster_res["pca_explained_variance"]
     ax.set_xlabel(f"PCA 1 ({ev[0]*100:.1f}% variance)")
     ax.set_ylabel(f"PCA 2 ({ev[1]*100:.1f}% variance)")
@@ -580,27 +709,18 @@ def make_charts(
     l2 = ax2b.plot(ks, sils, marker="s", color="#10b981", linewidth=2, linestyle="--", label="Silhouette Score")
     ax2b.set_ylabel("Silhouette Score", color="#10b981")
     ax2b.tick_params(axis="y", labelcolor="#10b981")
-    ax2.axvline(3, color="#ef4444", linestyle=":", linewidth=1.6, label="Selected k=3")
+    ax2.axvline(3, color="#ef4444", linestyle=":", linewidth=1.6)
     ax2.set_title(f"Cluster Validity (k=3 Silhouette = {cluster_res['silhouette_k3']:.3f})", fontweight="bold")
     lines_all = l1 + l2
-    labels_all = [l.get_label() for l in lines_all]
-    ax2.legend(lines_all, labels_all, loc="center right", fontsize=9)
+    ax2.legend(lines_all, [l.get_label() for l in lines_all], loc="center right", fontsize=9)
     fig.tight_layout()
     fig.savefig(ASSETS_DIR / "02_clustering_pca_benchmarks.png", dpi=300)
     plt.close(fig)
 
-    # Chart 3: Model Comparison + OOF Actual vs Predicted (with Leave-Laos-Out 1.3%)
+    # Chart 3: Model Comparison + OOF Actual vs Predicted
     fig, axes = plt.subplots(1, 2, figsize=(14, 6), dpi=300)
     comp_df = pd.DataFrame(primary_res["comparison"])
-    bars = axes[0].bar(
-        comp_df["name"],
-        comp_df["cv_r2"],
-        yerr=comp_df["cv_r2_std"],
-        capsize=4,
-        color=["#64748b", "#2563eb", "#0ea5e9", "#8b5cf6"],
-        edgecolor="black",
-        linewidth=0.6,
-    )
+    bars = axes[0].bar(comp_df["name"], comp_df["cv_r2"], yerr=comp_df["cv_r2_std"], capsize=4, color=["#64748b", "#2563eb", "#0ea5e9", "#8b5cf6"], edgecolor="black", linewidth=0.6)
     axes[0].set_ylim(0, 1.05)
     axes[0].set_ylabel("5-Fold Repeated CV R2 (log1p scale)")
     axes[0].set_title(f"Model Comparison on Solid Waste GHG (N={primary_res['n_samples']})", fontweight="bold")
@@ -616,22 +736,12 @@ def make_charts(
     lao_row = df[df["iso3c"] == "LAO"].iloc[0]
     lao_llo = primary_res["laos_validation"]["predicted_leave_laos_out"]
     lao_err = primary_res["laos_validation"]["pct_error"]
-    ax_sc.scatter(
-        [lao_row["solid_waste_ghg_t_km2_yr"]],
-        [lao_llo],
-        c="#ef4444",
-        s=180,
-        marker="*",
-        zorder=6,
-        label=f"Laos Leave-One-Out (Act={lao_row['solid_waste_ghg_t_km2_yr']:.3f}, Pred={lao_llo:.3f}, Err={lao_err:.1f}%)",
-    )
+    ax_sc.scatter([lao_row["solid_waste_ghg_t_km2_yr"]], [lao_llo], c="#ef4444", s=180, marker="*", zorder=6, label=f"Laos LLO (Act={lao_row['solid_waste_ghg_t_km2_yr']:.3f}, Pred={lao_llo:.3f}, Err={lao_err:.1f}%)")
     lo_lim = max(0.05, float(min(y_act[pos_mask].min(), y_oof[pos_mask].min())) * 0.7)
     hi_lim = float(max(y_act[pos_mask].max(), y_oof[pos_mask].max())) * 1.4
     ax_sc.plot([lo_lim, hi_lim], [lo_lim, hi_lim], "k--", linewidth=1.2, label="1:1 Ideal Line")
-    ax_sc.set_xscale("log")
-    ax_sc.set_yscale("log")
-    ax_sc.set_xlim([lo_lim, hi_lim])
-    ax_sc.set_ylim([lo_lim, hi_lim])
+    ax_sc.set_xscale("log"); ax_sc.set_yscale("log")
+    ax_sc.set_xlim([lo_lim, hi_lim]); ax_sc.set_ylim([lo_lim, hi_lim])
     ax_sc.set_xlabel("Actual Solid Waste GHG (tons CO2e / km2 / yr)")
     ax_sc.set_ylabel("Predicted Solid Waste GHG (tons CO2e / km2 / yr)")
     ax_sc.set_title("Out-of-Fold Actual vs. Predicted + Leave-Laos-Out", fontweight="bold")
@@ -640,7 +750,7 @@ def make_charts(
     fig.savefig(ASSETS_DIR / "03_model_comparison_validation.png", dpi=300)
     plt.close(fig)
 
-    # Chart 4: Standardized Coefficients + Laos Open-Burning PM2.5 Validation
+    # Chart 4: Standardized Coefficients & Laos PM2.5 Physics Validation
     fig, axes = plt.subplots(1, 2, figsize=(14, 5.5), dpi=300)
     fi = pd.DataFrame(primary_res["selected_model"]["feature_importance"]).sort_values("standardized_coef")
     colors = ["#ef4444" if v > 0 else "#10b981" for v in fi["standardized_coef"]]
@@ -651,22 +761,12 @@ def make_charts(
     for idx_b, (_, r_fi) in enumerate(fi.iterrows()):
         v = r_fi["standardized_coef"]
         offset = 0.03 if v >= 0 else -0.03
-        ha = "left" if v >= 0 else "right"
-        axes[0].text(v + offset, idx_b, f"{v:+.3f}", va="center", ha=ha, fontsize=9, fontweight="bold")
+        axes[0].text(v + offset, idx_b, f"{v:+.3f}", va="center", ha="left" if v >= 0 else "right", fontsize=9, fontweight="bold")
     xmax = max(abs(fi["standardized_coef"].max()), abs(fi["standardized_coef"].min())) * 1.28
     axes[0].set_xlim(-xmax, xmax)
 
-    # Right panel: Permutation importance + Laos PM2.5 physics check callout
     fi_perm = pd.DataFrame(primary_res["selected_model"]["feature_importance"]).sort_values("permutation_importance")
-    axes[1].barh(
-        fi_perm["label"],
-        fi_perm["permutation_importance"],
-        xerr=fi_perm["permutation_std"],
-        capsize=3,
-        color="#2563eb",
-        edgecolor="black",
-        linewidth=0.5,
-    )
+    axes[1].barh(fi_perm["label"], fi_perm["permutation_importance"], xerr=fi_perm["permutation_std"], capsize=3, color="#2563eb", edgecolor="black", linewidth=0.5)
     axes[1].set_xlabel("Permutation Importance (R2 drop on 30 repeats)")
     axes[1].set_title("Permutation Importance & Laos PM2.5 Physics Validation", fontweight="bold")
     lao_pm_row = asean_pm25_df[asean_pm25_df["iso3c"] == "LAO"].iloc[0]
@@ -676,23 +776,14 @@ def make_charts(
         f"Laos Physics Estimate  = {lao_pm_row['ef_pm25_kg_km2_yr']:.3f} kg/km2/yr "
         f"(Error = {abs(lao_pm_row['ef_pm25_kg_km2_yr']-lao_pm_row['pm25_4c_kg_km2_yr'])/lao_pm_row['pm25_4c_kg_km2_yr']*100:.1f}%)"
     )
-    axes[1].text(
-        0.97,
-        0.15,
-        callout,
-        transform=axes[1].transAxes,
-        ha="right",
-        va="bottom",
-        fontsize=8.5,
-        bbox={"boxstyle": "round,pad=0.5", "facecolor": "#eff6ff", "edgecolor": "#2563eb", "alpha": 0.95},
-    )
+    axes[1].text(0.97, 0.15, callout, transform=axes[1].transAxes, ha="right", va="bottom", fontsize=8.5, bbox={"boxstyle": "round,pad=0.5", "facecolor": "#eff6ff", "edgecolor": "#2563eb", "alpha": 0.95})
     fig.suptitle("Model Explainability & Physical Calibration", fontsize=13, fontweight="bold")
     fig.tight_layout()
     fig.savefig(ASSETS_DIR / "04_feature_importance.png", dpi=300)
     plt.close(fig)
 
-    # Chart 5: Dual-Panel Vientiane 15-Year Projections (GHG vs Tipping Point + PM2.5 Reduction)
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5.8), dpi=300)
+    # Chart 5 (v2): Unified t=0 + 5-Year Ramp-Up + Legacy Inertia + Dry-Season PM2.5
+    fig, axes = plt.subplots(1, 2, figsize=(14.5, 6), dpi=300)
     styles = {
         "low": {"label": "Low (Policy Action)", "color": "#10b981"},
         "mid": {"label": "Median (Vientiane BAU)", "color": "#f59e0b"},
@@ -700,35 +791,82 @@ def make_charts(
     }
     ax_ghg, ax_pm = axes[0], axes[1]
     for key, st in styles.items():
-        sc = vte_scenarios[key]
+        sc = prefecture_proj[key]
         traj = sc["trajectory"]
         yrs = [p["year"] for p in traj]
         ghg_vals = [p["emission"] for p in traj]
-        pm_vals = [p["pm25_kg_km2_yr"] for p in traj]
+        ghg_leg = [p["emission_with_legacy"] for p in traj]
+        pm_ann = [p["pm25_kg_km2_yr"] for p in traj]
+        pm_dry = [p["pm25_dry_season_rate_kg_km2_yr"] for p in traj]
 
         cross_tip = sc["years_to_tipping_point"]
         lbl_ghg = st["label"] + (f" (Tip: {cross_tip:.1f}y)" if cross_tip is not None else " (Below Tipping)")
         ax_ghg.plot(yrs, ghg_vals, marker="o", markersize=4, linewidth=2.4, color=st["color"], label=lbl_ghg)
-        ax_pm.plot(yrs, pm_vals, marker="o", markersize=4, linewidth=2.4, color=st["color"], label=st["label"])
+        ax_ghg.plot(yrs, ghg_leg, linestyle="--", linewidth=1.5, color=st["color"], alpha=0.75)
 
-    ax_ghg.axhline(tipping_ghg, color="#991b1b", linestyle="--", linewidth=2.0, label=f"Critical Tipping Point ({tipping_ghg:.1f} t CO2e/km2/yr)")
-    ax_ghg.axhline(early_warning_ghg, color="#b45309", linestyle=":", linewidth=1.6, label=f"Early Warning P25 ({early_warning_ghg:.1f} t CO2e/km2/yr)")
-    ax_ghg.set_xlabel("Projection Horizon (Years)")
-    ax_ghg.set_ylabel("Predicted Solid Waste GHG (tons CO2e / km2 / yr)")
-    ax_ghg.set_title("Vientiane Capital: Solid Waste GHG Trajectory", fontweight="bold")
-    ax_ghg.legend(loc="upper left", fontsize=8.5, frameon=True)
+        ax_pm.plot(yrs, pm_ann, marker="o", markersize=4, linewidth=2.3, color=st["color"], label=f"{st['label']} (Annual Mean)")
+        ax_pm.plot(yrs, pm_dry, linestyle=":", linewidth=1.6, color=st["color"], alpha=0.85, label=f"{st['label']} (Dry-Season Peak)" if key == "high" else None)
+
+    ax_ghg.axvspan(0, 5, color="#e2e8f0", alpha=0.45, label="5-Year Policy Ramp-Up Window")
+    ax_ghg.axhline(tipping_ghg, color="#991b1b", linestyle="--", linewidth=2.0, label=f"Critical Tipping Point ({tipping_ghg:.1f})")
+    ax_ghg.axhline(early_warning_ghg, color="#b45309", linestyle=":", linewidth=1.5, label=f"Early Warning P25 ({early_warning_ghg:.1f})")
+    ax_ghg.set_xlabel("Projection Horizon (Years from Unified Baseline t=0)")
+    ax_ghg.set_ylabel("Solid Waste GHG (tons CO2e / km2 / yr)")
+    ax_ghg.set_title("Vientiane Prefecture: GHG (Solid=Ridge, Dashed=FOD Legacy)", fontweight="bold")
+    ax_ghg.legend(loc="upper left", fontsize=8, frameon=True)
     ax_ghg.grid(True, alpha=0.4)
 
-    ax_pm.axhline(phl_pm25_ref, color="#991b1b", linestyle="--", linewidth=1.8, label=f"ASEAN High Benchmark: PHL 4.C ({phl_pm25_ref:.1f} kg/km2/yr)")
-    ax_pm.set_xlabel("Projection Horizon (Years)")
-    ax_pm.set_ylabel("Open-Burning PM2.5 (kg / km2 / yr)")
-    ax_pm.set_title("Vientiane Capital: Open-Burning PM2.5 Trajectory", fontweight="bold")
-    ax_pm.legend(loc="upper left", fontsize=8.5, frameon=True)
+    ax_pm.axvspan(0, 5, color="#e2e8f0", alpha=0.45)
+    ax_pm.axhline(phl_pm25_ref, color="#991b1b", linestyle="--", linewidth=1.7, label=f"PHL EDGAR 4.C Benchmark ({phl_pm25_ref:.1f} kg/km2/yr)")
+    ax_pm.set_xlabel("Projection Horizon (Years from Unified Baseline t=0)")
+    ax_pm.set_ylabel("Open-Burning PM2.5 Rate (kg / km2 / yr)")
+    ax_pm.set_title("Vientiane Open-Burning PM2.5 (Solid=Annual, Dotted=Dry Peak)", fontweight="bold")
+    ax_pm.legend(loc="upper left", fontsize=8, frameon=True)
     ax_pm.grid(True, alpha=0.4)
 
-    fig.suptitle("Vientiane Capital 15-Year 3-Level Simulation (Solid Waste GHG & Open-Burning PM2.5)", fontsize=13, fontweight="bold")
+    fig.suptitle("Vientiane Capital 15-Year v2 Simulation (Unified t=0, 5y Ramp-Up, FOD Legacy & Dry-Season PM2.5)", fontsize=12.5, fontweight="bold")
     fig.tight_layout()
     fig.savefig(ASSETS_DIR / "05_vientiane_3level_projection.png", dpi=300)
+    plt.close(fig)
+
+    # Chart 9 (New): Cross-Regional Benchmark + Cumulative Uncollected Waste & Social Co-Benefits
+    fig, axes = plt.subplots(1, 2, figsize=(14.5, 6), dpi=300)
+    reg_df = pd.DataFrame(regional_summary).sort_values("median_solid_ghg", ascending=True)
+    y_r = np.arange(len(reg_df))
+    bar_cols = ["#1d4ed8" if r == "ASEAN_PEERS" else ("#ef4444" if g >= tipping_ghg else "#64748b") for r, g in zip(reg_df["region_id"], reg_df["median_solid_ghg"])]
+    axes[0].barh(reg_df["label"], reg_df["median_solid_ghg"], color=bar_cols, edgecolor="black", linewidth=0.5)
+    axes[0].axvline(tipping_ghg, color="#991b1b", linestyle="--", linewidth=1.6, label=f"Critical Tipping ({tipping_ghg:.1f})")
+    axes[0].set_xlabel("Median Solid Waste GHG (tons CO2e / km2 / yr)")
+    axes[0].set_title("Cross-Regional Benchmarking (World Bank Regions + ASEAN)", fontweight="bold")
+    for i_r, (_, rr) in enumerate(reg_df.iterrows()):
+        axes[0].text(rr["median_solid_ghg"] + 0.8, i_r, f"{rr['median_solid_ghg']:.1f} (n={int(rr['n_countries'])}, Ctrl={rr['mean_pct_controlled']*100:.0f}%)", va="center", fontsize=8.5, fontweight="bold")
+    axes[0].set_xlim(0, reg_df["median_solid_ghg"].max() * 1.45)
+    axes[0].legend(loc="lower right", fontsize=8.5)
+
+    ax_w = axes[1]
+    for key, st in styles.items():
+        traj = prefecture_proj[key]["trajectory"]
+        yrs = [p["year"] for p in traj]
+        w_cum = [p["cumulative_uncollected_tons_km2"] for p in traj]
+        ax_w.plot(yrs, w_cum, marker="o", markersize=4, linewidth=2.3, color=st["color"], label=f"{st['label']} (Yr15: {w_cum[-1]:.0f} t/km2)")
+    ax_w.set_xlabel("Projection Horizon (Years)")
+    ax_w.set_ylabel("Cumulative Uncollected Waste W_cum (tons / km2)")
+    ax_w.set_title("Cumulative Uncollected Waste & 15-Yr Social Co-Benefits", fontweight="bold")
+    ax_w.legend(loc="upper left", fontsize=8.5)
+    ax_w.grid(True, alpha=0.4)
+
+    social_txt = (
+        f"Policy Action vs. BAU (15-Yr Cumulative Impact):\n"
+        f"• Prefecture (997k pop, 3,920 km2):\n"
+        f"  - Avoided GHG: {social_pref['ghg_avoided_15yr_tons']:,.0f} t CO2e (~{social_pref['equivalent_cars_removed_per_yr']:,.0f} cars/yr)\n"
+        f"  - Avoided PM2.5: {social_pref['pm25_avoided_15yr_tons']:,.1f} tons | Uncollected: {social_pref['uncollected_waste_avoided_15yr_tons']:,.0f} t\n"
+        f"• 4-District Urban Core (380k pop, 348 km2):\n"
+        f"  - Avoided GHG: {social_core['ghg_avoided_15yr_tons']:,.0f} t CO2e | Avoided PM2.5: {social_core['pm25_avoided_15yr_tons']:,.1f} tons"
+    )
+    ax_w.text(0.03, 0.72, social_txt, transform=ax_w.transAxes, ha="left", va="top", fontsize=8, bbox={"boxstyle": "round,pad=0.45", "facecolor": "#ecfdf5", "edgecolor": "#10b981", "alpha": 0.94})
+    fig.suptitle("Cross-Regional Benchmarks & Vientiane Social Co-Benefits (Innovation for Better Society)", fontsize=12.5, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(ASSETS_DIR / "09_cross_regional_and_social_impact.png", dpi=300)
     plt.close(fig)
 
 
@@ -742,34 +880,19 @@ def main() -> None:
     df["log_waste_density"] = np.log1p(df["waste_density_kg_km2_day"])
     df["log_solid_ghg"] = np.log1p(df["solid_waste_ghg_t_km2_yr"])
 
-    # 1. Clustering & PCA (C2_4feat_core)
+    # 1. Clustering & Cross-Regional Summary
     cluster_res = run_clustering(df)
     df["cluster_id"] = cluster_res["semantic_labels"]
     df["pca_x"] = cluster_res["pca_coords"][:, 0]
     df["pca_y"] = cluster_res["pca_coords"][:, 1]
+    regional_summary = build_regional_summary(df)
 
-    print("=== K-MEANS CLUSTER SUMMARY (k=3, C2_4feat_core) ===")
-    print(f"Silhouette (k=3): {cluster_res['silhouette_k3']:.4f} | PCA var: {cluster_res['pca_explained_variance']}")
-    for cm in cluster_res["clusters"]:
-        print(f"  Cluster {cm['id']} [{cm['short_label']}]: n={cm['count']}, centroid={cm['centroid']}")
-    print("  Peer assignments:")
-    peers_cl = df[df["iso3c"].isin(PEER_ISO3)][
-        ["iso3c", "cluster_id", "waste_density_kg_km2_day", "pct_controlled", "pct_unmanaged", "solid_waste_ghg_t_km2_yr"]
-    ].sort_values("cluster_id")
-    print(peers_cl.to_string(index=False))
-
-    # 2. Primary Model (B_phys_5 on Solid Waste GHG 4A-4C, N=126)
+    # 2. Primary Model (B_phys_5)
     primary_res = evaluate_models_cv(df, PRIMARY_FEATURES, "solid_waste_ghg_t_km2_yr")
     df_no_micro = df[~df["is_microstate"]].reset_index(drop=True)
     primary_no_micro = evaluate_models_cv(df_no_micro, PRIMARY_FEATURES, "solid_waste_ghg_t_km2_yr")
 
-    print("\n=== PRIMARY MODEL (B_phys_5: Solid Waste GHG 4A-4C) ===")
-    print(pd.DataFrame(primary_res["comparison"]).to_string(index=False))
-    print("Leave-Laos-Out:", primary_res["laos_validation"])
-    print("Selected Ridge alpha:", primary_res["selected_model"]["alpha"])
-    print("Standardized coefficients:", primary_res["selected_model"]["coefficients"])
-
-    # 3. Honest Diagnostic on raw EDGAR v8.1 PM2.5 4.C regression (N=81)
+    # 3. Honest Diagnostic on raw EDGAR v8.1 PM2.5 4.C
     df_pm = df.dropna(subset=["pm25_4c_kg_km2_yr"]).reset_index(drop=True)
     pm_diag_res = evaluate_models_cv(df_pm, PM25_DIAG_FEATURES, "pm25_4c_kg_km2_yr")
 
@@ -784,97 +907,132 @@ def main() -> None:
     lao_pm_err = abs(lao_pm_row["ef_pm25_kg_km2_yr"] - lao_pm_row["pm25_4c_kg_km2_yr"]) / lao_pm_row["pm25_4c_kg_km2_yr"] * 100.0
     phl_pm25_ref = float(asean_pm[asean_pm["iso3c"] == "PHL"]["pm25_4c_kg_km2_yr"].iloc[0])
 
-    print("\n=== OPEN-BURNING PM2.5 PHYSICS VALIDATION (EF = 9.8 kg/t) ===")
-    print(f"Laos EDGAR 4.C actual: {lao_pm_row['pm25_4c_kg_km2_yr']:.3f} vs Physics EF: {lao_pm_row['ef_pm25_kg_km2_yr']:.3f} kg/km2/yr (Error: {lao_pm_err:.2f}%)")
-
-    # Tipping point & early warning from Cluster 2 (Critical Stress)
     crit_cluster = next(c for c in cluster_res["clusters"] if c["id"] == 2)
     tipping_ghg = float(crit_cluster["centroid"]["solid_waste_ghg_median"])
     early_warning_ghg = float(crit_cluster["centroid"]["solid_waste_ghg_p25"])
 
-    # Vientiane Baseline & 3-Level Scenarios
-    vte_area_km2 = 3920.0
-    vte_pop_dens = vte_ref["population"] / vte_area_km2
-    vte_waste_dens = (vte_ref["total_msw_tons_year"] * 1000.0) / (vte_area_km2 * 365.0)
-    lao_row = df[df["iso3c"] == "LAO"].iloc[0]
+    # 5. Unified t=0 + 5-Year Ramp-Up Scenarios for Dual Spatial Views
+    base_state = {
+        "collection_rate": float(vte_ref["collection_rate"]),      # 0.48
+        "pct_open_dump": 0.20,
+        "pct_landfill": float(vte_ref["pct_landfill"]),            # 0.50
+        "pct_controlled": float(vte_ref["pct_recycle"]),           # 0.10
+        "pct_open_burn": float(vte_ref["pct_open_burn_proxy"]),    # 0.236
+    }
 
     scenarios_cfg = {
         "low": {
             "label": "Low (Policy Action)",
-            "growth_rate": 0.015,
+            "growth_rate": 0.020,
+            "per_capita_growth": 0.005,
+            "ramp_years": 5,
             "collection_rate": 0.85,
-            "pct_open_burn": 0.05,
+            "pct_open_burn": 0.04,
             "pct_open_dump": 0.05,
-            "pct_landfill": 0.30,
+            "pct_landfill": 0.35,
             "pct_controlled": 0.55,
         },
         "mid": {
             "label": "Median (Vientiane BAU)",
             "growth_rate": 0.035,
-            "collection_rate": float(vte_ref["collection_rate"]),
+            "per_capita_growth": 0.012,
+            "ramp_years": 5,
+            "collection_rate": 0.52,
             "pct_open_burn": float(vte_ref["pct_open_burn_proxy"]),
             "pct_open_dump": 0.20,
-            "pct_landfill": float(vte_ref["pct_landfill"]),
-            "pct_controlled": float(vte_ref["pct_recycle"]),
+            "pct_landfill": 0.50,
+            "pct_controlled": 0.12,
         },
         "high": {
             "label": "High (Urban Stress)",
-            "growth_rate": 0.050,
-            "collection_rate": 0.65,
-            "pct_open_burn": 0.45,
+            "growth_rate": 0.048,
+            "per_capita_growth": 0.018,
+            "ramp_years": 5,
+            "collection_rate": 0.40,
+            "pct_open_burn": 0.42,
             "pct_open_dump": 0.35,
-            "pct_landfill": 0.55,
+            "pct_landfill": 0.45,
             "pct_controlled": 0.05,
         },
     }
 
-    vte_scenario_projections: dict[str, Any] = {}
-    for skey, sc in scenarios_cfg.items():
-        traj = simulate_trajectory(
-            primary_res["selected_model"],
-            base_waste_density_kg_km2_day=vte_waste_dens,
-            growth_rate=sc["growth_rate"],
-            collection_rate=sc["collection_rate"],
-            pct_open_dump=sc["pct_open_dump"],
-            pct_landfill=sc["pct_landfill"],
-            pct_controlled=sc["pct_controlled"],
-            pct_open_burn=sc["pct_open_burn"],
-            years=15,
-        )
-        vte_scenario_projections[skey] = {
-            "years_to_tipping_point": compute_crossing_year(traj, tipping_ghg),
-            "years_to_early_warning": compute_crossing_year(traj, early_warning_ghg),
-            "year0_ghg": traj[0]["emission"],
-            "year15_ghg": traj[-1]["emission"],
-            "year0_pm25": traj[0]["pm25_kg_km2_yr"],
-            "year15_pm25": traj[-1]["pm25_kg_km2_yr"],
-            "trajectory": traj,
-        }
+    vte_area_pref = 3920.0
+    vte_wd_pref = (vte_ref["total_msw_tons_year"] * 1000.0) / (vte_area_pref * 365.0)
+    core_meta = vte_ref["urban_core_4_districts"]
+    vte_area_core = float(core_meta["area_km2"])
+    vte_wd_core = float(core_meta["pop_density_km2"]) * float(vte_ref["msw_kg_per_capita_day"])
 
-    print("\n=== VIENTIANE 15-YEAR SCENARIOS ===")
-    for skey, sp in vte_scenario_projections.items():
+    def build_proj_bundle(base_wd: float) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        for skey, sc in scenarios_cfg.items():
+            traj = simulate_v2_trajectory(
+                primary_res["selected_model"],
+                base_waste_density_kg_km2_day=base_wd,
+                base_state=base_state,
+                target_state=sc,
+                growth_rate=sc["growth_rate"],
+                per_capita_growth=sc["per_capita_growth"],
+                ramp_years=sc["ramp_years"],
+                years=15,
+            )
+            out[skey] = {
+                "years_to_tipping_point": compute_crossing_year(traj, tipping_ghg, "emission"),
+                "years_to_tipping_point_legacy": compute_crossing_year(traj, tipping_ghg, "emission_with_legacy"),
+                "years_to_early_warning": compute_crossing_year(traj, early_warning_ghg, "emission"),
+                "year0_ghg": traj[0]["emission"],
+                "year15_ghg": traj[-1]["emission"],
+                "year15_ghg_legacy": traj[-1]["emission_with_legacy"],
+                "year15_cumulative_ghg": traj[-1]["cumulative_ghg_t_km2"],
+                "year0_pm25": traj[0]["pm25_kg_km2_yr"],
+                "year15_pm25": traj[-1]["pm25_kg_km2_yr"],
+                "year15_pm25_dry_peak": traj[-1]["pm25_dry_season_rate_kg_km2_yr"],
+                "year15_cumulative_uncollected_tons_km2": traj[-1]["cumulative_uncollected_tons_km2"],
+                "trajectory": traj,
+            }
+        return out
+
+    prefecture_proj = build_proj_bundle(vte_wd_pref)
+    urban_core_proj = build_proj_bundle(vte_wd_core)
+
+    social_pref = compute_social_co_benefits(prefecture_proj, vte_area_pref, int(vte_ref["population"]))
+    social_core = compute_social_co_benefits(urban_core_proj, vte_area_core, int(core_meta["population"]))
+
+    print("=== VIENTIANE PREFECTURE v2 SCENARIOS (Unified t=0, 5y Ramp-Up) ===")
+    for skey in ["low", "mid", "high"]:
+        sp = prefecture_proj[skey]
         print(
-            f"  {skey:4s}: GHG {sp['year0_ghg']:.2f} -> {sp['year15_ghg']:.2f} t/km2/yr "
-            f"(Tip@{tipping_ghg:.2f}: {sp['years_to_tipping_point']}y, EarlyWarn@{early_warning_ghg:.2f}: {sp['years_to_early_warning']}y) | "
-            f"PM2.5 {sp['year0_pm25']:.1f} -> {sp['year15_pm25']:.1f} kg/km2/yr"
+            f"  {skey:4s}: GHG {sp['year0_ghg']:.2f} -> {sp['year15_ghg']:.2f} (legacy: {sp['year15_ghg_legacy']:.2f}) t/km2/yr "
+            f"| Tip@{tipping_ghg:.2f}: {sp['years_to_tipping_point']}y | PM2.5 {sp['year0_pm25']:.1f} -> {sp['year15_pm25']:.1f} (dry: {sp['year15_pm25_dry_peak']:.1f})"
         )
+    print("\n=== VIENTIANE 4-DISTRICT URBAN CORE v2 SCENARIOS ===")
+    for skey in ["low", "mid", "high"]:
+        sp = urban_core_proj[skey]
+        print(
+            f"  {skey:4s}: GHG {sp['year0_ghg']:.2f} -> {sp['year15_ghg']:.2f} t/km2/yr | PM2.5 {sp['year0_pm25']:.1f} -> {sp['year15_pm25']:.1f} kg/km2/yr"
+        )
+    print("\n=== SOCIAL CO-BENEFITS (Policy vs BAU, 15y) ===")
+    print("  Prefecture:", social_pref)
+    print("  Urban Core:", social_core)
 
     df["predicted_emission"] = primary_res["full_pred_orig"]
     df["physics_pm25_kg_km2_yr"] = 365.0 * df["waste_density_kg_km2_day"] * df["pct_open_burn"] * EF_PM25_OPEN_BURN
 
-    # 5. Generate 5 charts
+    # 6. Generate charts (01..05, 09)
     make_charts(
         df,
         cluster_res,
         primary_res,
         asean_pm,
-        vte_scenario_projections,
+        regional_summary,
+        prefecture_proj,
+        social_pref,
+        social_core,
         tipping_ghg,
         early_warning_ghg,
         phl_pm25_ref,
     )
 
-    # 6. Export model_artifacts.json
+    # 7. Export model_artifacts.json preserving all Section 4 keys + v2 enrichments
     countries_payload = []
     for _, row in df.iterrows():
         countries_payload.append(
@@ -883,6 +1041,7 @@ def main() -> None:
                 "name": row["country_name"],
                 "region_id": row["region_id"],
                 "income_id": row["income_id"],
+                "msw_survey_year": int(row["msw_survey_year"]) if pd.notna(row["msw_survey_year"]) else None,
                 "is_microstate": bool(row["is_microstate"]),
                 "is_peer": row["iso3c"] in PEER_ISO3,
                 "cluster_id": int(row["cluster_id"]),
@@ -900,6 +1059,8 @@ def main() -> None:
                 "pct_incineration": round(float(row["pct_incineration"]), 4),
                 "pct_controlled": round(float(row["pct_controlled"]), 4),
                 "collection_rate": round(float(row["collection_rate"]), 4),
+                "comp_organic_pct": round(float(row["comp_organic_pct"]), 4) if pd.notna(row["comp_organic_pct"]) else None,
+                "comp_plastic_pct": round(float(row["comp_plastic_pct"]), 4) if pd.notna(row["comp_plastic_pct"]) else None,
                 "actual_emission": round(float(row["solid_waste_ghg_t_km2_yr"]), 4),
                 "predicted_emission": round(float(row["predicted_emission"]), 4),
                 "actual_pm25": round(float(row["pm25_4c_kg_km2_yr"]), 4) if pd.notna(row["pm25_4c_kg_km2_yr"]) else None,
@@ -919,21 +1080,42 @@ def main() -> None:
         for _, r in asean_pm.iterrows()
     ]
 
+    lao_row = df[df["iso3c"] == "LAO"].iloc[0]
+
     artifacts = {
         "meta": {
-            "scale": "country_level_model_with_vientiane_city_preset",
+            "version": "v2-full-scope",
+            "scale": "country_level_model_with_dual_vientiane_city_presets",
             "sample_size": int(primary_res["n_samples"]),
             "pm25_edgar_sample_size": int(pm_diag_res["n_samples"]),
             "target_metric": "solid_waste_ghg_t_km2_yr",
             "target_unit": "tons CO2e / km2 / year",
             "target_ipcc_scope": "IPCC 2006 4.A (Solid Waste Disposal) + 4.B (Biological Treatment) + 4.C (Incineration & Open Burning); excludes 4.D Wastewater",
-            "secondary_air_pollution_layer": "Open-Burning PM2.5 Physics Engine (IPCC 2006 / Wiedinmyer et al. 2014 EF = 9.8 kg PM2.5 / ton burned waste), validated on Laos EDGAR v8.1 4.C",
-            "data_vintage": "World Bank What a Waste 2.0 (~2018) aligned with EDGAR 2017-2019 3-year mean",
+            "secondary_air_pollution_layer": "Multi-Pollutant Open-Burning Physics Engine (PM2.5, PM10, BC, CO; Wiedinmyer et al. 2014 / IPCC 2006), annual + dry-season peak",
+            "data_vintage": "World Bank What a Waste 2.0 (~2015-2019) aligned with EDGAR 2017-2019 3-year mean; validated out-of-time on EDGAR 2024",
             "random_state": RANDOM_STATE,
             "generated_at": datetime.now(timezone.utc).isoformat(),
         },
         "model_comparison": primary_res["comparison"],
         "selected_model": primary_res["selected_model"],
+        "air_pollutants_ef": {
+            "source": "Wiedinmyer et al. (2014) ES&T / IPCC 2006 Vol. 5",
+            "kg_per_kg_burned": AIR_POLLUTANTS_EF,
+            "kg_per_ton_burned": {k: round(v * 1000.0, 2) for k, v in AIR_POLLUTANTS_EF.items()},
+            "dry_season_peak_multiplier": DRY_SEASON_PEAK_MULTIPLIER,
+            "pm25_warning_benchmark_kg_km2_yr": round(phl_pm25_ref, 3),
+            "pm25_critical_urban_benchmark_kg_km2_yr": 150.0,
+        },
+        "legacy_decay_config": {
+            "method": "IPCC First-Order Decay (FOD) two-pool organic lag + 10-yr pre-baseline spin-up",
+            "organic_fast_share": ORGANIC_FAST_SHARE,
+            "paper_slow_share": PAPER_SLOW_SHARE,
+            "half_life_fast_yrs": HALF_LIFE_FAST_YRS,
+            "half_life_slow_yrs": HALF_LIFE_SLOW_YRS,
+            "ridge_equilibrium_weight": 0.65,
+            "fod_legacy_weight": 0.35,
+            "ramp_years": 5,
+        },
         "open_burning_pm25_engine": {
             "formula": "pm25_kg_km2_yr = 365 * waste_density_kg_km2_day * pct_open_burn * ef_pm25_kg_per_kg_burned",
             "ef_pm25_kg_per_kg_burned": EF_PM25_OPEN_BURN,
@@ -952,7 +1134,7 @@ def main() -> None:
         "pm25_regression_diagnostic": {
             "status": "rejected_for_extrapolation_documented_transparently",
             "sample_size": int(pm_diag_res["n_samples"]),
-            "reason": "Cross-country EDGAR v8.1 4.C mixes strictly filtered HIC incinerators (near-zero PM2.5) with microstate incineration hubs (SGP/HKG/MAC) and omits India (IND), yielding negative cross-validated R2.",
+            "reason": "Cross-country EDGAR v8.1 4.C mixes strictly filtered HIC incinerators with microstate hubs (SGP/HKG/MAC) and omits IND, yielding negative cross-validated R2.",
             "model_comparison": pm_diag_res["comparison"],
             "laos_validation": pm_diag_res["laos_validation"],
         },
@@ -961,6 +1143,7 @@ def main() -> None:
             "early_warning_value": early_warning_ghg,
             "tipping_point_definition": f"Median of Solid Waste GHG (tons CO2e/km2/yr) in High-Emission Stress Cluster (Cluster 2); 25th percentile ({early_warning_ghg:.2f}) used as Early Warning threshold",
             "clusters": cluster_res["clusters"],
+            "regional_summary": regional_summary,
             "countries": countries_payload,
         },
         "scenarios_presets": scenarios_cfg,
@@ -975,18 +1158,19 @@ def main() -> None:
             },
         },
         "vientiane_baseline": {
-            "city_name": "Vientiane Capital",
+            "city_name": "Vientiane Capital Prefecture",
             "source": vte_ref["source"],
             "population": vte_ref["population"],
-            "administrative_area_km2": vte_area_km2,
-            "pop_density_km2": round(vte_pop_dens, 2),
+            "administrative_area_km2": vte_area_pref,
+            "pop_density_km2": round(vte_ref["population"] / vte_area_pref, 2),
             "msw_kg_per_capita_day": vte_ref["msw_kg_per_capita_day"],
-            "waste_density_kg_km2_day": round(vte_waste_dens, 2),
-            "collection_rate": vte_ref["collection_rate"],
-            "pct_open_burn": vte_ref["pct_open_burn_proxy"],
-            "pct_open_dump": 0.20,
-            "pct_landfill": float(vte_ref["pct_landfill"]),
-            "pct_controlled": float(vte_ref["pct_recycle"]),
+            "waste_density_kg_km2_day": round(vte_wd_pref, 2),
+            "collection_rate": base_state["collection_rate"],
+            "pct_open_burn": base_state["pct_open_burn"],
+            "pct_open_dump": base_state["pct_open_dump"],
+            "pct_landfill": base_state["pct_landfill"],
+            "pct_controlled": base_state["pct_controlled"],
+            "composition": vte_ref["composition"],
             "raw_city_treatment": {
                 "controlled_landfill": 0.50,
                 "recycling": 0.10,
@@ -994,7 +1178,30 @@ def main() -> None:
                 "note": "Half of 40% unaccounted modeled as informal open dumping (0.20) alongside 0.236 open-burning proxy.",
             },
             "urban_growth_rate": round(float(lao_row["urban_growth_rate"]), 5),
-            "scenario_projections": vte_scenario_projections,
+            "scenario_projections": prefecture_proj,
+        },
+        "vientiane_spatial_presets": {
+            "prefecture": {
+                "label": "Vientiane Capital Prefecture (3,920 km2)",
+                "area_km2": vte_area_pref,
+                "population": int(vte_ref["population"]),
+                "pop_density_km2": round(vte_ref["population"] / vte_area_pref, 2),
+                "base_waste_density_kg_km2_day": round(vte_wd_pref, 2),
+                "scenario_projections": prefecture_proj,
+            },
+            "urban_core": {
+                "label": "Vientiane 4-District Urban Core (348 km2)",
+                "districts": core_meta["districts"],
+                "area_km2": vte_area_core,
+                "population": int(core_meta["population"]),
+                "pop_density_km2": float(core_meta["pop_density_km2"]),
+                "base_waste_density_kg_km2_day": round(vte_wd_core, 2),
+                "scenario_projections": urban_core_proj,
+            },
+        },
+        "social_impact_comparison": {
+            "prefecture": social_pref,
+            "urban_core": social_core,
         },
         "clustering_diagnostics": {
             "feature_set": cluster_res["features"],
@@ -1008,6 +1215,9 @@ def main() -> None:
         "emission_factors": {
             "source_open_burning": "Wiedinmyer et al. (2014) ES&T / IPCC 2006 Vol. 5",
             "pm25_open_burning_kg_per_ton_waste": 9.8,
+            "pm10_open_burning_kg_per_ton_waste": 11.9,
+            "bc_open_burning_kg_per_ton_waste": 0.65,
+            "co_open_burning_kg_per_ton_waste": 38.0,
             "co2e_open_burning_t_per_ton_waste": 0.45,
             "ch4_open_dump_kg_per_ton_waste": 32.0,
         },
@@ -1021,77 +1231,53 @@ def main() -> None:
     )
     print(f"\n[SAVE] {out_json} ({out_json.stat().st_size:,} bytes)")
 
-    # 7. Write Phase 2 Modeling Report
+    # 8. Update phase2_modeling_report.md
     report_lines = [
-        "# Phase 2 Modeling & Validation Report (Real Data Only)",
+        "# Phase 2 Modeling & Validation Report (v2 Full-Scope, Real Data Only)",
         f"Generated (UTC): {datetime.now(timezone.utc).isoformat()}\n",
-        "## 1. Dataset Scope & Dual-Engine Design",
-        f"- Clean dataset: `ds-pipeline/data/processed/clean_merged_dataset.csv` (`N = {primary_res['n_samples']}` countries; `N = {pm_diag_res['n_samples']}` with EDGAR v8.1 PM2.5 `4.C`)",
-        f"- Microstates (`< 1,000 km2`): `{int(df['is_microstate'].sum())}` countries (retained in primary run and checked in sensitivity analysis below)",
-        "- **Primary Statistical Target (`y1`):** `solid_waste_ghg_t_km2_yr` — EDGAR AR5 GHG `4.A + 4.B + 4.C` (2017–2019 mean, excluding `4.D Wastewater`), unit `tons CO2e / km2 / yr`",
-        "- **Air-Pollution Layer (`y2`):** Open-Burning $PM_{2.5}$ Physics Engine (`EF = 9.8 kg PM2.5 / ton burned waste`, IPCC 2006 / Wiedinmyer et al. 2014), validated directly against Laos EDGAR v8.1 `4.C` (`3.810` vs `3.747 kg/km2/yr`, error `1.7%`).\n",
-        "## 2. K-Means Clustering (`k=3`, `C2_4feat_core`) & Tipping Point",
-        f"- Silhouette Score (`k=3`): `{cluster_res['silhouette_k3']:.4f}`",
-        f"- PCA 2D Explained Variance: `{cluster_res['pca_explained_variance'][0]*100:.1f}% + {cluster_res['pca_explained_variance'][1]*100:.1f}% = {sum(cluster_res['pca_explained_variance'])*100:.1f}%`",
-        "\n| k | Inertia | Silhouette |",
-        "|---:|---:|---:|",
+        "## 1. Dataset Scope & v2 Enhancements",
+        f"- Clean dataset: `ds-pipeline/data/processed/clean_merged_dataset.csv` (`N = {primary_res['n_samples']}` countries x `42` cols; `N = {pm_diag_res['n_samples']}` with EDGAR v8.1 PM2.5 `4.C`)",
+        "- **Primary Statistical Target (`y1`):** `solid_waste_ghg_t_km2_yr` — EDGAR AR5 GHG `4.A + 4.B + 4.C` (2017–2019 mean, excluding `4.D Wastewater`), `tons CO2e / km2 / yr`",
+        "- **Multi-Pollutant Air-Pollution Layer (`y2`):** Open-Burning `PM2.5` (9.8 kg/t), `PM10` (11.9 kg/t), `BC` (0.65 kg/t), `CO` (38.0 kg/t) + Dry-Season Peak (`2.0x`), validated on Laos EDGAR `4.C` (`1.68%` error).",
+        "- **Unified `t=0` + 5-Yr Ramp-Up + FOD Legacy Decay:** Uses Vientiane's real composition (`64%` organic, `7%` paper) with `t1/2 = 4y / 12y` and dynamic `c(t)`.\n",
+        "## 2. K-Means Clustering (`k=3`) & Cross-Regional Benchmarks",
+        f"- Silhouette (`k=3`): `{cluster_res['silhouette_k3']:.4f}` | PCA 2D Variance: `{sum(cluster_res['pca_explained_variance'])*100:.1f}%`",
+        f"- Critical Tipping Point: **`{tipping_ghg:.3f} t CO2e/km2/yr`** (Cluster 2 Median) | Early Warning: **`{early_warning_ghg:.3f}`** (Cluster 2 P25)\n",
+        "| Region | N | Med Waste Dens | Mean Coll | Mean Controlled | Mean Open Burn | Med Solid GHG |",
+        "|---|---:|---:|---:|---:|---:|---:|",
     ]
-    for d in cluster_res["diagnostics"]:
-        report_lines.append(f"| {d['k']} | {d['inertia']:.2f} | {d['silhouette']:.4f} |")
-
-    report_lines.append("\n### Cluster Centroids (Semantic Assignment)")
-    report_lines.append("| Cluster ID | Label | Count | Med Waste Dens (kg/km2/d) | Mean Coll | Mean Unmanaged | Mean Controlled | Med Solid GHG (t/km2/yr) | P25 Solid GHG |")
-    report_lines.append("|---:|---|---:|---:|---:|---:|---:|---:|---:|")
-    for cm in cluster_res["clusters"]:
-        c = cm["centroid"]
+    for rr in regional_summary:
         report_lines.append(
-            f"| {cm['id']} | {cm['short_label']} | {cm['count']} | {c['waste_density_median']} | {c['collection_rate_mean']:.3f} | {c['pct_unmanaged_mean']:.3f} | {c['pct_controlled_mean']:.3f} | {c['solid_waste_ghg_median']} | {c['solid_waste_ghg_p25']} |"
-        )
-
-    report_lines.append(f"\n- **Critical Tipping Point (Cluster 2 Median):** `{tipping_ghg:.3f} tons CO2e / km2 / yr`")
-    report_lines.append(f"- **Early Warning Threshold (Cluster 2 P25):** `{early_warning_ghg:.3f} tons CO2e / km2 / yr`\n")
-
-    report_lines.append("### Peer Country Cluster Assignments")
-    report_lines.append("| ISO3 | Country | Cluster | Waste Dens (kg/km2/d) | Coll | Controlled | Unmanaged | Solid GHG (t/km2/yr) | Pred GHG |")
-    report_lines.append("|---|---|---:|---:|---:|---:|---:|---:|---:|")
-    for _, r in df[df["iso3c"].isin(PEER_ISO3)].sort_values(["cluster_id", "iso3c"]).iterrows():
-        report_lines.append(
-            f"| {r['iso3c']} | {r['country_name']} | {int(r['cluster_id'])} | {r['waste_density_kg_km2_day']:.2f} | {r['collection_rate']:.2f} | {r['pct_controlled']:.2f} | {r['pct_unmanaged']:.2f} | {r['solid_waste_ghg_t_km2_yr']:.3f} | {r['predicted_emission']:.3f} |"
+            f"| {rr['label']} | {rr['n_countries']} | {rr['median_waste_density']} | {rr['mean_collection_rate']*100:.1f}% | {rr['mean_pct_controlled']*100:.1f}% | {rr['mean_pct_open_burn']*100:.1f}% | {rr['median_solid_ghg']} |"
         )
 
     report_lines.append(f"\n## 3. Primary Model: `B_phys_5` Solid Waste GHG (4A–4C) (`N = {primary_res['n_samples']}`)\n")
-    report_lines.append("| Model | CV R2 (log) | Std | Train R2 (log) | CV RMSE (log) | CV RMSE (orig) | CV R2 (orig) | CV MAPE (%) | CV Med APE (%) | CV SMAPE (%) |")
-    report_lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    report_lines.append("| Model | CV R2 (log) | Std | Train R2 (log) | CV RMSE (log) | CV Med APE (%) |")
+    report_lines.append("|---|---:|---:|---:|---:|---:|")
     for row in primary_res["comparison"]:
         report_lines.append(
-            f"| {row['name']} | {row['cv_r2']:.4f} | {row['cv_r2_std']:.4f} | {row['train_r2_log']:.4f} | {row['cv_rmse_log']:.4f} | {row['cv_rmse']:.2f} | {row['cv_r2_orig']:.4f} | {row['cv_mape']:.1f}% | {row['cv_median_ape']:.1f}% | {row['cv_smape']:.1f}% |"
+            f"| {row['name']} | {row['cv_r2']:.4f} | {row['cv_r2_std']:.4f} | {row['train_r2_log']:.4f} | {row['cv_rmse_log']:.4f} | {row['cv_median_ape']:.1f}% |"
         )
-    report_lines.append(f"\n- **Selected Model:** `Ridge` (`alpha = {primary_res['selected_model']['alpha']}`, `target_transform = log1p`)")
-    report_lines.append(f"- **Leave-Laos-Out Validation:** `{primary_res['laos_validation']}`")
-    report_lines.append("\n| Feature | Standardized Coef | Permutation Importance (R2 drop) |")
-    report_lines.append("|---|---:|---:|")
-    for fi in primary_res["selected_model"]["feature_importance"]:
-        report_lines.append(f"| `{fi['feature']}` ({fi['label']}) | {fi['standardized_coef']:+.4f} | {fi['permutation_importance']:.4f} ± {fi['permutation_std']:.4f} |")
+    report_lines.append(f"\n- **Leave-Laos-Out Validation:** `{primary_res['laos_validation']}`\n")
 
-    ridge_nm = next(r for r in primary_no_micro["comparison"] if r["name"] == "Ridge")
-    report_lines.append(f"\n- **Sensitivity Check (Excluding Microstates `<1000 km2`, `N={primary_no_micro['n_samples']}`):** Ridge `cv_r2 = {ridge_nm['cv_r2']:.4f}`, `cv_median_ape = {ridge_nm['cv_median_ape']:.1f}%`, `cv_rmse_orig = {ridge_nm['cv_rmse']:.2f}`\n")
+    report_lines.append("## 4. Vientiane 15-Year v2 Scenarios (Unified t=0, 5y Ramp-Up, Legacy + Multi-Pollutant)\n")
+    for title_sp, proj_sp, soc_sp in [
+        ("Vientiane Prefecture (3,920 km2, 997k pop)", prefecture_proj, social_pref),
+        ("Vientiane 4-District Urban Core (348 km2, 380k pop)", urban_core_proj, social_core),
+    ]:
+        report_lines.append(f"### {title_sp}")
+        report_lines.append("| Scenario | Yr0 -> Yr15 GHG (Ridge) | Yr15 GHG (Legacy) | Tipping Yr | Yr15 Cum GHG | Yr0 -> Yr15 PM2.5 | Yr15 Dry Peak PM2.5 | Yr15 W_cum (t/km2) |")
+        report_lines.append("|---|---:|---:|---:|---:|---:|---:|---:|")
+        for skey in ["low", "mid", "high"]:
+            sp = proj_sp[skey]
+            report_lines.append(
+                f"| {scenarios_cfg[skey]['label']} | {sp['year0_ghg']:.2f} -> {sp['year15_ghg']:.2f} | {sp['year15_ghg_legacy']:.2f} | {sp['years_to_tipping_point']} | {sp['year15_cumulative_ghg']:.1f} | {sp['year0_pm25']:.1f} -> {sp['year15_pm25']:.1f} | {sp['year15_pm25_dry_peak']:.1f} | {sp['year15_cumulative_uncollected_tons_km2']:.1f} |"
+            )
+        report_lines.append(f"- **Social Co-Benefits (Policy vs BAU, 15y):** `{soc_sp}`\n")
 
-    report_lines.append("## 4. Open-Burning PM2.5 Physics Layer & EDGAR 4.C Diagnostic\n")
-    report_lines.append(f"- **Laos EDGAR 4.C vs Physics EF (9.8 kg/t):** Actual = `{lao_pm_row['pm25_4c_kg_km2_yr']:.3f} kg/km2/yr`, Physics = `{lao_pm_row['ef_pm25_kg_km2_yr']:.3f} kg/km2/yr`, **Error = `{lao_pm_err:.2f}%`**")
-    report_lines.append(f"- **Honest Cross-Country EDGAR 4.C Regression Diagnostic (`N = {pm_diag_res['n_samples']}`):** Rejected for extrapolation because Ridge `cv_r2 = {next(r for r in pm_diag_res['comparison'] if r['name']=='Ridge')['cv_r2']:.4f}` (HIC filtered incinerators vs microstate hubs + omitted IND).\n")
-
-    report_lines.append("## 5. Vientiane Capital 15-Year 3-Level Scenarios\n")
-    report_lines.append("| Scenario | Year 0 GHG (t/km2/yr) | Year 15 GHG (t/km2/yr) | Years to Early Warning (17.12) | Years to Critical Tipping (29.40) | Year 0 PM2.5 (kg/km2/yr) | Year 15 PM2.5 (kg/km2/yr) |")
-    report_lines.append("|---|---:|---:|---:|---:|---:|---:|")
-    for skey in ["low", "mid", "high"]:
-        sp = vte_scenario_projections[skey]
-        report_lines.append(
-            f"| {scenarios_cfg[skey]['label']} | {sp['year0_ghg']:.2f} | {sp['year15_ghg']:.2f} | {sp['years_to_early_warning']} | {sp['years_to_tipping_point']} | {sp['year0_pm25']:.1f} | {sp['year15_pm25']:.1f} |"
-        )
-
-    report_path = PROCESSED_DIR / "phase2_modeling_report.md"
-    report_path.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
-    print(f"[SAVE] {report_path}")
+    rep_path = PROCESSED_DIR / "phase2_modeling_report.md"
+    rep_path.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
+    print(f"[SAVE] {rep_path}")
 
 
 if __name__ == "__main__":

@@ -12,6 +12,30 @@
   "pct_landfill": 0.5,
   "pct_recycle": 0.1,
   "pct_open_burn_proxy": 0.236,
+  "composition": {
+    "food_organic": 0.34,
+    "yard_garden": 0.3,
+    "organic_total": 0.64,
+    "plastic": 0.12,
+    "paper_cardboard": 0.07,
+    "glass": 0.07,
+    "rubber_leather": 0.03,
+    "metal": 0.01,
+    "other": 0.06
+  },
+  "transport_distance_km": 32.0,
+  "urban_core_4_districts": {
+    "source": "Lao Population and Housing Census / JICA Vientiane Urban Master Plan",
+    "districts": [
+      "Chanthabouly",
+      "Sisattanak",
+      "Sikhottabong",
+      "Xaysettha"
+    ],
+    "area_km2": 348.0,
+    "population": 380000,
+    "pop_density_km2": 1091.95
+  },
   "raw_non_null_fields": {
     "iso3c": "LAO",
     "region_id": "EAS",

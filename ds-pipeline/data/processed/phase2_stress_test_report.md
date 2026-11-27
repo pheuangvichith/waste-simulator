@@ -1,42 +1,42 @@
 # Phase 2 Full-Scale Volatility & Robustness Stress-Test Report
-Generated (UTC): 2026-11-26T23:40:09.902814+00:00 | Runtime: `147.3s`
+Generated (UTC): 2026-11-27T03:24:04.828299+00:00 | Runtime: `374.33s`
 
 ## Executive Scorecard
-- **Axis 1 (Measurement Noise Sweep 0%–50%):** Ridge CV R2 = `0.7446` (0% noise) -> **`0.7598` (20% noise)** -> `0.6453` (50% extreme noise). Verdict: **PASS**
+- **Axis 1 (Measurement Noise Sweep 0%–50%):** Ridge CV R2 = `0.7778` (0% noise) -> **`0.7598` (20% noise)** -> `0.6453` (50% extreme noise). Verdict: **PASS**
 - **Axis 2 (1,000 Bootstrap Replicates):** Tipping Point 95% CI = `[19.71, 41.43]` (P50 `29.4`); `log_waste_density` & `pct_controlled` sign stability = `100.0%` / `99.4%`. Verdict: **PASS**
 - **Axis 3 (K-Means Cluster Stability):** 80% Subsample ARI = **`0.8029`**; at 20% noise ARI = `0.812` (LAO retention `100.0%`, JPN `100.0%`, SGP `98.0%`). Verdict: **PASS**
 - **Axis 4 (Structural & Cross-Regional LORO):** Leave-EAS-Out blind LAO prediction = `0.5951` vs actual `0.6388` (error `6.84%`).
 - **Axis 5 (Temporal Drift 2018->2024):** R2 across 2018/2022/2024 = `0.8281` / `0.8013` / `0.7881` (LAO LLO err `1.6%` -> `22.07%`). Verdict: **PASS**
-- **Axis 6 (Vientiane 2,000-Path Monte Carlo, Moderate Volatility):** 15-Year Tipping Point Breach Prob (`>= 29.40`): Low (Policy Action) = **`30.5%`**, Median (BAU) = **`84.5%`**, High (Urban Stress) = **`99.9%`**.
+- **Axis 6 (Vientiane 2,000-Path Monte Carlo, Moderate Volatility):** 15-Year Tipping Point Breach Prob (`>= 29.40`): Low (Policy Action) = **`60.1%`**, Median (BAU) = **`95.0%`**, High (Urban Stress) = **`98.6%`**.
 
 ## Axis 1: Measurement Noise Sweep (0% – 50%)
 
 | Noise Sigma | Model | CV R2 (log) | Std | CV RMSE (log) | CV Med APE (%) | LAO LLO Med Err (%) |
 |---:|---|---:|---:|---:|---:|---:|
-| ±0% | LinearRegression | 0.7434 | 0.0742 | 0.7166 | 41.4% | - |
-| ±0% | Ridge | 0.7446 | 0.0764 | 0.7149 | 40.8% | 1.25% |
-| ±0% | Lasso | 0.7441 | 0.0793 | 0.7151 | 42.4% | - |
-| ±0% | RandomForestShallow | 0.6677 | 0.1627 | 0.7900 | 47.3% | - |
+| ±0% | LinearRegression | 0.7765 | 0.0936 | 0.6923 | 42.3% | - |
+| ±0% | Ridge | 0.7778 | 0.0926 | 0.6907 | 42.1% | 1.25% |
+| ±0% | Lasso | 0.7770 | 0.0946 | 0.6916 | 42.0% | - |
+| ±0% | RandomForestShallow | 0.7076 | 0.1345 | 0.7952 | 45.2% | - |
 | ±5% | LinearRegression | 0.7752 | 0.0961 | 0.6937 | 42.7% | - |
 | ±5% | Ridge | 0.7765 | 0.0949 | 0.6921 | 42.4% | 14.58% |
 | ±5% | Lasso | 0.7758 | 0.0969 | 0.6929 | 42.3% | - |
-| ±5% | RandomForestShallow | 0.7081 | 0.1392 | 0.7936 | 45.0% | - |
+| ±5% | RandomForestShallow | 0.7086 | 0.1406 | 0.7927 | 45.0% | - |
 | ±10% | LinearRegression | 0.7719 | 0.0974 | 0.6985 | 44.2% | - |
 | ±10% | Ridge | 0.7732 | 0.0962 | 0.6971 | 44.0% | 20.63% |
 | ±10% | Lasso | 0.7725 | 0.0984 | 0.6976 | 43.9% | - |
-| ±10% | RandomForestShallow | 0.7042 | 0.1366 | 0.8015 | 46.1% | - |
+| ±10% | RandomForestShallow | 0.7045 | 0.1382 | 0.8007 | 46.1% | - |
 | ±20% | LinearRegression | 0.7587 | 0.0939 | 0.7206 | 46.2% | - |
 | ±20% | Ridge | 0.7598 | 0.0924 | 0.7196 | 46.3% | 32.8% |
 | ±20% | Lasso | 0.7590 | 0.0941 | 0.7205 | 45.9% | - |
-| ±20% | RandomForestShallow | 0.6845 | 0.1373 | 0.8285 | 48.7% | - |
+| ±20% | RandomForestShallow | 0.6844 | 0.1382 | 0.8285 | 48.8% | - |
 | ±30% | LinearRegression | 0.7310 | 0.1076 | 0.7597 | 49.8% | - |
 | ±30% | Ridge | 0.7321 | 0.1065 | 0.7588 | 50.0% | 57.18% |
 | ±30% | Lasso | 0.7323 | 0.1076 | 0.7583 | 49.6% | - |
-| ±30% | RandomForestShallow | 0.6552 | 0.1444 | 0.8648 | 50.7% | - |
+| ±30% | RandomForestShallow | 0.6560 | 0.1444 | 0.8638 | 50.7% | - |
 | ±50% | LinearRegression | 0.6438 | 0.1356 | 0.8761 | 57.2% | - |
 | ±50% | Ridge | 0.6453 | 0.1334 | 0.8752 | 57.3% | 103.79% |
 | ±50% | Lasso | 0.6463 | 0.1349 | 0.8736 | 56.9% | - |
-| ±50% | RandomForestShallow | 0.5626 | 0.1578 | 0.9795 | 60.2% | - |
+| ±50% | RandomForestShallow | 0.5641 | 0.1554 | 0.9780 | 60.3% | - |
 
 ## Axis 2: Bootstrap Parameter & Threshold Uncertainty (B = 1,000)
 
@@ -49,7 +49,7 @@ Generated (UTC): 2026-11-26T23:40:09.902814+00:00 | Runtime: `147.3s`
 | Waste Collection Rate (%) | +0.2436 | +0.2305 | [+0.0588, +0.4310] | 99.8% |
 
 - **Laos Prediction 95% CI:** `{'p025': 0.2225, 'p50': 0.63, 'p975': 1.0961}` (Actual = `0.6388`)
-- **Vientiane BAU Yr0 / Yr15 95% CI:** Yr0 `{'p025': 19.04, 'p50': 24.94, 'p975': 31.64}` | Yr15 `{'p025': 28.75, 'p50': 38.66, 'p975': 50.43}`
+- **Vientiane BAU Yr0 / Yr15 95% CI:** Yr0 `{'p025': 19.04, 'p50': 24.94, 'p975': 31.64}` | Yr15 `{'p025': 34.69, 'p50': 45.94, 'p975': 59.38}`
 - **Critical Tipping Point 95% CI:** `{'p025': 19.71, 'p50': 29.4, 'p975': 41.43}` | Early Warning 95% CI: `{'p025': 15.64, 'p50': 17.12, 'p975': 22.86}`
 
 ## Axis 3: K-Means Cluster Stability
@@ -71,6 +71,7 @@ Generated (UTC): 2026-11-26T23:40:09.902814+00:00 | Runtime: `147.3s`
 | No Microstates (<1000 km2 removed) | 112 | 0.7061 | 0.1606 | 43.4% | 0.555 | 13.13% |
 | Trimmed 5%-95% Emission Tails | 112 | 0.6871 | 0.1144 | 39.7% | None | None% |
 | Developing & Middle-Income Only (no HIC) | 76 | 0.7114 | 0.1202 | 47.4% | 0.6749 | 5.65% |
+| Recent Surveys Only (year >= 2013) | 98 | 0.7341 | 0.1818 | 40.8% | 0.5557 | 13.01% |
 
 ### Leave-One-Region-Out (LORO)
 | Region Held Out | N | LORO R2 (log) | LORO RMSE (log) | LORO Med APE (%) |
@@ -109,25 +110,25 @@ Generated (UTC): 2026-11-26T23:40:09.902814+00:00 | Runtime: `147.3s`
 
 | Volatility Regime | Scenario | P(Breach <=5y) | P(Breach <=10y) | P(Breach <=15y) | Yr15 GHG P50 [P05–P95] | Yr15 PM2.5 P50 [P05–P95] |
 |---|---|---:|---:|---:|---|---|
-| Calm (Low Volatility) | LOW | 1.8% | 8.5% | 22.4% | 26.4 [20.7–32.8] | 35.9 [2.2–74.7] |
-| Calm (Low Volatility) | MID | 44.1% | 80.8% | 95.2% | 38.8 [29.6–50.3] | 228.2 [165.2–301.7] |
-| Calm (Low Volatility) | HIGH | 99.4% | 100.0% | 100.0% | 61.2 [48.4–78.0] | 542.0 [420.7–681.5] |
-| Realistic (Moderate Volatility) | LOW | 9.3% | 18.6% | 30.5% | 26.0 [17.5–38.8] | 33.0 [0.0–127.4] |
-| Realistic (Moderate Volatility) | MID | 46.1% | 70.2% | 84.5% | 38.3 [24.8–58.6] | 220.1 [96.5–405.1] |
-| Realistic (Moderate Volatility) | HIGH | 96.0% | 99.5% | 99.9% | 60.7 [41.9–90.4] | 525.8 [285.9–892.8] |
-| Shock (High Volatility) | LOW | 22.3% | 32.1% | 41.1% | 26.1 [12.5–53.3] | 28.8 [0.0–267.9] |
-| Shock (High Volatility) | MID | 45.7% | 61.1% | 71.0% | 37.7 [17.0–77.9] | 191.9 [0.0–677.8] |
-| Shock (High Volatility) | HIGH | 77.0% | 87.1% | 92.2% | 56.8 [25.9–115.3] | 475.2 [131.0–1339.9] |
+| Calm (Low Volatility) | LOW | 16.7% | 35.9% | 64.2% | 30.8 [24.1–38.5] | 31.8 [0.0–76.2] |
+| Calm (Low Volatility) | MID | 64.8% | 94.8% | 99.2% | 46.0 [34.7–59.3] | 275.1 [198.7–371.5] |
+| Calm (Low Volatility) | HIGH | 73.4% | 97.5% | 100.0% | 56.4 [40.8–76.7] | 641.9 [493.0–824.9] |
+| Realistic (Moderate Volatility) | LOW | 25.9% | 44.0% | 60.1% | 30.9 [20.4–45.6] | 29.1 [0.0–142.0] |
+| Realistic (Moderate Volatility) | MID | 59.6% | 84.5% | 95.0% | 45.2 [29.5–69.6] | 259.1 [112.9–509.1] |
+| Realistic (Moderate Volatility) | HIGH | 65.2% | 92.4% | 98.6% | 55.2 [35.0–85.3] | 622.7 [335.4–1052.2] |
+| Shock (High Volatility) | LOW | 39.5% | 49.6% | 59.1% | 31.0 [14.7–63.1] | 28.9 [0.0–309.4] |
+| Shock (High Volatility) | MID | 54.4% | 71.4% | 81.2% | 43.4 [21.0–97.7] | 234.0 [0.0–845.8] |
+| Shock (High Volatility) | HIGH | 57.0% | 76.7% | 87.5% | 52.8 [22.8–115.2] | 577.6 [152.7–1695.8] |
 
 ### Tornado Sensitivity (±30% Single-Parameter Swing around Vientiane BAU Year 15)
 
 | Parameter | Nominal | Year 15 GHG Swing (±30%) | Year 15 PM2.5 Swing (±30%) |
 |---|---:|---:|---:|
-| Base Waste Density | 162.5 | 19.48 t/km2/yr | 137.89 kg/km2/yr |
-| Urban Growth Rate | 0.035 | 9.87 t/km2/yr | 70.16 kg/km2/yr |
-| Controlled Recovery & WTE (%) | 0.1 | 2.09 t/km2/yr | 0.00 kg/km2/yr |
-| Waste Collection Rate (%) | 0.48 | 11.70 t/km2/yr | 0.00 kg/km2/yr |
-| Landfill Disposal (%) | 0.5 | 4.17 t/km2/yr | 0.00 kg/km2/yr |
-| Open Dumping (%) | 0.2 | 1.27 t/km2/yr | 0.00 kg/km2/yr |
-| Open Burning Share (%) | 0.236 | 0.00 t/km2/yr | 137.89 kg/km2/yr |
-| Open-Burning PM2.5 EF | 0.0098 | 0.00 t/km2/yr | 137.89 kg/km2/yr |
+| Base Waste Density | 162.5 | 23.13 t/km2/yr | 164.91 kg/km2/yr |
+| Urban Growth Rate | 0.035 | 11.72 t/km2/yr | 83.91 kg/km2/yr |
+| Controlled Recovery & WTE (%) | 0.12 | 2.98 t/km2/yr | 0.00 kg/km2/yr |
+| Waste Collection Rate (%) | 0.52 | 15.05 t/km2/yr | 0.00 kg/km2/yr |
+| Landfill Disposal (%) | 0.5 | 4.95 t/km2/yr | 0.00 kg/km2/yr |
+| Open Dumping (%) | 0.2 | 1.51 t/km2/yr | 0.00 kg/km2/yr |
+| Open Burning Share (%) | 0.236 | 0.00 t/km2/yr | 164.91 kg/km2/yr |
+| Open-Burning PM2.5 EF | 0.0098 | 0.00 t/km2/yr | 164.91 kg/km2/yr |

@@ -142,7 +142,7 @@ def run_axis1_noise_sweep(df: pd.DataFrame, ridge_alpha: float = 2.0) -> dict[st
     records: list[dict[str, Any]] = []
 
     for s_idx, sigma in enumerate(noise_levels):
-        n_trials = 1 if sigma == 0.0 else 30
+        n_trials = 30
         metrics_by_model: dict[str, dict[str, list[float]]] = {
             m: {"r2": [], "rmse_log": [], "mdape": []} for m in model_names
         }
@@ -170,7 +170,7 @@ def run_axis1_noise_sweep(df: pd.DataFrame, ridge_alpha: float = 2.0) -> dict[st
                         est = Lasso(alpha=0.02, max_iter=5000, random_state=RANDOM_STATE)
                     else:
                         est = RandomForestRegressor(
-                            n_estimators=100, max_depth=3, min_samples_leaf=5, random_state=RANDOM_STATE
+                            n_estimators=80, max_depth=3, min_samples_leaf=5, n_jobs=-1, random_state=RANDOM_STATE
                         )
                     pipe = Pipeline([("s", StandardScaler()), ("m", est)])
                     pipe.fit(X[tr], y_log[tr])
@@ -226,11 +226,12 @@ def run_axis2_bootstrap(
     lao_idx = int(df.index[df["iso3c"] == "LAO"][0])
     x_lao = X[[lao_idx]]
 
-    # Vientiane BAU Yr0 and Yr15 feature vectors
+    # Vientiane BAU Yr0 (unified baseline) and Yr15 (dynamic c(t) + target BAU) feature vectors
     wd0 = float(vte_base["waste_density_kg_km2_day"])
     g_mid = float(vte_mid["growth_rate"])
-    wd15 = wd0 * ((1.0 + g_mid) ** 15)
-    x_vte_0 = np.array([[np.log1p(wd0), vte_mid["pct_open_dump"], vte_mid["pct_landfill"], vte_mid["pct_controlled"], vte_mid["collection_rate"]]])
+    pc_g_mid = float(vte_mid.get("per_capita_growth", 0.0))
+    wd15 = wd0 * ((1.0 + g_mid) ** 15) * ((1.0 + pc_g_mid) ** 15)
+    x_vte_0 = np.array([[np.log1p(wd0), vte_base["pct_open_dump"], vte_base["pct_landfill"], vte_base["pct_controlled"], vte_base["collection_rate"]]])
     x_vte_15 = np.array([[np.log1p(wd15), vte_mid["pct_open_dump"], vte_mid["pct_landfill"], vte_mid["pct_controlled"], vte_mid["collection_rate"]]])
 
     rng = np.random.default_rng(RANDOM_STATE)
@@ -444,6 +445,7 @@ def run_axis4_structural_and_regional(df: pd.DataFrame, ridge_alpha: float = 2.0
             ridge_alpha,
         ),
         eval_regime_cv(df[df["income_id"] != "HIC"].reset_index(drop=True), "Developing & Middle-Income Only (no HIC)", ridge_alpha),
+        eval_regime_cv(df[df["msw_survey_year"] >= 2013].reset_index(drop=True), "Recent Surveys Only (year >= 2013)", ridge_alpha),
     ]
 
     # Leave-One-Region-Out (regions with >= 8 countries)
@@ -559,6 +561,12 @@ def run_axis6_montecarlo_and_tornado(
     }
 
     wd0_base = float(vte_base["waste_density_kg_km2_day"])
+    base_coll = float(vte_base["collection_rate"])
+    base_od = float(vte_base["pct_open_dump"])
+    base_lf = float(vte_base["pct_landfill"])
+    base_ctrl = float(vte_base["pct_controlled"])
+    base_burn = float(vte_base["pct_open_burn"])
+
     b_means = boot_params["means"]
     b_stds = boot_params["stds"]
     b_ints = boot_params["intercepts"]
@@ -577,13 +585,16 @@ def run_axis6_montecarlo_and_tornado(
             inter = b_ints[boot_idx]      # (M,)
             coef = b_coefs[boot_idx]      # (M, 5)
 
+            ramp_yrs = float(sc.get("ramp_years", 5))
             wd0 = wd0_base * np.clip(1.0 + rng.normal(0.0, rcfg["sigma_wd"], size=n_paths), 0.30, 2.50)
             g_base = np.clip(sc["growth_rate"] + rng.normal(0.0, rcfg["sigma_g"], size=n_paths), -0.01, 0.12)
-            od = np.clip(sc["pct_open_dump"] + rng.normal(0.0, rcfg["sigma_mgmt"], size=n_paths), 0.0, 1.0)
-            lf = np.clip(sc["pct_landfill"] + rng.normal(0.0, rcfg["sigma_mgmt"], size=n_paths), 0.0, 1.0)
-            ctrl = np.clip(sc["pct_controlled"] + rng.normal(0.0, rcfg["sigma_mgmt"], size=n_paths), 0.0, 1.0)
-            coll = np.clip(sc["collection_rate"] + rng.normal(0.0, rcfg["sigma_mgmt"], size=n_paths), 0.05, 1.0)
-            burn = np.clip(sc["pct_open_burn"] + rng.normal(0.0, rcfg["sigma_mgmt"], size=n_paths), 0.0, 0.85)
+            pc_g_base = np.clip(sc.get("per_capita_growth", 0.01) + rng.normal(0.0, rcfg["sigma_g"] * 0.4, size=n_paths), -0.005, 0.05)
+
+            od_tgt = np.clip(sc["pct_open_dump"] + rng.normal(0.0, rcfg["sigma_mgmt"], size=n_paths), 0.0, 1.0)
+            lf_tgt = np.clip(sc["pct_landfill"] + rng.normal(0.0, rcfg["sigma_mgmt"], size=n_paths), 0.0, 1.0)
+            ctrl_tgt = np.clip(sc["pct_controlled"] + rng.normal(0.0, rcfg["sigma_mgmt"], size=n_paths), 0.0, 1.0)
+            coll_tgt = np.clip(sc["collection_rate"] + rng.normal(0.0, rcfg["sigma_mgmt"], size=n_paths), 0.05, 1.0)
+            burn_tgt = np.clip(sc["pct_open_burn"] + rng.normal(0.0, rcfg["sigma_mgmt"], size=n_paths), 0.0, 0.85)
             ef = np.clip(EF_PM25_OPEN_BURN * (1.0 + rng.normal(0.0, rcfg["sigma_ef"], size=n_paths)), 0.0045, 0.0160)
 
             ghg_paths = np.zeros((n_paths, 16), dtype=float)
@@ -593,12 +604,29 @@ def run_axis6_montecarlo_and_tornado(
             for t in range(16):
                 if t > 0:
                     g_step = np.clip(g_base + rng.normal(0.0, rcfg["sigma_g"] * 0.35, size=n_paths), -0.02, 0.15)
-                    wd_curr = wd_curr * (1.0 + g_step)
-                X_t = np.column_stack([np.log1p(wd_curr), od, lf, ctrl, coll])
+                    pc_step = np.clip(pc_g_base + rng.normal(0.0, rcfg["sigma_g"] * 0.20, size=n_paths), -0.01, 0.05)
+                    wd_curr = wd_curr * (1.0 + g_step) * (1.0 + pc_step)
+
+                alpha_t = min(t / ramp_yrs, 1.0) if ramp_yrs > 0 else 1.0
+                od_t = np.clip(base_od + alpha_t * (od_tgt - base_od), 0.0, 1.0)
+                lf_t = np.clip(base_lf + alpha_t * (lf_tgt - base_lf), 0.0, 1.0)
+                ctrl_t = np.clip(base_ctrl + alpha_t * (ctrl_tgt - base_ctrl), 0.0, 1.0)
+                coll_t = np.clip(base_coll + alpha_t * (coll_tgt - base_coll), 0.05, 1.0)
+                burn_t = np.clip(base_burn + alpha_t * (burn_tgt - base_burn), 0.0, 0.85)
+
+                # Strict Simplex Mass Balance enforcement (od + lf + ctrl <= 1.0)
+                s_t = od_t + lf_t + ctrl_t
+                over = s_t > 1.0
+                if np.any(over):
+                    od_t[over] /= s_t[over]
+                    lf_t[over] /= s_t[over]
+                    ctrl_t[over] /= s_t[over]
+
+                X_t = np.column_stack([np.log1p(wd_curr), od_t, lf_t, ctrl_t, coll_t])
                 z_t = (X_t - mu) / sd
                 y_log_t = inter + np.sum(z_t * coef, axis=1)
                 ghg_paths[:, t] = np.maximum(np.expm1(y_log_t), 0.0)
-                pm25_paths[:, t] = 365.0 * wd_curr * burn * ef
+                pm25_paths[:, t] = 365.0 * wd_curr * burn_t * ef
 
             # Breach statistics against Critical Tipping Point
             breach_5 = float(np.mean(np.max(ghg_paths[:, :6], axis=1) >= tipping_ghg) * 100.0)
@@ -644,8 +672,9 @@ def run_axis6_montecarlo_and_tornado(
                 },
             }
 
-    # One-at-a-Time Tornado Sensitivity around Vientiane BAU (Year 15)
+    # One-at-a-Time Tornado Sensitivity around Vientiane BAU (Year 15, matching dynamic c(t) + Simplex)
     sc_mid = scenarios_cfg["mid"]
+    pc_g_mid = float(sc_mid.get("per_capita_growth", 0.012))
 
     def eval_vte_yr15(
         wd_base_val: float,
@@ -657,7 +686,10 @@ def run_axis6_montecarlo_and_tornado(
         burn_val: float,
         ef_val: float,
     ) -> tuple[float, float]:
-        wd15 = wd_base_val * ((1.0 + g_val) ** 15)
+        wd15 = wd_base_val * ((1.0 + g_val) ** 15) * ((1.0 + pc_g_mid) ** 15)
+        r_sum = od_val + lf_val + ctrl_val
+        if r_sum > 1.0:
+            od_val, lf_val, ctrl_val = od_val / r_sum, lf_val / r_sum, ctrl_val / r_sum
         feats = {
             "log_waste_density": float(np.log1p(wd15)),
             "pct_open_dump": od_val,
@@ -864,7 +896,7 @@ def make_stress_charts(
     axes[1].invert_yaxis()
     axes[1].set_xlim(0, 1.02)
     axes[1].set_xlabel("R2 (log1p scale)")
-    axes[1].set_title("Axes 4 & 5: Structural, Cross-Regional & Temporal Generalization", fontweight="bold")
+    axes[1].set_title("Axes 4 & 5: Structural, Vintage, LORO & Temporal", fontsize=10.5, fontweight="bold")
     for idx_v, val in enumerate(gen_vals):
         axes[1].text(val + 0.015, idx_v, f"{val:.3f}", va="center", fontsize=8.5, fontweight="bold")
     fig.suptitle("Stress Test Part II: Cluster Stability & Out-of-Distribution Generalization", fontsize=13, fontweight="bold")

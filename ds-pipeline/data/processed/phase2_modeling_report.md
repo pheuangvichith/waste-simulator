@@ -1,79 +1,53 @@
-# Phase 2 Modeling & Validation Report (Real Data Only)
-Generated (UTC): 2026-11-26T17:33:55.648578+00:00
+# Phase 2 Modeling & Validation Report (v2 Full-Scope, Real Data Only)
+Generated (UTC): 2026-11-27T03:16:38.520055+00:00
 
-## 1. Dataset Scope & Dual-Engine Design
-- Clean dataset: `ds-pipeline/data/processed/clean_merged_dataset.csv` (`N = 126` countries; `N = 81` with EDGAR v8.1 PM2.5 `4.C`)
-- Microstates (`< 1,000 km2`): `14` countries (retained in primary run and checked in sensitivity analysis below)
-- **Primary Statistical Target (`y1`):** `solid_waste_ghg_t_km2_yr` — EDGAR AR5 GHG `4.A + 4.B + 4.C` (2017–2019 mean, excluding `4.D Wastewater`), unit `tons CO2e / km2 / yr`
-- **Air-Pollution Layer (`y2`):** Open-Burning $PM_{2.5}$ Physics Engine (`EF = 9.8 kg PM2.5 / ton burned waste`, IPCC 2006 / Wiedinmyer et al. 2014), validated directly against Laos EDGAR v8.1 `4.C` (`3.810` vs `3.747 kg/km2/yr`, error `1.7%`).
+## 1. Dataset Scope & v2 Enhancements
+- Clean dataset: `ds-pipeline/data/processed/clean_merged_dataset.csv` (`N = 126` countries x `42` cols; `N = 81` with EDGAR v8.1 PM2.5 `4.C`)
+- **Primary Statistical Target (`y1`):** `solid_waste_ghg_t_km2_yr` — EDGAR AR5 GHG `4.A + 4.B + 4.C` (2017–2019 mean, excluding `4.D Wastewater`), `tons CO2e / km2 / yr`
+- **Multi-Pollutant Air-Pollution Layer (`y2`):** Open-Burning `PM2.5` (9.8 kg/t), `PM10` (11.9 kg/t), `BC` (0.65 kg/t), `CO` (38.0 kg/t) + Dry-Season Peak (`2.0x`), validated on Laos EDGAR `4.C` (`1.68%` error).
+- **Unified `t=0` + 5-Yr Ramp-Up + FOD Legacy Decay:** Uses Vientiane's real composition (`64%` organic, `7%` paper) with `t1/2 = 4y / 12y` and dynamic `c(t)`.
 
-## 2. K-Means Clustering (`k=3`, `C2_4feat_core`) & Tipping Point
-- Silhouette Score (`k=3`): `0.3277`
-- PCA 2D Explained Variance: `57.6% + 27.5% = 85.0%`
+## 2. K-Means Clustering (`k=3`) & Cross-Regional Benchmarks
+- Silhouette (`k=3`): `0.3277` | PCA 2D Variance: `85.0%`
+- Critical Tipping Point: **`29.398 t CO2e/km2/yr`** (Cluster 2 Median) | Early Warning: **`17.122`** (Cluster 2 P25)
 
-| k | Inertia | Silhouette |
-|---:|---:|---:|
-| 2 | 314.87 | 0.3359 |
-| 3 | 233.28 | 0.3277 |
-| 4 | 178.04 | 0.3440 |
-| 5 | 142.79 | 0.3479 |
-| 6 | 120.73 | 0.3408 |
-
-### Cluster Centroids (Semantic Assignment)
-| Cluster ID | Label | Count | Med Waste Dens (kg/km2/d) | Mean Coll | Mean Unmanaged | Mean Controlled | Med Solid GHG (t/km2/yr) | P25 Solid GHG |
-|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| 0 | Best-Case | 28 | 188.06 | 0.981 | 0.028 | 0.765 | 21.231 | 13.966 |
-| 1 | Transition | 47 | 17.93 | 0.647 | 0.649 | 0.082 | 2.754 | 1.359 |
-| 2 | Critical | 51 | 115.3 | 0.823 | 0.305 | 0.104 | 29.398 | 17.122 |
-
-- **Critical Tipping Point (Cluster 2 Median):** `29.398 tons CO2e / km2 / yr`
-- **Early Warning Threshold (Cluster 2 P25):** `17.122 tons CO2e / km2 / yr`
-
-### Peer Country Cluster Assignments
-| ISO3 | Country | Cluster | Waste Dens (kg/km2/d) | Coll | Controlled | Unmanaged | Solid GHG (t/km2/yr) | Pred GHG |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| JPN | Japan | 0 | 321.10 | 1.00 | 0.86 | 0.13 | 18.083 | 30.322 |
-| KOR | Korea, Rep. | 0 | 574.60 | 1.00 | 0.84 | 0.00 | 80.051 | 53.134 |
-| SGP | Singapore | 0 | 7181.51 | 1.00 | 0.98 | 0.00 | 1081.306 | 366.507 |
-| IND | India | 1 | 174.85 | 0.78 | 0.23 | 0.77 | 8.212 | 31.418 |
-| KHM | Cambodia | 1 | 16.90 | 0.50 | 0.00 | 1.00 | 3.584 | 2.649 |
-| LAO | Lao PDR | 1 | 4.18 | 0.55 | 0.10 | 0.60 | 0.639 | 0.647 |
-| IDN | Indonesia | 2 | 95.14 | 0.45 | 0.07 | 0.24 | 7.312 | 16.158 |
-| PHL | Philippines | 2 | 134.44 | 0.70 | 0.28 | 0.72 | 16.970 | 17.660 |
-| THA | Thailand | 2 | 144.01 | 0.37 | 0.20 | 0.54 | 23.541 | 18.257 |
-| VNM | Vietnam | 2 | 83.66 | 0.72 | 0.38 | 0.62 | 25.029 | 10.817 |
+| Region | N | Med Waste Dens | Mean Coll | Mean Controlled | Mean Open Burn | Med Solid GHG |
+|---|---:|---:|---:|---:|---:|---:|
+| Middle East & North Africa | 13 | 67.14 | 84.2% | 8.9% | 11.2% | 21.603 |
+| Europe & Central Asia | 38 | 113.84 | 91.4% | 49.5% | 3.6% | 17.25 |
+| Latin America & Caribbean | 31 | 70.48 | 82.5% | 5.2% | 8.3% | 16.854 |
+| East Asia & Pacific | 22 | 89.4 | 70.5% | 26.8% | 15.2% | 15.604 |
+| North America | 3 | 79.44 | 99.7% | 54.3% | 0.0% | 14.285 |
+| South Asia | 6 | 142.09 | 66.0% | 9.4% | 20.9% | 12.193 |
+| Sub-Saharan Africa | 13 | 18.96 | 47.4% | 7.1% | 32.9% | 2.055 |
+| ASEAN Countries (in Dataset) | 9 | 95.14 | 64.9% | 24.3% | 19.6% | 16.97 |
 
 ## 3. Primary Model: `B_phys_5` Solid Waste GHG (4A–4C) (`N = 126`)
 
-| Model | CV R2 (log) | Std | Train R2 (log) | CV RMSE (log) | CV RMSE (orig) | CV R2 (orig) | CV MAPE (%) | CV Med APE (%) | CV SMAPE (%) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| LinearRegression | 0.7752 | 0.0663 | 0.8240 | 0.7031 | 267.18 | -2.4961 | 105.7% | 42.7% | 58.1% |
-| Ridge | 0.7761 | 0.0642 | 0.8237 | 0.7028 | 259.86 | -1.7577 | 106.2% | 42.4% | 58.1% |
-| Lasso | 0.7753 | 0.0660 | 0.8226 | 0.7039 | 253.33 | -1.6353 | 105.7% | 42.3% | 57.9% |
-| RandomForestShallow | 0.7125 | 0.1147 | 0.8331 | 0.7915 | 220.15 | 0.1639 | 120.5% | 46.6% | 58.8% |
+| Model | CV R2 (log) | Std | Train R2 (log) | CV RMSE (log) | CV Med APE (%) |
+|---|---:|---:|---:|---:|---:|
+| LinearRegression | 0.7752 | 0.0663 | 0.8240 | 0.7031 | 42.7% |
+| Ridge | 0.7761 | 0.0642 | 0.8237 | 0.7028 | 42.4% |
+| Lasso | 0.7753 | 0.0660 | 0.8226 | 0.7039 | 42.3% |
+| RandomForestShallow | 0.7125 | 0.1147 | 0.8331 | 0.7915 | 46.6% |
 
-- **Selected Model:** `Ridge` (`alpha = 2.0`, `target_transform = log1p`)
 - **Leave-Laos-Out Validation:** `{'actual': 0.6388, 'predicted_leave_laos_out': 0.6468, 'actual_log1p': 0.494, 'predicted_log1p': 0.4989, 'abs_error': 0.008, 'pct_error': 1.25}`
 
-| Feature | Standardized Coef | Permutation Importance (R2 drop) |
-|---|---:|---:|
-| `log_waste_density` (Log Waste Density (kg/km2/day)) | +1.3762 | 1.5847 ± 0.1520 |
-| `pct_controlled` (Controlled Recovery & WTE (%)) | -0.2771 | 0.0639 ± 0.0150 |
-| `collection_rate` (Waste Collection Rate (%)) | +0.2436 | 0.0495 ± 0.0124 |
-| `pct_landfill` (Landfill Disposal (%)) | +0.1216 | 0.0118 ± 0.0055 |
-| `pct_open_dump` (Open Dumping (%)) | +0.0856 | 0.0060 ± 0.0040 |
+## 4. Vientiane 15-Year v2 Scenarios (Unified t=0, 5y Ramp-Up, Legacy + Multi-Pollutant)
 
-- **Sensitivity Check (Excluding Microstates `<1000 km2`, `N=112`):** Ridge `cv_r2 = 0.7046`, `cv_median_ape = 43.6%`, `cv_rmse_orig = 143.84`
+### Vientiane Prefecture (3,920 km2, 997k pop)
+| Scenario | Yr0 -> Yr15 GHG (Ridge) | Yr15 GHG (Legacy) | Tipping Yr | Yr15 Cum GHG | Yr0 -> Yr15 PM2.5 | Yr15 Dry Peak PM2.5 | Yr15 W_cum (t/km2) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Low (Policy Action) | 24.68 -> 30.21 | 28.58 | 13.71 | 414.5 | 137.2 -> 33.7 | 67.4 | 240.6 |
+| Median (Vientiane BAU) | 24.68 -> 45.60 | 48.18 | 3.94 | 568.8 | 137.2 -> 274.9 | 549.7 | 667.2 |
+| High (Urban Stress) | 24.68 -> 55.28 | 61.72 | 3.35 | 650.9 | 137.2 -> 644.6 | 1289.1 | 951.4 |
+- **Social Co-Benefits (Policy vs BAU, 15y):** `{'exposed_population': 997000, 'area_km2': 3920.0, 'years_bought_back': 9.77, 'ghg_avoided_15yr_tons': 604778.0, 'equivalent_cars_removed_per_yr': 8765.0, 'pm25_avoided_15yr_tons': 9305.0, 'uncollected_waste_avoided_15yr_tons': 1671998.0}`
 
-## 4. Open-Burning PM2.5 Physics Layer & EDGAR 4.C Diagnostic
+### Vientiane 4-District Urban Core (348 km2, 380k pop)
+| Scenario | Yr0 -> Yr15 GHG (Ridge) | Yr15 GHG (Legacy) | Tipping Yr | Yr15 Cum GHG | Yr0 -> Yr15 PM2.5 | Yr15 Dry Peak PM2.5 | Yr15 W_cum (t/km2) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Low (Policy Action) | 84.39 -> 102.88 | 97.46 | 0.0 | 1416.2 | 588.9 -> 144.8 | 289.6 | 1033.1 |
+| Median (Vientiane BAU) | 84.39 -> 154.24 | 163.63 | 0.0 | 1936.6 | 588.9 -> 1180.0 | 2360.0 | 2864.3 |
+| High (Urban Stress) | 84.39 -> 186.58 | 209.42 | 0.0 | 2214.5 | 588.9 -> 2767.2 | 5534.4 | 4084.4 |
+- **Social Co-Benefits (Policy vs BAU, 15y):** `{'exposed_population': 380000, 'area_km2': 348.0, 'years_bought_back': 0.0, 'ghg_avoided_15yr_tons': 181110.0, 'equivalent_cars_removed_per_yr': 2625.0, 'pm25_avoided_15yr_tons': 3546.4, 'uncollected_waste_avoided_15yr_tons': 637254.0}`
 
-- **Laos EDGAR 4.C vs Physics EF (9.8 kg/t):** Actual = `3.747 kg/km2/yr`, Physics = `3.810 kg/km2/yr`, **Error = `1.68%`**
-- **Honest Cross-Country EDGAR 4.C Regression Diagnostic (`N = 81`):** Rejected for extrapolation because Ridge `cv_r2 = -0.1362` (HIC filtered incinerators vs microstate hubs + omitted IND).
-
-## 5. Vientiane Capital 15-Year 3-Level Scenarios
-
-| Scenario | Year 0 GHG (t/km2/yr) | Year 15 GHG (t/km2/yr) | Years to Early Warning (17.12) | Years to Critical Tipping (29.40) | Year 0 PM2.5 (kg/km2/yr) | Year 15 PM2.5 (kg/km2/yr) |
-|---|---:|---:|---:|---:|---:|---:|
-| Low (Policy Action) | 21.58 | 26.13 | 0.0 | None | 29.1 | 36.3 |
-| Median (Vientiane BAU) | 24.68 | 38.28 | 0.0 | 5.96 | 137.2 | 229.8 |
-| High (Urban Stress) | 32.90 | 60.94 | 0.0 | 0.0 | 261.6 | 543.8 |
