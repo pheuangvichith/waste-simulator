@@ -79,7 +79,7 @@ def sanitize_for_json(obj: Any) -> Any:
         val = float(obj)
         if math.isnan(val) or math.isinf(val):
             return None
-        return val
+        return 0.0 if val == 0.0 else val
     if isinstance(obj, np.ndarray):
         return sanitize_for_json(obj.tolist())
     if pd.isna(obj):
@@ -99,7 +99,8 @@ def shannon_entropy_bits(probs: np.ndarray) -> float:
         return 0.0
     p = p / total
     p = p[p > 0.0]
-    return float(-np.sum(p * np.log2(p)))
+    val = float(-np.sum(p * np.log2(p)))
+    return 0.0 if val == 0.0 else val
 
 
 def kl_and_jsd_bits(p_vec: np.ndarray, q_vec: np.ndarray, eps: float = 1e-4) -> tuple[float, float]:
@@ -499,6 +500,12 @@ def run_pillar2_historical_dynamics(df_clean: pd.DataFrame) -> tuple[dict[str, A
         "sigma_jump_calibrated": round(sigma_j_cal, 5),
         "ou_theta_per_yr": 0.80,
         "ou_sigma_policy_per_sqrt_yr": 0.025,
+        "calibration_notes": (
+            "city_scale_subnational_dispersion (0.023) accounts for ~62% of calibrated Brownian variance (sigma_W^2) "
+            "to bridge national EDGAR variance to prefecture-level volatility; jump distribution (mu_J, sigma_J) is "
+            "fit on n=4 ASEAN >3% single-year structural deviations across 290 modern country-years, while LAO's 2 "
+            "modern jump years remain in lao_modern_edgar_vol (conservative upper bound). OU policy priors (theta=0.80, sigma=0.025) are assumed."
+        ),
         "scenario_vs_lao_drift_check": {
             "lao_real_edgar_1995_2024_drift_pct": round(lao_modern_drift * 100.0, 2),
             "vientiane_low_compounded_growth_pct": round(((1.020 * 1.005) - 1.0) * 100.0, 2),
@@ -582,7 +589,8 @@ def run_pillar3_stochastic_sde(
     ou_decay = math.exp(-theta_ou * dt)
     ou_scale = sigma_ou * math.sqrt((1.0 - math.exp(-2.0 * theta_ou * dt)) / (2.0 * theta_ou))
 
-    # FOD Monthly Parameters + 10-yr spin-up
+    # FOD Monthly Parameters + steady-state spin-up (synced to legacy_decay_config)
+    spin_up_yrs = int(cfg.get("spin_up_years", 100))
     k_fast = math.log(2.0) / float(cfg["half_life_fast_yrs"])
     k_slow = math.log(2.0) / float(cfg["half_life_slow_yrs"])
     keep_fast = math.exp(-k_fast * dt)
@@ -598,7 +606,7 @@ def run_pillar3_stochastic_sde(
     spin_fast = 0.0
     spin_slow = 0.0
     hist_g = 0.035
-    for m_u in range(-10 * steps_per_year, 0):
+    for m_u in range(-spin_up_yrs * steps_per_year, 0):
         u_yr = m_u * dt
         wd_u = wd0 * ((1.0 + hist_g) ** u_yr)
         d_step = (365.0 * dt) * wd_u * disposal_base / 1000.0
@@ -747,17 +755,23 @@ def run_pillar3_stochastic_sde(
         ever_breached = ~survived[:, -1]
         first_cross_step = np.argmax(ghg_paths >= tipping, axis=1)
         breach_years = first_cross_step[ever_breached] * dt
+        breach_prob_monthly = 1.0 - survival_monthly
+
+        def uncond_crossing_quantile(q: float) -> float | None:
+            hits = np.where(breach_prob_monthly >= q)[0]
+            return round(float(hits[0] * dt), 2) if len(hits) else None
 
         # Annual & Peak Tail Risk at t = 0..15
         annual_quantiles = []
+        base_dry_peak_pm25 = 365.0 * wd0 * base_state["pct_open_burn"] * ef_pm25 * 1.85
         for y in range(years + 1):
             arr = ghg_yr[:, y]
             var95 = float(np.percentile(arr, 95))
             tail = arr[arr >= var95]
             cvar95 = float(np.mean(tail)) if len(tail) else var95
-            # Max dry-season PM2.5 experienced within year y (or month 0 for y=0)
+            # Max dry-season PM2.5 experienced within year y (Year 0 uses baseline annual dry-season peak rate)
             if y == 0:
-                pm_peak_y = pm25_seas_paths[:, 0]
+                pm_peak_y = np.full(n_paths, base_dry_peak_pm25, dtype=float)
             else:
                 pm_peak_y = np.max(pm25_seas_paths[:, (y - 1) * steps_per_year + 1 : y * steps_per_year + 1], axis=1)
             pm_var95 = float(np.percentile(pm_peak_y, 95))
@@ -814,9 +828,12 @@ def run_pillar3_stochastic_sde(
                 "survival_yr10_pct": round(float(survival_monthly[10 * steps_per_year] * 100.0), 2),
                 "survival_yr15_pct": round(float(survival_monthly[15 * steps_per_year] * 100.0), 2),
                 "breach_prob_yr15_pct": round(float((1.0 - survival_monthly[15 * steps_per_year]) * 100.0), 2),
-                "crossing_yr_p10": round(float(np.percentile(breach_years, 10)), 2) if len(breach_years) else None,
-                "crossing_yr_p50": round(float(np.percentile(breach_years, 50)), 2) if len(breach_years) else None,
-                "crossing_yr_p90": round(float(np.percentile(breach_years, 90)), 2) if len(breach_years) else None,
+                "crossing_yr_p10": uncond_crossing_quantile(0.10),
+                "crossing_yr_p50": uncond_crossing_quantile(0.50),
+                "crossing_yr_p90": uncond_crossing_quantile(0.90),
+                "conditional_crossing_yr_p10": round(float(np.percentile(breach_years, 10)), 2) if len(breach_years) else None,
+                "conditional_crossing_yr_p50": round(float(np.percentile(breach_years, 50)), 2) if len(breach_years) else None,
+                "conditional_crossing_yr_p90": round(float(np.percentile(breach_years, 90)), 2) if len(breach_years) else None,
             },
             "year15_tail_distribution": {
                 "mean": round(float(np.mean(yr15_ghg)), 3),
@@ -1039,7 +1056,8 @@ def make_charts(
     for skey, lbl in [("low", "Low (Policy)"), ("mid", "Mid (BAU)"), ("high", "High (Stress)")]:
         probs = scenarios[skey]["survival_monthly_probs"]
         fps = scenarios[skey]["first_passage_summary"]
-        ax_f.plot(t_q, probs, linewidth=2.5, color=SCENARIO_COLORS[skey], label=f"{lbl} (S_15y={fps['survival_yr15_pct']:.1f}%, P50 cross={fps['crossing_yr_p50']}y)")
+        p50_str = f"{fps['crossing_yr_p50']}y" if fps["crossing_yr_p50"] is not None else ">15y"
+        ax_f.plot(t_q, probs, linewidth=2.5, color=SCENARIO_COLORS[skey], label=f"{lbl} (S_15y={fps['survival_yr15_pct']:.1f}%, P50 cross={p50_str})")
     ax_f.axhline(50.0, color="#64748b", linestyle=":", linewidth=1.2)
     ax_f.set_ylim(-3, 105)
     ax_f.set_xlabel("Projection Horizon (Years)")
@@ -1130,7 +1148,9 @@ def write_report(pillar1: dict[str, Any], pillar2: dict[str, Any], pillar3: dict
         fp = sc["first_passage_summary"]
         td = sc["year15_tail_distribution"]
         eg = sc["entropy_growth"]
-        cross_str = f"{fp['crossing_yr_p50']} [{fp['crossing_yr_p10']}-{fp['crossing_yr_p90']}]"
+        def _fmt_yr(v: Any) -> str:
+            return f"{v}y" if v is not None else ">15y"
+        cross_str = f"{_fmt_yr(fp['crossing_yr_p50'])} [{_fmt_yr(fp['crossing_yr_p10'])}–{_fmt_yr(fp['crossing_yr_p90'])}]"
         lines.append(
             f"| {sc['label']} | {sc['lyapunov_exponent_15yr']:+.4f} | {fp['survival_yr5_pct']}% | {fp['survival_yr10_pct']}% | {fp['survival_yr15_pct']}% | "
             f"{cross_str} | {td['p50']} | {td['var_95']} | {td['cvar_95']} | {eg[0]['vasicek_entropy_bits']}->{eg[-1]['vasicek_entropy_bits']}b |"

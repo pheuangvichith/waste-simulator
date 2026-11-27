@@ -109,10 +109,10 @@ def classify_climate_zone(latitude: float, region_id: str = "") -> str:
     alat = abs(float(latitude))
     if alat >= 54.0:
         return "boreal_subarctic"
-    if alat >= 30.0:
-        return "temperate_wet"
     if region_id == "MEA" or (alat >= 18.0 and region_id == "SSF"):
         return "arid_dry"
+    if alat >= 30.0:
+        return "temperate_wet"
     return "tropical_wet"
 
 
@@ -340,10 +340,10 @@ class GeoWasteEngine:
     def _default_urban_growth(self, iso3: str) -> float:
         wb_row = self._wb_by_iso3.get(iso3)
         if wb_row is not None and pd.notna(wb_row.get("urban_pop_growth_pct_latest")):
-            return float(np.clip(float(wb_row["urban_pop_growth_pct_latest"]) / 100.0, 0.0, 0.06))
+            return float(np.clip(float(wb_row["urban_pop_growth_pct_latest"]) / 100.0, -0.02, 0.06))
         c_row = self._country_clean.get(iso3)
         if c_row is not None and pd.notna(c_row.get("urban_growth_rate")):
-            return float(np.clip(float(c_row["urban_growth_rate"]), 0.0, 0.06))
+            return float(np.clip(float(c_row["urban_growth_rate"]), -0.02, 0.06))
         return 0.02
 
     def from_country(self, iso3: str) -> LocationProfile:
@@ -407,11 +407,7 @@ class GeoWasteEngine:
                 area_km2=float(sp["area_km2"]),
                 population=int(sp["population"]),
                 msw_kg_per_capita_day=float(vte["msw_kg_per_capita_day"]),
-                base_waste_density_kg_km2_day=(
-                    float(sp["pop_density_km2"]) * float(vte["msw_kg_per_capita_day"])
-                    if view_key == "urban_core"
-                    else float(sp["base_waste_density_kg_km2_day"])
-                ),
+                base_waste_density_kg_km2_day=float(sp["base_waste_density_kg_km2_day"]),
                 organic_share=float(self.legacy_cfg["organic_fast_share"]),
                 paper_share=float(self.legacy_cfg["paper_slow_share"]),
                 lfg_capture_efficiency=0.0,
@@ -458,11 +454,17 @@ class GeoWasteEngine:
         if pap <= 0.0:
             pap = float(cntry["comp_paper_wood_pct"]) if (cntry is not None and pd.notna(cntry.get("comp_paper_wood_pct"))) else 0.20
 
-        # Treatment shares from real city data (fallback to clean country row or income-tier mean)
+        # Treatment & collection shares from real city data (read all WB coverage metrics before national fallback)
         inc_id = str(cntry["income_id"]) if cntry is not None else ("UMC" if iso3 == "RUS" else "HIC")
-        coll_city = crow.get("waste_collection_coverage_total_percent_of_population_percent_of_population")
-        if pd.notna(coll_city):
-            coll = float(coll_city) / 100.0
+        coll_cols = [
+            "waste_collection_coverage_total_percent_of_population_percent_of_population",
+            "waste_collection_coverage_total_percent_of_waste_percent_of_waste",
+            "waste_collection_coverage_total_percent_of_households_percent_of_households",
+            "waste_collection_coverage_total_percent_of_geographic_area_percent_of_geographic_area",
+        ]
+        coll_city = next((crow.get(c) for c in coll_cols if c in crow and pd.notna(crow.get(c))), None)
+        if coll_city is not None:
+            coll = float(np.clip(float(coll_city) / 100.0, 0.0, 1.0))
         elif cntry is not None:
             coll = float(cntry["collection_rate"])
         else:
@@ -475,10 +477,15 @@ class GeoWasteEngine:
         ) + val_pct("waste_treatment_landfill_unspecified_percent", 0.0)
         rec = val_pct("waste_treatment_recycling_percent", 0.0) + val_pct("waste_treatment_compost_percent", 0.0)
         wte = val_pct("waste_treatment_incineration_percent", 0.0)
+        other_pct = val_pct("waste_treatment_other_percent", 0.0)
+        unacc_pct = val_pct("waste_treatment_unaccounted_for_percent", 0.0)
         ctrl = rec + wte
         if od < 0.0:
-            if cntry is not None:
-                od = float(cntry["pct_open_dump"])
+            # Do not inject national rural open dump onto cities with complete city-level treatment accounting
+            if (lf + ctrl) >= 0.90 or (lf + ctrl + other_pct + unacc_pct) >= 0.95:
+                od = 0.0
+            elif cntry is not None:
+                od = min(float(cntry["pct_open_dump"]), max(1.0 - (lf + ctrl), 0.0))
             else:
                 od = max(1.0 - (lf + ctrl), 0.0) if iso3 == "RUS" else 0.0
 
@@ -489,12 +496,10 @@ class GeoWasteEngine:
             wte = wte / s3
             s3 = 1.0
 
-        # Open burning proxy (alpha based on income tier)
+        # Open burning proxy (alpha based on income tier; monotonically decreases with collection)
         alpha_tier = {"HIC": 0.02, "UMC": 0.25, "LMC": 0.45, "LIC": 0.55}.get(inc_id, 0.25)
         unacc = max(1.0 - s3, 0.0)
         burn = float(np.clip(alpha_tier * (0.6 * (1.0 - coll) + 0.4 * (od + 0.5 * unacc)), 0.0, 0.85))
-        if iso3 in {"USA", "DEU", "SWE", "JPN", "NOR"} and coll >= 0.98 and od == 0.0:
-            burn = 0.002  # minimal informal backyard burning in HIC cities
 
         urb_g = self._default_urban_growth(iso3)
         if urb_g == 0.02 and wb_row is not None and pd.notna(wb_row.get("urban_pop_growth_pct_latest")):
@@ -527,6 +532,28 @@ class GeoWasteEngine:
             },
         )
 
+    @staticmethod
+    def _normalize_waste_state(state: dict[str, float]) -> dict[str, float]:
+        coll = float(np.clip(float(state.get("collection_rate", 0.0)), 0.0, 1.0))
+        od = float(np.clip(float(state.get("pct_open_dump", 0.0)), 0.0, 1.0))
+        lf = float(np.clip(float(state.get("pct_landfill", 0.0)), 0.0, 1.0))
+        ctrl = float(np.clip(float(state.get("pct_controlled", 0.0)), 0.0, 1.0))
+        wte = float(np.clip(float(state.get("pct_wte", 0.0)), 0.0, ctrl))
+        burn = float(np.clip(float(state.get("pct_open_burn", 0.0)), 0.0, 0.85))
+        s3 = od + lf + ctrl
+        if s3 > 1.0:
+            sc3 = 1.0 / s3
+            od, lf, ctrl = od * sc3, lf * sc3, ctrl * sc3
+            wte = wte * sc3
+        return {
+            "collection_rate": coll,
+            "pct_open_dump": od,
+            "pct_landfill": lf,
+            "pct_controlled": ctrl,
+            "pct_wte": wte,
+            "pct_open_burn": burn,
+        }
+
     def from_custom(
         self,
         name: str,
@@ -542,9 +569,22 @@ class GeoWasteEngine:
         urban_growth_rate: float = 0.02,
         per_capita_growth: float = 0.008,
         longitude: float = 0.0,
+        base_waste_density_override: float | None = None,
     ) -> LocationProfile:
-        wd = (float(population) * float(msw_kg_per_capita_day)) / float(area_km2)
+        if float(area_km2) <= 0.0:
+            raise ValueError(f"area_km2 must be positive, got {area_km2}")
+        if float(population) < 0.0 or float(msw_kg_per_capita_day) < 0.0:
+            raise ValueError("population and msw_kg_per_capita_day must be non-negative")
+        if float(urban_growth_rate) <= -1.0 or float(per_capita_growth) <= -1.0:
+            raise ValueError("Growth rates must exceed -1.0 (-100%)")
         zone = climate_zone or classify_climate_zone(latitude)
+        if zone not in CLIMATE_PROFILES:
+            raise ValueError(f"Unknown climate_zone '{zone}'. Expected one of {list(CLIMATE_PROFILES)}")
+        wd = (
+            float(base_waste_density_override)
+            if base_waste_density_override is not None
+            else (float(population) * float(msw_kg_per_capita_day)) / float(area_km2)
+        )
         return LocationProfile(
             location_id=f"custom_{name.lower().replace(' ', '_')}",
             name=name,
@@ -562,7 +602,7 @@ class GeoWasteEngine:
             lfg_capture_efficiency=float(np.clip(lfg_capture_efficiency, 0.0, 0.85)),
             default_urban_growth_rate=float(urban_growth_rate),
             default_per_capita_growth=float(per_capita_growth),
-            base_state=dict(base_state),
+            base_state=self._normalize_waste_state(base_state),
         )
 
     def _predict_ridge(self, feats: dict[str, float]) -> float:
@@ -597,17 +637,24 @@ class GeoWasteEngine:
         hist_growth_rate: float | None = None,
         scenario_name: str = "custom",
     ) -> SimulationResult:
+        if location.climate_zone not in CLIMATE_PROFILES:
+            raise ValueError(f"Unknown climate_zone '{location.climate_zone}'")
+        if years < 0 or ramp_years < 0:
+            raise ValueError("years and ramp_years must be non-negative")
         climate = CLIMATE_PROFILES[location.climate_zone]
         g = location.default_urban_growth_rate if growth_rate is None else float(growth_rate)
         c = location.default_per_capita_growth if per_capita_growth is None else float(per_capita_growth)
         hist_g = g if hist_growth_rate is None else float(hist_growth_rate)
+        if g <= -1.0 or c <= -1.0 or hist_g <= -1.0:
+            raise ValueError("Growth rates must exceed -1.0 (-100%)")
         if location.location_id in {"laos_vientiane_prefecture", "laos_vientiane_urban_core"} and hist_growth_rate is None:
             hist_g = 0.035
 
-        b = location.base_state
-        tgt = dict(b) if target_state is None else dict(target_state)
-        b_wte = float(b.get("pct_wte", 0.0))
-        t_wte = float(tgt.get("pct_wte", b_wte))
+        # Normalize baseline & partial target states before spin-up so spin-up matches t=0 identically
+        b = self._normalize_waste_state(location.base_state)
+        tgt = self._normalize_waste_state(b if target_state is None else {**b, **target_state})
+        b_wte = float(b["pct_wte"])
+        t_wte = float(tgt["pct_wte"])
 
         k_fast = climate.k_fast
         k_slow = climate.k_slow
@@ -616,15 +663,30 @@ class GeoWasteEngine:
         keep_fast = math.exp(-k_fast)
         keep_slow = math.exp(-k_slow)
 
-        # 10-year climate-specific pre-baseline spin-up (u = -10..-1)
+        # Steady-state climate-adapted pre-baseline spin-up (default 100 yrs avoids slow-pool transient)
+        spin_up_years = int(self.legacy_cfg.get("spin_up_years", 100))
         disposal_base = min(float(b["pct_landfill"]) + float(b["pct_open_dump"]), 1.0)
+        has_base_disposal = disposal_base > 1e-9
         stock_fast = 0.0
         stock_slow = 0.0
-        for u in range(-10, 0):
+        ref_fast = 0.0
+        ref_slow = 0.0
+        for u in range(-spin_up_years, 0):
             wd_u = location.base_waste_density_kg_km2_day * ((1.0 + hist_g) ** u)
-            d_u = 365.0 * wd_u * disposal_base / 1000.0
+            d_full = 365.0 * wd_u / 1000.0
+            d_u = d_full * disposal_base
             stock_fast = stock_fast * keep_fast + d_u * location.organic_share
             stock_slow = stock_slow * keep_slow + d_u * location.paper_share
+            if not has_base_disposal:
+                ref_fast = ref_fast * keep_fast + d_full * location.organic_share
+                ref_slow = ref_slow * keep_slow + d_full * location.paper_share
+
+        ref_flux_full = 0.0
+        if not has_base_disposal:
+            d0_full = 365.0 * location.base_waste_density_kg_km2_day / 1000.0
+            ref_fast = ref_fast * keep_fast + d0_full * location.organic_share
+            ref_slow = ref_slow * keep_slow + d0_full * location.paper_share
+            ref_flux_full = max(ref_fast * decay_fast + ref_slow * decay_slow, 1e-9)
 
         seasonal_wave = compute_monthly_seasonal_weights(climate, location.latitude)
         peak_mult = max(seasonal_wave)
@@ -657,14 +719,11 @@ class GeoWasteEngine:
             w_net = wd * (1.0 - coll)
             cum_uncollected += 365.0 * w_net / 1000.0
 
-            # Climate-adapted FOD legacy stock & decay flux
+            # Climate-adapted FOD legacy stock & decay flux (safe when disposal_base == 0)
             d_t = 365.0 * wd * min(lf + od, 1.0) / 1000.0
             stock_fast = stock_fast * keep_fast + d_t * location.organic_share
             stock_slow = stock_slow * keep_slow + d_t * location.paper_share
             decay_flux = stock_fast * decay_fast + stock_slow * decay_slow
-            if flux_0 is None:
-                flux_0 = max(decay_flux, 1e-9)
-            legacy_idx = decay_flux / flux_0
 
             ghg_ridge = self._predict_ridge(
                 {
@@ -679,7 +738,17 @@ class GeoWasteEngine:
             ghg_lfg = ghg_ridge * lfg_factor
             if ghg_lfg_0 is None:
                 ghg_lfg_0 = ghg_lfg
-            ghg_legacy = w_ridge * ghg_lfg + w_fod * (ghg_lfg_0 * legacy_idx)
+
+            if has_base_disposal:
+                if flux_0 is None:
+                    flux_0 = max(decay_flux, 1e-9)
+                legacy_idx = decay_flux / flux_0
+                ghg_legacy = w_ridge * ghg_lfg + w_fod * (ghg_lfg_0 * legacy_idx)
+            else:
+                # Zero historical disposal stock at t=0: avoid 1e-9 division & -35% Year-0 cliff
+                rel_new_flux = decay_flux / ref_flux_full
+                legacy_idx = 1.0 + rel_new_flux
+                ghg_legacy = ghg_lfg * (1.0 + w_fod * rel_new_flux)
             cum_ghg_lfg += ghg_legacy
 
             burned_kg_yr = 365.0 * wd * burn

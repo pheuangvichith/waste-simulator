@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -351,7 +352,7 @@ def simulate_v2_trajectory(
       - IPCC First-Order Decay (FOD) organic legacy stock & blended legacy GHG inertia
       - Multi-pollutant open-burning air emissions (PM2.5, PM10, BC, CO + dry-season peak)
     """
-    # 10-year pre-baseline legacy spin-up (u = -10..-1)
+    # 100-year pre-baseline legacy spin-up (u = -100..-1) eliminates slow-pool transient
     decay_fast = 1.0 - math.exp(-K_FAST)
     decay_slow = 1.0 - math.exp(-K_SLOW)
     keep_fast = math.exp(-K_FAST)
@@ -360,7 +361,7 @@ def simulate_v2_trajectory(
     disposal_base = min(base_state["pct_landfill"] + base_state["pct_open_dump"], 1.0)
     stock_fast = 0.0
     stock_slow = 0.0
-    for u in range(-10, 0):
+    for u in range(-100, 0):
         wd_u = base_waste_density_kg_km2_day * ((1.0 + hist_growth_rate) ** u)
         d_u = 365.0 * wd_u * disposal_base / 1000.0
         stock_fast = stock_fast * keep_fast + d_u * ORGANIC_FAST_SHARE
@@ -639,6 +640,7 @@ def make_charts(
     tipping_ghg: float,
     early_warning_ghg: float,
     phl_pm25_ref: float,
+    phl_physics_pm25_ref: float,
 ) -> None:
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     sns.set_theme(style="whitegrid", font_scale=1.02)
@@ -768,15 +770,18 @@ def make_charts(
     fi_perm = pd.DataFrame(primary_res["selected_model"]["feature_importance"]).sort_values("permutation_importance")
     axes[1].barh(fi_perm["label"], fi_perm["permutation_importance"], xerr=fi_perm["permutation_std"], capsize=3, color="#2563eb", edgecolor="black", linewidth=0.5)
     axes[1].set_xlabel("Permutation Importance (R2 drop on 30 repeats)")
-    axes[1].set_title("Permutation Importance & Laos PM2.5 Physics Validation", fontweight="bold")
+    axes[1].set_title("Permutation Importance & PM2.5 Layer", fontsize=11, fontweight="bold")
+    axes[1].set_xlim(0, 1.95)
     lao_pm_row = asean_pm25_df[asean_pm25_df["iso3c"] == "LAO"].iloc[0]
     callout = (
-        f"Open-Burning PM2.5 Layer (IPCC/Wiedinmyer EF = 9.8 kg/t):\n"
-        f"Laos Actual EDGAR 4.C = {lao_pm_row['pm25_4c_kg_km2_yr']:.3f} kg/km2/yr\n"
-        f"Laos Physics Estimate  = {lao_pm_row['ef_pm25_kg_km2_yr']:.3f} kg/km2/yr "
-        f"(Error = {abs(lao_pm_row['ef_pm25_kg_km2_yr']-lao_pm_row['pm25_4c_kg_km2_yr'])/lao_pm_row['pm25_4c_kg_km2_yr']*100:.1f}%)"
+        f"Bottom-Up Open-Burning PM2.5\n"
+        f"(Wiedinmyer 2014 EF = 9.8 kg/t;\n"
+        f"adopted after 4.C CV R2 = -0.14)\n"
+        f"Laos: Physics {lao_pm_row['ef_pm25_kg_km2_yr']:.2f} vs EDGAR {lao_pm_row['pm25_4c_kg_km2_yr']:.2f}\n"
+        f"(Note: WAWS totals ~5x EDGAR\n"
+        f"inventories across regional peers)"
     )
-    axes[1].text(0.97, 0.15, callout, transform=axes[1].transAxes, ha="right", va="bottom", fontsize=8.5, bbox={"boxstyle": "round,pad=0.5", "facecolor": "#eff6ff", "edgecolor": "#2563eb", "alpha": 0.95})
+    axes[1].text(0.97, 0.08, callout, transform=axes[1].transAxes, ha="right", va="bottom", fontsize=7.6, bbox={"boxstyle": "round,pad=0.42", "facecolor": "#eff6ff", "edgecolor": "#2563eb", "alpha": 0.96})
     fig.suptitle("Model Explainability & Physical Calibration", fontsize=13, fontweight="bold")
     fig.tight_layout()
     fig.savefig(ASSETS_DIR / "04_feature_importance.png", dpi=300)
@@ -817,7 +822,7 @@ def make_charts(
     ax_ghg.grid(True, alpha=0.4)
 
     ax_pm.axvspan(0, 5, color="#e2e8f0", alpha=0.45)
-    ax_pm.axhline(phl_pm25_ref, color="#991b1b", linestyle="--", linewidth=1.7, label=f"PHL EDGAR 4.C Benchmark ({phl_pm25_ref:.1f} kg/km2/yr)")
+    ax_pm.axhline(phl_physics_pm25_ref, color="#991b1b", linestyle="--", linewidth=1.7, label=f"PHL Physics Benchmark ({phl_physics_pm25_ref:.1f} kg/km2/yr, same EF)")
     ax_pm.set_xlabel("Projection Horizon (Years from Unified Baseline t=0)")
     ax_pm.set_ylabel("Open-Burning PM2.5 Rate (kg / km2 / yr)")
     ax_pm.set_title("Vientiane Open-Burning PM2.5 (Solid=Annual, Dotted=Dry Peak)", fontweight="bold")
@@ -875,6 +880,7 @@ def main() -> None:
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_csv(PROCESSED_DIR / "clean_merged_dataset.csv")
+    n_clean_cols = int(df.shape[1])
     vte_ref = json.loads((PROCESSED_DIR / "vientiane_reference.json").read_text(encoding="utf-8"))
 
     df["log_waste_density"] = np.log1p(df["waste_density_kg_km2_day"])
@@ -906,6 +912,7 @@ def main() -> None:
     lao_pm_row = asean_pm[asean_pm["iso3c"] == "LAO"].iloc[0]
     lao_pm_err = abs(lao_pm_row["ef_pm25_kg_km2_yr"] - lao_pm_row["pm25_4c_kg_km2_yr"]) / lao_pm_row["pm25_4c_kg_km2_yr"] * 100.0
     phl_pm25_ref = float(asean_pm[asean_pm["iso3c"] == "PHL"]["pm25_4c_kg_km2_yr"].iloc[0])
+    phl_physics_pm25_ref = float(asean_pm[asean_pm["iso3c"] == "PHL"]["ef_pm25_kg_km2_yr"].iloc[0])
 
     crit_cluster = next(c for c in cluster_res["clusters"] if c["id"] == 2)
     tipping_ghg = float(crit_cluster["centroid"]["solid_waste_ghg_median"])
@@ -957,10 +964,10 @@ def main() -> None:
     }
 
     vte_area_pref = 3920.0
-    vte_wd_pref = (vte_ref["total_msw_tons_year"] * 1000.0) / (vte_area_pref * 365.0)
+    vte_wd_pref = round((vte_ref["total_msw_tons_year"] * 1000.0) / (vte_area_pref * 365.0), 2)
     core_meta = vte_ref["urban_core_4_districts"]
     vte_area_core = float(core_meta["area_km2"])
-    vte_wd_core = float(core_meta["pop_density_km2"]) * float(vte_ref["msw_kg_per_capita_day"])
+    vte_wd_core = round(float(core_meta["pop_density_km2"]) * float(vte_ref["msw_kg_per_capita_day"]), 2)
 
     def build_proj_bundle(base_wd: float) -> dict[str, Any]:
         out: dict[str, Any] = {}
@@ -1030,7 +1037,11 @@ def main() -> None:
         tipping_ghg,
         early_warning_ghg,
         phl_pm25_ref,
+        phl_physics_pm25_ref,
     )
+    if "--charts-only" in sys.argv[1:]:
+        print("[DONE] --charts-only complete (model_artifacts.json & report preserved).")
+        return
 
     # 7. Export model_artifacts.json preserving all Section 4 keys + v2 enrichments
     countries_payload = []
@@ -1107,7 +1118,8 @@ def main() -> None:
             "pm25_critical_urban_benchmark_kg_km2_yr": 150.0,
         },
         "legacy_decay_config": {
-            "method": "IPCC First-Order Decay (FOD) two-pool organic lag + 10-yr pre-baseline spin-up",
+            "method": "IPCC First-Order Decay (FOD) two-pool organic lag + 100-yr pre-baseline spin-up",
+            "spin_up_years": 100,
             "organic_fast_share": ORGANIC_FAST_SHARE,
             "paper_slow_share": PAPER_SLOW_SHARE,
             "half_life_fast_yrs": HALF_LIFE_FAST_YRS,
@@ -1124,6 +1136,8 @@ def main() -> None:
             "target_unit": "kg PM2.5 / km2 / year",
             "pm25_reference_high_benchmark": round(phl_pm25_ref, 3),
             "pm25_reference_high_label": "Philippines EDGAR 4.C (29.89 kg PM2.5/km2/yr)",
+            "pm25_reference_phl_physics_kg_km2_yr": round(phl_physics_pm25_ref, 3),
+            "accounting_note": "Bottom-up Wiedinmyer (2014) physical accounting from World Bank MSW & burn proxy yields ~5.25x global median (3.8x-36.9x across non-LAO ASEAN peers) vs EDGAR 4.C inventories; Laos's close numerical match (3.81 vs 3.75) reflects lower national MSW at disposal site offsetting inventory scale.",
             "laos_physics_validation": {
                 "edgar_4c_actual_kg_km2_yr": round(float(lao_pm_row["pm25_4c_kg_km2_yr"]), 4),
                 "physics_predicted_kg_km2_yr": round(float(lao_pm_row["ef_pm25_kg_km2_yr"]), 4),
@@ -1236,10 +1250,10 @@ def main() -> None:
         "# Phase 2 Modeling & Validation Report (v2 Full-Scope, Real Data Only)",
         f"Generated (UTC): {datetime.now(timezone.utc).isoformat()}\n",
         "## 1. Dataset Scope & v2 Enhancements",
-        f"- Clean dataset: `ds-pipeline/data/processed/clean_merged_dataset.csv` (`N = {primary_res['n_samples']}` countries x `42` cols; `N = {pm_diag_res['n_samples']}` with EDGAR v8.1 PM2.5 `4.C`)",
+        f"- Clean dataset: `ds-pipeline/data/processed/clean_merged_dataset.csv` (`N = {primary_res['n_samples']}` countries x `{n_clean_cols}` cols; `N = {pm_diag_res['n_samples']}` with EDGAR v8.1 PM2.5 `4.C`)",
         "- **Primary Statistical Target (`y1`):** `solid_waste_ghg_t_km2_yr` — EDGAR AR5 GHG `4.A + 4.B + 4.C` (2017–2019 mean, excluding `4.D Wastewater`), `tons CO2e / km2 / yr`",
-        "- **Multi-Pollutant Air-Pollution Layer (`y2`):** Open-Burning `PM2.5` (9.8 kg/t), `PM10` (11.9 kg/t), `BC` (0.65 kg/t), `CO` (38.0 kg/t) + Dry-Season Peak (`2.0x`), validated on Laos EDGAR `4.C` (`1.68%` error).",
-        "- **Unified `t=0` + 5-Yr Ramp-Up + FOD Legacy Decay:** Uses Vientiane's real composition (`64%` organic, `7%` paper) with `t1/2 = 4y / 12y` and dynamic `c(t)`.\n",
+        f"- **Multi-Pollutant Air-Pollution Layer (`y2`):** Bottom-up open-burning physical accounting via Wiedinmyer et al. (2014) (`PM2.5` 9.8 kg/t, `PM10` 11.9 kg/t, `BC` 0.65 kg/t, `CO` 38.0 kg/t + Dry-Season Peak `2.0x`), adopted after raw EDGAR `4.C` regression failed CV (`R2 = -0.1362`). Note: bottom-up physical totals differ systematically from national EDGAR inventories across peers (`~5.25x` global median; Laos check `{lao_pm_row['ef_pm25_kg_km2_yr']:.2f}` vs EDGAR `{lao_pm_row['pm25_4c_kg_km2_yr']:.2f}` reflects Laos's lower national MSW-at-disposal intensity).",
+        "- **Unified `t=0` + 5-Yr Ramp-Up + FOD Legacy Decay:** Uses Vientiane's real composition (`64%` organic, `7%` paper) with `t1/2 = 4y / 12y`, `100-yr` steady-state spin-up, and dynamic `c(t)`.\n",
         "## 2. K-Means Clustering (`k=3`) & Cross-Regional Benchmarks",
         f"- Silhouette (`k=3`): `{cluster_res['silhouette_k3']:.4f}` | PCA 2D Variance: `{sum(cluster_res['pca_explained_variance'])*100:.1f}%`",
         f"- Critical Tipping Point: **`{tipping_ghg:.3f} t CO2e/km2/yr`** (Cluster 2 Median) | Early Warning: **`{early_warning_ghg:.3f}`** (Cluster 2 P25)\n",
@@ -1258,7 +1272,13 @@ def main() -> None:
         report_lines.append(
             f"| {row['name']} | {row['cv_r2']:.4f} | {row['cv_r2_std']:.4f} | {row['train_r2_log']:.4f} | {row['cv_rmse_log']:.4f} | {row['cv_median_ape']:.1f}% |"
         )
-    report_lines.append(f"\n- **Leave-Laos-Out Validation:** `{primary_res['laos_validation']}`\n")
+    ridge_row_cmp = next(r for r in primary_res["comparison"] if r["name"] == "Ridge")
+    report_lines.append(f"\n- **Leave-Laos-Out Validation:** `{primary_res['laos_validation']}`")
+    report_lines.append(
+        f"- **Methodological Notes:** (1) On the unlogged raw scale across all 126 countries including extreme-density microstates (`SGP/HKG/MAC`), Ridge `cv_r2_orig = {ridge_row_cmp['cv_r2_orig']:.4f}` and `cv_mape = {ridge_row_cmp['cv_mape']:.1f}%`, motivating the `log1p` formulation and microstate sensitivity check; "
+        "(2) `collection_rate` has a positive standardized coefficient (`+0.2436`) while `pct_controlled` is negative (`-0.2771`), indicating collection must be coupled with controlled recovery rather than routing organics into open dumps/uncontrolled landfills; "
+        "(3) `cumulative_ghg_t_km2`, `cumulative_pm25_kg_km2`, and `cumulative_uncollected_tons_km2` accumulate over `t = 0..15` inclusive (`16` annual points), whereas `Policy vs BAU` Social Co-Benefits cancel `t=0` identically to yield exact `15`-year avoided totals.\n"
+    )
 
     report_lines.append("## 4. Vientiane 15-Year v2 Scenarios (Unified t=0, 5y Ramp-Up, Legacy + Multi-Pollutant)\n")
     for title_sp, proj_sp, soc_sp in [

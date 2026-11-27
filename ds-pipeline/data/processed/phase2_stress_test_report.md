@@ -1,12 +1,12 @@
 # Phase 2 Full-Scale Volatility & Robustness Stress-Test Report
-Generated (UTC): 2026-11-27T03:24:04.828299+00:00 | Runtime: `374.33s`
+Generated (UTC): 2026-11-27T15:22:20.818877+00:00 | Runtime: `368.05s`
 
 ## Executive Scorecard
-- **Axis 1 (Measurement Noise Sweep 0%–50%):** Ridge CV R2 = `0.7778` (0% noise) -> **`0.7598` (20% noise)** -> `0.6453` (50% extreme noise). Verdict: **PASS**
+- **Axis 1 (Measurement Noise Sweep 0%–50%):** Ridge CV R2 = `0.7778` (0% noise) -> **`0.7595` (20% noise)** -> `0.6462` (50% extreme noise). Verdict: **PASS**
 - **Axis 2 (1,000 Bootstrap Replicates):** Tipping Point 95% CI = `[19.71, 41.43]` (P50 `29.4`); `log_waste_density` & `pct_controlled` sign stability = `100.0%` / `99.4%`. Verdict: **PASS**
-- **Axis 3 (K-Means Cluster Stability):** 80% Subsample ARI = **`0.8029`**; at 20% noise ARI = `0.812` (LAO retention `100.0%`, JPN `100.0%`, SGP `98.0%`). Verdict: **PASS**
+- **Axis 3 (K-Means Cluster Stability):** 80% Subsample ARI = **`0.8029`**; at 20% noise ARI = `0.7898` (LAO retention `100.0%`, JPN `100.0%`, SGP `94.0%`). Verdict: **PASS**
 - **Axis 4 (Structural & Cross-Regional LORO):** Leave-EAS-Out blind LAO prediction = `0.5951` vs actual `0.6388` (error `6.84%`).
-- **Axis 5 (Temporal Drift 2018->2024):** R2 across 2018/2022/2024 = `0.8281` / `0.8013` / `0.7881` (LAO LLO err `1.6%` -> `22.07%`). Verdict: **PASS**
+- **Axis 5 (Temporal Drift OOF 2018->2024):** R2 across 2018/2022/2024 = `0.7773` / `0.7453` / `0.7292` (LAO LLO err `1.6%` -> `22.07%`). Verdict: **PASS**
 - **Axis 6 (Vientiane 2,000-Path Monte Carlo, Moderate Volatility):** 15-Year Tipping Point Breach Prob (`>= 29.40`): Low (Policy Action) = **`60.1%`**, Median (BAU) = **`95.0%`**, High (Urban Stress) = **`98.6%`**.
 
 ## Axis 1: Measurement Noise Sweep (0% – 50%)
@@ -17,26 +17,26 @@ Generated (UTC): 2026-11-27T03:24:04.828299+00:00 | Runtime: `374.33s`
 | ±0% | Ridge | 0.7778 | 0.0926 | 0.6907 | 42.1% | 1.25% |
 | ±0% | Lasso | 0.7770 | 0.0946 | 0.6916 | 42.0% | - |
 | ±0% | RandomForestShallow | 0.7076 | 0.1345 | 0.7952 | 45.2% | - |
-| ±5% | LinearRegression | 0.7752 | 0.0961 | 0.6937 | 42.7% | - |
-| ±5% | Ridge | 0.7765 | 0.0949 | 0.6921 | 42.4% | 14.58% |
-| ±5% | Lasso | 0.7758 | 0.0969 | 0.6929 | 42.3% | - |
-| ±5% | RandomForestShallow | 0.7086 | 0.1406 | 0.7927 | 45.0% | - |
-| ±10% | LinearRegression | 0.7719 | 0.0974 | 0.6985 | 44.2% | - |
-| ±10% | Ridge | 0.7732 | 0.0962 | 0.6971 | 44.0% | 20.63% |
-| ±10% | Lasso | 0.7725 | 0.0984 | 0.6976 | 43.9% | - |
-| ±10% | RandomForestShallow | 0.7045 | 0.1382 | 0.8007 | 46.1% | - |
-| ±20% | LinearRegression | 0.7587 | 0.0939 | 0.7206 | 46.2% | - |
-| ±20% | Ridge | 0.7598 | 0.0924 | 0.7196 | 46.3% | 32.8% |
-| ±20% | Lasso | 0.7590 | 0.0941 | 0.7205 | 45.9% | - |
-| ±20% | RandomForestShallow | 0.6844 | 0.1382 | 0.8285 | 48.8% | - |
-| ±30% | LinearRegression | 0.7310 | 0.1076 | 0.7597 | 49.8% | - |
-| ±30% | Ridge | 0.7321 | 0.1065 | 0.7588 | 50.0% | 57.18% |
-| ±30% | Lasso | 0.7323 | 0.1076 | 0.7583 | 49.6% | - |
-| ±30% | RandomForestShallow | 0.6560 | 0.1444 | 0.8638 | 50.7% | - |
-| ±50% | LinearRegression | 0.6438 | 0.1356 | 0.8761 | 57.2% | - |
-| ±50% | Ridge | 0.6453 | 0.1334 | 0.8752 | 57.3% | 103.79% |
-| ±50% | Lasso | 0.6463 | 0.1349 | 0.8736 | 56.9% | - |
-| ±50% | RandomForestShallow | 0.5641 | 0.1554 | 0.9780 | 60.3% | - |
+| ±5% | LinearRegression | 0.7752 | 0.0964 | 0.6936 | 42.5% | - |
+| ±5% | Ridge | 0.7766 | 0.0952 | 0.6920 | 42.3% | 13.85% |
+| ±5% | Lasso | 0.7758 | 0.0971 | 0.6928 | 42.3% | - |
+| ±5% | RandomForestShallow | 0.7087 | 0.1406 | 0.7925 | 45.0% | - |
+| ±10% | LinearRegression | 0.7713 | 0.0988 | 0.6991 | 44.2% | - |
+| ±10% | Ridge | 0.7727 | 0.0975 | 0.6976 | 44.1% | 19.91% |
+| ±10% | Lasso | 0.7721 | 0.0995 | 0.6981 | 43.8% | - |
+| ±10% | RandomForestShallow | 0.7049 | 0.1381 | 0.8003 | 46.1% | - |
+| ±20% | LinearRegression | 0.7583 | 0.0938 | 0.7213 | 46.1% | - |
+| ±20% | Ridge | 0.7595 | 0.0924 | 0.7200 | 46.1% | 34.81% |
+| ±20% | Lasso | 0.7589 | 0.0941 | 0.7206 | 46.0% | - |
+| ±20% | RandomForestShallow | 0.6847 | 0.1389 | 0.8279 | 48.9% | - |
+| ±30% | LinearRegression | 0.7307 | 0.1092 | 0.7599 | 49.8% | - |
+| ±30% | Ridge | 0.7320 | 0.1080 | 0.7588 | 50.0% | 53.24% |
+| ±30% | Lasso | 0.7322 | 0.1081 | 0.7584 | 49.6% | - |
+| ±30% | RandomForestShallow | 0.6555 | 0.1443 | 0.8645 | 51.0% | - |
+| ±50% | LinearRegression | 0.6446 | 0.1352 | 0.8756 | 57.5% | - |
+| ±50% | Ridge | 0.6462 | 0.1328 | 0.8746 | 57.4% | 111.53% |
+| ±50% | Lasso | 0.6473 | 0.1341 | 0.8728 | 57.2% | - |
+| ±50% | RandomForestShallow | 0.5629 | 0.1540 | 0.9792 | 60.1% | - |
 
 ## Axis 2: Bootstrap Parameter & Threshold Uncertainty (B = 1,000)
 
@@ -58,10 +58,10 @@ Generated (UTC): 2026-11-27T03:24:04.828299+00:00 | Runtime: `374.33s`
 
 | Noise Sigma | Mean ARI | ARI P05–P95 | Silhouette | LAO Ret | THA Ret | VNM Ret | IND Ret | JPN Ret | SGP Ret |
 |---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| ±5% | 0.9801 | [0.902, 1.000] | 0.3264 | 100.0% | 100.0% | 100.0% | 92.0% | 100.0% | 100.0% |
-| ±10% | 0.8758 | [0.769, 0.979] | 0.3252 | 100.0% | 100.0% | 100.0% | 56.0% | 100.0% | 100.0% |
-| ±20% | 0.8120 | [0.723, 0.907] | 0.3228 | 100.0% | 98.0% | 78.0% | 72.0% | 100.0% | 98.0% |
-| ±30% | 0.6652 | [0.318, 0.822] | 0.3179 | 98.0% | 76.0% | 60.0% | 74.0% | 100.0% | 88.0% |
+| ±5% | 0.9734 | [0.909, 1.000] | 0.3270 | 100.0% | 100.0% | 100.0% | 86.0% | 100.0% | 100.0% |
+| ±10% | 0.8725 | [0.778, 0.973] | 0.3262 | 100.0% | 100.0% | 100.0% | 60.0% | 100.0% | 100.0% |
+| ±20% | 0.7898 | [0.510, 0.907] | 0.3254 | 100.0% | 94.0% | 82.0% | 68.0% | 100.0% | 94.0% |
+| ±30% | 0.6764 | [0.372, 0.845] | 0.3204 | 100.0% | 72.0% | 58.0% | 64.0% | 100.0% | 84.0% |
 
 ## Axis 4: Structural Regimes, Leave-One-Region-Out & Peer LOCO
 
@@ -69,7 +69,7 @@ Generated (UTC): 2026-11-27T03:24:04.828299+00:00 | Runtime: `374.33s`
 |---|---:|---:|---:|---:|---:|---:|
 | Full Dataset (N=126) | 126 | 0.7776 | 0.0646 | 42.2% | 0.6468 | 1.25% |
 | No Microstates (<1000 km2 removed) | 112 | 0.7061 | 0.1606 | 43.4% | 0.555 | 13.13% |
-| Trimmed 5%-95% Emission Tails | 112 | 0.6871 | 0.1144 | 39.7% | None | None% |
+| Trimmed 5%-95% Emission Tails | 112 | 0.6871 | 0.1144 | 39.7% | - | - |
 | Developing & Middle-Income Only (no HIC) | 76 | 0.7114 | 0.1202 | 47.4% | 0.6749 | 5.65% |
 | Recent Surveys Only (year >= 2013) | 98 | 0.7341 | 0.1818 | 40.8% | 0.5557 | 13.01% |
 
@@ -98,13 +98,13 @@ Generated (UTC): 2026-11-27T03:24:04.828299+00:00 | Runtime: `374.33s`
 | KOR | Korea, Rep. | 80.051 | 52.244 | 34.7% |
 | SGP | Singapore | 1081.306 | 330.902 | 69.4% |
 
-## Axis 5: Temporal Drift Validation (2018 -> 2022 -> 2024 EDGAR AR5 GHG)
+## Axis 5: Out-of-Fold Temporal Drift Validation (5x10 CV: 2018 -> 2022 -> 2024 EDGAR AR5 GHG)
 
 | EDGAR Year | R2 (log) | RMSE (log) | Med APE (%) | SMAPE (%) | LAO Actual | LAO LLO Pred | LAO Err (%) |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 2018 | 0.8281 | 0.6486 | 40.8% | 54.9% | 0.6366 | 0.6468 | 1.60% |
-| 2022 | 0.8013 | 0.7018 | 39.3% | 57.5% | 0.7737 | 0.6468 | 16.40% |
-| 2024 | 0.7881 | 0.7297 | 41.5% | 58.8% | 0.8300 | 0.6468 | 22.07% |
+| 2018 | 0.7773 | 0.7002 | 42.8% | 58.0% | 0.6366 | 0.6468 | 1.60% |
+| 2022 | 0.7453 | 0.7526 | 43.2% | 60.4% | 0.7737 | 0.6468 | 16.40% |
+| 2024 | 0.7292 | 0.7793 | 44.4% | 61.4% | 0.8300 | 0.6468 | 22.07% |
 
 ## Axis 6: Vientiane 15-Year Monte Carlo (2,000 Paths) & Tornado Sensitivity
 

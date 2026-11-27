@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Step 04: Reproducible Team Handoff Bundle Packager
-Packages all presentation scripts, charts, web handoff artifacts, clean/Excel-ready CSV datasets,
+Packages all presentation charts, web handoff artifacts, clean/Excel-ready CSV datasets,
 and technical reports into `handoff-bundle/` and `sic-waste-simulator-handoff.zip`.
 """
 
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -42,6 +43,42 @@ def copy_verified(src: Path, dst: Path) -> Path:
     return dst
 
 
+def copy_markdown_rewritten(
+    src: Path,
+    dst: Path,
+    replacements: list[tuple[str, str]],
+    regex_replacements: list[tuple[str, str]] | None = None,
+) -> Path:
+    if not src.exists():
+        raise FileNotFoundError(f"Required markdown source missing: {src}")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    text = src.read_text(encoding="utf-8")
+    for old, new in replacements:
+        text = text.replace(old, new)
+    for pattern, repl in (regex_replacements or []):
+        text = re.sub(pattern, repl, text)
+    dst.write_text(text, encoding="utf-8")
+    return dst
+
+
+def verify_bundle_markdown_links(bundle_dir: Path) -> None:
+    broken: list[str] = []
+    for md_path in sorted(bundle_dir.rglob("*.md")):
+        txt = md_path.read_text(encoding="utf-8")
+        for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", txt):
+            t = target.strip()
+            if not t or t.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            t_no_anchor = t.split("#", 1)[0]
+            if not t_no_anchor:
+                continue
+            resolved = (md_path.parent / t_no_anchor).resolve()
+            if not resolved.exists():
+                broken.append(f"{md_path.relative_to(bundle_dir)} -> {t}")
+    assert not broken, f"Broken relative markdown links in bundle ({len(broken)}): {broken}"
+    print(f"[OK] Markdown link check passed across all bundle docs: 0 broken links")
+
+
 def write_team_readme(dst: Path) -> None:
     content = """# คู่มือส่งมอบงานทีม (`sic-waste-simulator-handoff`)
 
@@ -59,8 +96,8 @@ def write_team_readme(dst: Path) -> None:
 
 ### B. เพื่อนที่รับหน้าที่ทำหน้าเว็บ → เปิดโฟลเดอร์ `web-handoff/`
 - [`model_artifacts.json`](web-handoff/model_artifacts.json) — ไฟล์ข้อมูลกลางหนึ่งเดียว (`17` keys: ค่าสัมประสิทธิ์ Ridge, 126 ประเทศ, 7 ภูมิภาค + ASEAN, เส้นจำลอง 2 สเกล, Social Co-Benefits, Monte Carlo & Tornado และชุดวิเคราะห์ Entropy & SDE)
-- [`geo_engine_presets.json`](web-handoff/geo_engine_presets.json) *(ถ้ามี)* — ข้อมูลจำลอง 10 เมืองจริงทั่วโลก (ลาว, อาเซียน, เมกา, ยุโรป, รัสเซีย/ไซบีเรีย, ญี่ปุ่น) สำหรับฟีเจอร์ย้ายพื้นที่
-- [`WEB_HANDOFF_SPEC.md`](web-handoff/WEB_HANDOFF_SPEC.md) — คู่มือสคีมา + โค้ดสูตรคำนวณฝั่ง Client (`JS/TS`) + **ตาราง Parity Test Fixtures** สำหรับเช็กว่าเลขบนเว็บตรงกับ Python (`<= 0.01`) และคำแนะนำให้เว็บทำงานแบบ **Offline 100%**
+- [`geo_engine_presets.json`](web-handoff/geo_engine_presets.json) — ข้อมูลจำลอง 10 เมืองจริงทั่วโลก (ลาว, อาเซียน, เมกา, ยุโรป, รัสเซีย/ไซบีเรีย, ญี่ปุ่น) สำหรับฟีเจอร์ย้ายพื้นที่
+- [`WEB_HANDOFF_SPEC.md`](web-handoff/WEB_HANDOFF_SPEC.md) — คู่มือสคีมา + โค้ดสูตรคำนวณฝั่ง Client (`JS/TS`) + **ตาราง Parity Test Fixtures** สำหรับเช็กว่าเลขบนเว็บตรงกับ Python (`<= 0.005`) และคำแนะนำให้เว็บทำงานแบบ **Offline 100%**
 
 ### C. ข้อมูลดิบคลีน & ตารางสำหรับเปิดใน Excel → เปิดโฟลเดอร์ `datasets/`
 - `clean_merged_dataset.csv` — ข้อมูลจริง `126` ประเทศ × `42` คอลัมน์ (World Bank + EDGAR)
@@ -78,7 +115,7 @@ def write_team_readme(dst: Path) -> None:
 ## 2. กฎเหล็กตอนประกอบสไลด์กับหน้าเว็บ
 1. **ห้ามแก้ไขตัวเลขด้วยมือ:** ตัวเลขบนสไลด์และหน้าเว็บต้องดึงจาก `01_summary_report_numbers.md` / `model_artifacts.json` เพื่อให้ตรงกัน 100%
 2. **Offline Ready:** เว็บ Simulator ต้องเปิดใช้งานได้แม้ไม่มีอินเทอร์เน็ตในวันแข่งขัน
-3. **เปิดเผยข้อจำกัดอย่างซื่อสัตย์:** ระบุชัดเจนว่าโมเดลตัดน้ำเสีย (`4.D`) ออก และใช้สมการฟิสิกส์ IPCC สำหรับ `PM2.5` (สอบเทียบลาวพลาด `1.68%`)
+3. **เปิดเผยข้อจำกัดอย่างซื่อสัตย์:** ระบุชัดเจนว่าโมเดลตัดน้ำเสีย (`4.D`) ออก และใช้บัญชีฟิสิกส์ **Bottom-up Wiedinmyer (2014) / IPCC (`9.8 kg PM2.5/t`)** สำหรับควันเผาขยะกลางแจ้งหลัง Regression ดิบ `4.C` ไม่ผ่าน CV (`R² = -0.14`) โดยชี้แจงความต่างของสเกลเทียบกับคลังข้อมูล EDGAR อย่างโปร่งใส
 """
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(content, encoding="utf-8")
@@ -157,12 +194,25 @@ def main() -> None:
     # Root team guide
     write_team_readme(BUNDLE_DIR / "00_README_FOR_TEAM.md")
 
-    # Presentation docs & PNG charts (speaking script intentionally omitted)
-    copy_verified(PRES_DIR / "summary_report.md", pres_out / "01_summary_report_numbers.md")
-    copy_verified(PRES_DIR / "story_and_methodology_plain.md", pres_out / "02_story_and_methodology_plain.md")
+    # Presentation docs & PNG charts (speaking script intentionally omitted; rewrite relative paths for bundle layout)
+    copy_markdown_rewritten(
+        PRES_DIR / "summary_report.md",
+        pres_out / "01_summary_report_numbers.md",
+        replacements=[],
+        regex_replacements=[(r"\(([0-9]{2}_[^)]+\.png)\)", r"(charts/\1)")],
+    )
+    copy_markdown_rewritten(
+        PRES_DIR / "story_and_methodology_plain.md",
+        pres_out / "02_story_and_methodology_plain.md",
+        replacements=[
+            ("../web-simulator/src/data/model_artifacts.json", "../web-handoff/model_artifacts.json"),
+            ("(summary_report.md)", "(01_summary_report_numbers.md)"),
+            ("../web-simulator/WEB_HANDOFF_SPEC.md", "../web-handoff/WEB_HANDOFF_SPEC.md"),
+        ],
+    )
 
     chart_files = sorted(PRES_DIR.glob("[0-9][0-9]_*.png"))
-    assert len(chart_files) >= 11, f"Expected >= 11 presentation PNGs, found {len(chart_files)}"
+    assert len(chart_files) == 12, f"Expected 12 presentation PNGs, found {len(chart_files)}"
     for ch in chart_files:
         copy_verified(ch, charts_out / ch.name)
 
@@ -170,16 +220,14 @@ def main() -> None:
     src_artifacts = WEB_DIR / "src" / "data" / "model_artifacts.json"
     copy_verified(src_artifacts, web_out / "model_artifacts.json")
     copy_verified(WEB_DIR / "WEB_HANDOFF_SPEC.md", web_out / "WEB_HANDOFF_SPEC.md")
-    if (WEB_DIR / "src" / "data" / "geo_engine_presets.json").exists():
-        copy_verified(WEB_DIR / "src" / "data" / "geo_engine_presets.json", web_out / "geo_engine_presets.json")
+    copy_verified(WEB_DIR / "src" / "data" / "geo_engine_presets.json", web_out / "geo_engine_presets.json")
 
     # Datasets (raw clean + Excel CSVs)
     copy_verified(DS_PROCESSED / "clean_merged_dataset.csv", data_out / "clean_merged_dataset.csv")
     copy_verified(DS_PROCESSED / "vientiane_reference.json", data_out / "vientiane_reference.json")
     copy_verified(DS_PROCESSED / "stress_test_results.json", data_out / "stress_test_results.json")
     copy_verified(DS_PROCESSED / "entropy_stochastic_results.json", data_out / "entropy_stochastic_results.json")
-    if (DS_PROCESSED / "geo_climate_engine_results.json").exists():
-        copy_verified(DS_PROCESSED / "geo_climate_engine_results.json", data_out / "geo_climate_engine_results.json")
+    copy_verified(DS_PROCESSED / "geo_climate_engine_results.json", data_out / "geo_climate_engine_results.json")
 
     artifacts = json.loads(src_artifacts.read_text(encoding="utf-8"))
     csv_counts = export_excel_csvs(artifacts, data_out)
@@ -190,12 +238,30 @@ def main() -> None:
         "phase2_modeling_report.md",
         "phase2_stress_test_report.md",
         "phase2_entropy_stochastic_report.md",
+        "phase2_geo_climate_engine_report.md",
     ]:
         copy_verified(DS_PROCESSED / fname, rep_out / fname)
-    if (DS_PROCESSED / "phase2_geo_climate_engine_report.md").exists():
-        copy_verified(DS_PROCESSED / "phase2_geo_climate_engine_report.md", rep_out / "phase2_geo_climate_engine_report.md")
     copy_verified(ROOT_DIR / "PROJECT_PLAN.md", rep_out / "PROJECT_PLAN.md")
-    copy_verified(ROOT_DIR / "PROGRESS.md", rep_out / "PROGRESS.md")
+    copy_markdown_rewritten(
+        ROOT_DIR / "PROGRESS.md",
+        rep_out / "PROGRESS.md",
+        replacements=[
+            ("(ds-pipeline/data/processed/phase1_data_gate_report.md)", "(phase1_data_gate_report.md)"),
+            ("(ds-pipeline/data/processed/phase2_entropy_stochastic_report.md)", "(phase2_entropy_stochastic_report.md)"),
+            ("(ds-pipeline/data/processed/phase2_geo_climate_engine_report.md)", "(phase2_geo_climate_engine_report.md)"),
+            ("(ds-pipeline/data/processed/clean_merged_dataset.csv)", "(../datasets/clean_merged_dataset.csv)"),
+            ("(web-simulator/src/data/model_artifacts.json)", "(../web-handoff/model_artifacts.json)"),
+            ("(web-simulator/src/data/geo_engine_presets.json)", "(../web-handoff/geo_engine_presets.json)"),
+            ("(web-simulator/WEB_HANDOFF_SPEC.md)", "(../web-handoff/WEB_HANDOFF_SPEC.md)"),
+            ("(presentation-assets/summary_report.md)", "(../presentation/01_summary_report_numbers.md)"),
+            ("(presentation-assets/story_and_methodology_plain.md)", "(../presentation/02_story_and_methodology_plain.md)"),
+            ("[geo_waste_engine.py](ds-pipeline/engine/geo_waste_engine.py)", "`geo_waste_engine.py`"),
+            ("[06_run_geo_climate_engine.py](ds-pipeline/scripts/06_run_geo_climate_engine.py)", "`06_run_geo_climate_engine.py`"),
+        ],
+    )
+
+    # Automated check: assert zero broken relative links inside bundle before zipping
+    verify_bundle_markdown_links(BUNDLE_DIR)
 
     # Build ZIP archive
     all_files = sorted(p for p in BUNDLE_DIR.rglob("*") if p.is_file())
@@ -215,6 +281,7 @@ def main() -> None:
         "sic-waste-simulator-handoff/presentation/01_summary_report_numbers.md",
         "sic-waste-simulator-handoff/presentation/02_story_and_methodology_plain.md",
         "sic-waste-simulator-handoff/web-handoff/model_artifacts.json",
+        "sic-waste-simulator-handoff/web-handoff/geo_engine_presets.json",
         "sic-waste-simulator-handoff/web-handoff/WEB_HANDOFF_SPEC.md",
         "sic-waste-simulator-handoff/datasets/clean_merged_dataset.csv",
         "sic-waste-simulator-handoff/datasets/vientiane_15yr_scenarios.csv",
@@ -224,7 +291,10 @@ def main() -> None:
         "sic-waste-simulator-handoff/datasets/vientiane_reference.json",
         "sic-waste-simulator-handoff/datasets/stress_test_results.json",
         "sic-waste-simulator-handoff/datasets/entropy_stochastic_results.json",
+        "sic-waste-simulator-handoff/datasets/geo_climate_engine_results.json",
         "sic-waste-simulator-handoff/reports/phase2_entropy_stochastic_report.md",
+        "sic-waste-simulator-handoff/reports/phase2_geo_climate_engine_report.md",
+        "sic-waste-simulator-handoff/reports/PROGRESS.md",
         *[f"sic-waste-simulator-handoff/presentation/charts/{ch.name}" for ch in chart_files],
     ]
     missing = [r for r in required_in_zip if r not in names]

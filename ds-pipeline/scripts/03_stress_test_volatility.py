@@ -156,6 +156,11 @@ def run_axis1_noise_sweep(df: pd.DataFrame, ridge_alpha: float = 2.0) -> dict[st
             else:
                 wd_noisy = wd_base * np.clip(1.0 + rng.normal(0.0, sigma, size=n), 0.15, 3.0)
                 props_noisy = np.clip(props_base + rng.normal(0.0, sigma * 0.5, size=props_base.shape), 0.0, 1.0)
+                # Enforce physical simplex constraint: open_dump + landfill + controlled <= 1.0
+                s3 = props_noisy[:, 0] + props_noisy[:, 1] + props_noisy[:, 2]
+                over = s3 > 1.0
+                if np.any(over):
+                    props_noisy[over, :3] /= s3[over, None]
 
             X = np.column_stack([np.log1p(wd_noisy), props_noisy])
             kf = KFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE + trial)
@@ -346,6 +351,12 @@ def run_axis3_cluster_stability(df: pd.DataFrame, base_labels: np.ndarray) -> di
             ghg_n = ghg_base * np.clip(1.0 + rng.normal(0.0, sigma, size=n), 0.15, 3.0)
             unm_n = np.clip(unm_base + rng.normal(0.0, sigma * 0.5, size=n), 0.0, 1.0)
             ctrl_n = np.clip(ctrl_base + rng.normal(0.0, sigma * 0.5, size=n), 0.0, 1.0)
+            # Enforce mass balance: unmanaged + controlled <= 1.0
+            s2 = unm_n + ctrl_n
+            over2 = s2 > 1.0
+            if np.any(over2):
+                unm_n[over2] /= s2[over2]
+                ctrl_n[over2] /= s2[over2]
 
             X_n = np.column_stack([np.log1p(wd_n), unm_n, ctrl_n, np.log1p(ghg_n)])
             Xs = StandardScaler().fit_transform(X_n)
@@ -510,14 +521,13 @@ def run_axis4_structural_and_regional(df: pd.DataFrame, ridge_alpha: float = 2.0
 
 
 def run_axis5_temporal_drift(df: pd.DataFrame, ridge_alpha: float = 2.0) -> dict[str, Any]:
-    print("[AXIS 5] Temporal Drift Validation (2018 -> 2022 -> 2024 EDGAR AR5 GHG) ...")
+    print("[AXIS 5] Temporal Drift Validation (Out-of-Fold 2018 -> 2022 -> 2024 EDGAR AR5 GHG) ...")
     X = df[PRIMARY_FEATURES].to_numpy(dtype=float)
     y_train_log = np.log1p(df["solid_waste_ghg_t_km2_yr"].to_numpy(dtype=float))
-    pipe = Pipeline([("s", StandardScaler()), ("m", Ridge(alpha=ridge_alpha))]).fit(X, y_train_log)
-    pred_orig = np.maximum(np.expm1(pipe.predict(X)), 0.0)
-    pred_log = np.log1p(pred_orig)
+    rkf = RepeatedKFold(n_splits=5, n_repeats=10, random_state=RANDOM_STATE)
+    splits = list(rkf.split(X))
 
-    # Also Leave-Laos-Out model for honest Laos temporal prediction
+    # Leave-Laos-Out model for honest Laos temporal prediction
     lao_idx = int(df.index[df["iso3c"] == "LAO"][0])
     mask = np.ones(len(df), dtype=bool)
     mask[lao_idx] = False
@@ -529,20 +539,31 @@ def run_axis5_temporal_drift(df: pd.DataFrame, ridge_alpha: float = 2.0) -> dict
         col_tons = f"ar5_solid_waste_ghg_tons_{yr}"
         y_yr_orig = (df[col_tons] / df["land_area_km2"]).to_numpy(dtype=float)
         y_yr_log = np.log1p(y_yr_orig)
+
+        oof_r2, oof_rmse, oof_mdape, oof_smape = [], [], [], []
+        for tr, te in splits:
+            fold_pipe = Pipeline([("s", StandardScaler()), ("m", Ridge(alpha=ridge_alpha))]).fit(X[tr], y_train_log[tr])
+            p_log = fold_pipe.predict(X[te])
+            p_orig = np.maximum(np.expm1(p_log), 0.0)
+            oof_r2.append(float(r2_score(y_yr_log[te], p_log)))
+            oof_rmse.append(float(root_mean_squared_error(y_yr_log[te], p_log)))
+            oof_mdape.append(safe_median_ape(y_yr_orig[te], p_orig))
+            oof_smape.append(safe_smape(y_yr_orig[te], p_orig))
+
         lao_act_yr = float(y_yr_orig[lao_idx])
         temporal.append(
             {
                 "year": yr,
-                "r2_log": round(float(r2_score(y_yr_log, pred_log)), 4),
-                "rmse_log": round(float(root_mean_squared_error(y_yr_log, pred_log)), 4),
-                "mdape": round(safe_median_ape(y_yr_orig, pred_orig), 2),
-                "smape": round(safe_smape(y_yr_orig, pred_orig), 2),
+                "r2_log": round(float(np.mean(oof_r2)), 4),
+                "rmse_log": round(float(np.mean(oof_rmse)), 4),
+                "mdape": round(float(np.mean(oof_mdape)), 2),
+                "smape": round(float(np.mean(oof_smape)), 2),
                 "lao_actual": round(lao_act_yr, 4),
                 "lao_predicted_llo": round(lao_pred_static, 4),
                 "lao_pct_error": round(abs(lao_pred_static - lao_act_yr) / lao_act_yr * 100.0, 2),
             }
         )
-    return {"years": temporal}
+    return {"evaluation_protocol": "5x10_repeated_out_of_fold", "years": temporal}
 
 
 def run_axis6_montecarlo_and_tornado(
@@ -884,7 +905,7 @@ def make_stress_charts(
         gen_vals.append(r["loro_r2_log"])
         gen_cols.append("#f59e0b")
     for r in axis5["years"]:
-        gen_labels.append(f"Temporal {r['year']} (LAO err={r['lao_pct_error']:.1f}%)")
+        gen_labels.append(f"Temporal OOF {r['year']} (LAO err={r['lao_pct_error']:.1f}%)")
         gen_vals.append(r["r2_log"])
         gen_cols.append("#10b981")
 
@@ -1029,6 +1050,7 @@ def main() -> None:
                 "leave_one_region_out": axis4["leave_one_region_out"],
                 "eas_holdout_lao_blind": axis4["eas_holdout_lao_blind"],
                 "peer_loco": axis4["peer_loco"],
+                "temporal_evaluation_protocol": axis5.get("evaluation_protocol", "5x10_repeated_out_of_fold"),
                 "temporal_years": axis5["years"],
             },
             "vientiane_montecarlo": axis6["regimes"],
@@ -1059,7 +1081,7 @@ def main() -> None:
         f"- **Axis 2 (1,000 Bootstrap Replicates):** Tipping Point 95% CI = `[{axis2_clean['tipping_point_ci95']['p025']}, {axis2_clean['tipping_point_ci95']['p975']}]` (P50 `{axis2_clean['tipping_point_ci95']['p50']}`); `log_waste_density` & `pct_controlled` sign stability = `{axis2_clean['coefficients'][0]['sign_stability_pct']}%` / `{axis2_clean['coefficients'][3]['sign_stability_pct']}%`. Verdict: **PASS**",
         f"- **Axis 3 (K-Means Cluster Stability):** 80% Subsample ARI = **`{axis3['subsample_80pct']['ari_mean']}`**; at 20% noise ARI = `{ari_20['ari_mean']}` (LAO retention `{ari_20['peer_retention_pct']['LAO']}%`, JPN `{ari_20['peer_retention_pct']['JPN']}%`, SGP `{ari_20['peer_retention_pct']['SGP']}%`). Verdict: **{'PASS' if axis3['subsample_80pct']['ari_mean'] >= 0.70 else 'CAUTION'}**",
         f"- **Axis 4 (Structural & Cross-Regional LORO):** Leave-EAS-Out blind LAO prediction = `{axis4['eas_holdout_lao_blind']['predicted_without_eas']}` vs actual `{axis4['eas_holdout_lao_blind']['actual']}` (error `{axis4['eas_holdout_lao_blind']['pct_error']}%`).",
-        f"- **Axis 5 (Temporal Drift 2018->2024):** R2 across 2018/2022/2024 = `{axis5['years'][0]['r2_log']}` / `{axis5['years'][1]['r2_log']}` / `{axis5['years'][2]['r2_log']}` (LAO LLO err `{axis5['years'][0]['lao_pct_error']}%` -> `{axis5['years'][2]['lao_pct_error']}%`). Verdict: **PASS**",
+        f"- **Axis 5 (Temporal Drift OOF 2018->2024):** R2 across 2018/2022/2024 = `{axis5['years'][0]['r2_log']}` / `{axis5['years'][1]['r2_log']}` / `{axis5['years'][2]['r2_log']}` (LAO LLO err `{axis5['years'][0]['lao_pct_error']}%` -> `{axis5['years'][2]['lao_pct_error']}%`). Verdict: **PASS**",
         f"- **Axis 6 (Vientiane 2,000-Path Monte Carlo, Moderate Volatility):** 15-Year Tipping Point Breach Prob (`>= {tipping_ghg:.2f}`): Low (Policy Action) = **`{mc_med['low']['breach_prob_15y_pct']}%`**, Median (BAU) = **`{mc_med['mid']['breach_prob_15y_pct']}%`**, High (Urban Stress) = **`{mc_med['high']['breach_prob_15y_pct']}%`**.\n",
     ])
 
@@ -1091,7 +1113,9 @@ def main() -> None:
     lines.append("| Structural Regime | N | CV R2 (log) | Std | CV Med APE (%) | LAO LLO Pred | LAO Err (%) |")
     lines.append("|---|---:|---:|---:|---:|---:|---:|")
     for r in axis4["structural_regimes"]:
-        lines.append(f"| {r['regime']} | {r['n_samples']} | {r['cv_r2']:.4f} | {r['cv_r2_std']:.4f} | {r['cv_mdape']:.1f}% | {r['lao_llo_pred']} | {r['lao_llo_err_pct']}% |")
+        lao_p = f"{r['lao_llo_pred']}" if r["lao_llo_pred"] is not None else "-"
+        lao_e = f"{r['lao_llo_err_pct']}%" if r["lao_llo_err_pct"] is not None else "-"
+        lines.append(f"| {r['regime']} | {r['n_samples']} | {r['cv_r2']:.4f} | {r['cv_r2_std']:.4f} | {r['cv_mdape']:.1f}% | {lao_p} | {lao_e} |")
 
     lines.append("\n### Leave-One-Region-Out (LORO)\n| Region Held Out | N | LORO R2 (log) | LORO RMSE (log) | LORO Med APE (%) |")
     lines.append("|---|---:|---:|---:|---:|")
@@ -1104,7 +1128,7 @@ def main() -> None:
     for r in axis4["peer_loco"]:
         lines.append(f"| {r['iso3']} | {r['country']} | {r['actual']:.3f} | {r['loco_predicted']:.3f} | {r['pct_error']:.1f}% |")
 
-    lines.append("\n## Axis 5: Temporal Drift Validation (2018 -> 2022 -> 2024 EDGAR AR5 GHG)\n")
+    lines.append("\n## Axis 5: Out-of-Fold Temporal Drift Validation (5x10 CV: 2018 -> 2022 -> 2024 EDGAR AR5 GHG)\n")
     lines.append("| EDGAR Year | R2 (log) | RMSE (log) | Med APE (%) | SMAPE (%) | LAO Actual | LAO LLO Pred | LAO Err (%) |")
     lines.append("|---:|---:|---:|---:|---:|---:|---:|---:|")
     for r in axis5["years"]:

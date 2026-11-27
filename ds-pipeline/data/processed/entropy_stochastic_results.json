@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-27T07:52:14.849575+00:00",
+  "generated_at": "2026-11-27T15:22:40.873630+00:00",
   "random_state": 42,
   "pillar1_information_theory": {
     "waste_mix_entropy": {
@@ -107,8 +107,8 @@
           "country": "Cambodia",
           "cluster_id": 1,
           "cluster_label": "Transition",
-          "shannon_entropy_bits": -0.0,
-          "shannon_entropy_norm": -0.0,
+          "shannon_entropy_bits": 0.0,
+          "shannon_entropy_norm": 0.0,
           "kl_to_best_case_bits": 5.1506,
           "jsd_to_best_case_bits": 0.9057,
           "mix": {
@@ -835,6 +835,7 @@
       "sigma_jump_calibrated": 0.04474,
       "ou_theta_per_yr": 0.8,
       "ou_sigma_policy_per_sqrt_yr": 0.025,
+      "calibration_notes": "city_scale_subnational_dispersion (0.023) accounts for ~62% of calibrated Brownian variance (sigma_W^2) to bridge national EDGAR variance to prefecture-level volatility; jump distribution (mu_J, sigma_J) is fit on n=4 ASEAN >3% single-year structural deviations across 290 modern country-years, while LAO's 2 modern jump years remain in lao_modern_edgar_vol (conservative upper bound). OU policy priors (theta=0.80, sigma=0.025) are assumed.",
       "scenario_vs_lao_drift_check": {
         "lao_real_edgar_1995_2024_drift_pct": 6.14,
         "vientiane_low_compounded_growth_pct": 2.51,
@@ -864,9 +865,12 @@
           "survival_yr10_pct": 74.4,
           "survival_yr15_pct": 30.9,
           "breach_prob_yr15_pct": 69.1,
-          "crossing_yr_p10": 7.5,
-          "crossing_yr_p50": 11.0,
-          "crossing_yr_p90": 14.08
+          "crossing_yr_p10": 8.17,
+          "crossing_yr_p50": 12.67,
+          "crossing_yr_p90": null,
+          "conditional_crossing_yr_p10": 7.5,
+          "conditional_crossing_yr_p50": 11.0,
+          "conditional_crossing_yr_p90": 14.08
         },
         "year15_tail_distribution": {
           "mean": 30.245,
@@ -1124,9 +1128,9 @@
             "p95_var95": 24.682,
             "cvar95_expected_shortfall": 24.682,
             "legacy_p50": 24.682,
-            "pm25_peak_p50": 195.48,
-            "pm25_peak_var95": 195.48,
-            "pm25_peak_cvar95": 195.48
+            "pm25_peak_p50": 253.78,
+            "pm25_peak_var95": 253.78,
+            "pm25_peak_cvar95": 253.78
           },
           {
             "year": 1,
@@ -1136,7 +1140,7 @@
             "p75": 25.262,
             "p95_var95": 26.166,
             "cvar95_expected_shortfall": 26.58,
-            "legacy_p50": 25.098,
+            "legacy_p50": 24.862,
             "pm25_peak_p50": 247.89,
             "pm25_peak_var95": 261.29,
             "pm25_peak_cvar95": 264.76
@@ -1149,7 +1153,7 @@
             "p75": 25.36,
             "p95_var95": 26.572,
             "cvar95_expected_shortfall": 27.09,
-            "legacy_p50": 25.325,
+            "legacy_p50": 24.904,
             "pm25_peak_p50": 210.36,
             "pm25_peak_var95": 238.86,
             "pm25_peak_cvar95": 246.45
@@ -1162,7 +1166,7 @@
             "p75": 25.427,
             "p95_var95": 26.838,
             "cvar95_expected_shortfall": 27.501,
-            "legacy_p50": 25.383,
+            "legacy_p50": 24.825,
             "pm25_peak_p50": 171.39,
             "pm25_peak_var95": 202.21,
             "pm25_peak_cvar95": 212.14
@@ -1175,7 +1179,7 @@
             "p75": 25.444,
             "p95_var95": 27.017,
             "cvar95_expected_shortfall": 27.738,
-            "legacy_p50": 25.302,
+            "legacy_p50": 24.65,
             "pm25_peak_p50": 130.68,
             "pm25_peak_var95": 162.74,
             "pm25_peak_cvar95": 171.5
@@ -1188,7 +1192,7 @@
             "p75": 25.481,
             "p95_var95": 27.285,
             "cvar95_expected_shortfall": 28.144,
-            "legacy_p50": 25.064,
+            "legacy_p50": 24.343,
             "pm25_peak_p50": 87.72,
             "pm25_peak_var95": 118.01,
             "pm25_peak_cvar95": 127.22
@@ -1201,7 +1205,7 @@
             "p75": 26.114,
             "p95_var95": 28.08,
             "cvar95_expected_shortfall": 29.045,
-            "legacy_p50": 25.219,
+            "legacy_p50": 24.452,
             "pm25_peak_p50": 52.84,
             "pm25_peak_var95": 81.81,
             "pm25_peak_cvar95": 90.77
@@ -1214,7 +1218,7 @@
             "p75": 26.776,
             "p95_var95": 28.829,
             "cvar95_expected_shortfall": 29.919,
-            "legacy_p50": 25.424,
+            "legacy_p50": 24.619,
             "pm25_peak_p50": 54.08,
             "pm25_peak_var95": 83.93,
             "pm25_peak_cvar95": 91.74
@@ -1227,7 +1231,7 @@
             "p75": 27.478,
             "p95_var95": 29.656,
             "cvar95_expected_shortfall": 30.811,
-            "legacy_p50": 25.694,
+            "legacy_p50": 24.843,
             "pm25_peak_p50": 55.19,
             "pm25_peak_var95": 85.08,
             "pm25_peak_cvar95": 93.77
@@ -1240,7 +1244,7 @@
             "p75": 28.123,
             "p95_var95": 30.408,
             "cvar95_expected_shortfall": 31.723,
-            "legacy_p50": 26.024,
+            "legacy_p50": 25.126,
             "pm25_peak_p50": 56.63,
             "pm25_peak_var95": 88.22,
             "pm25_peak_cvar95": 97.27
@@ -1253,7 +1257,7 @@
             "p75": 28.861,
             "p95_var95": 31.401,
             "cvar95_expected_shortfall": 32.67,
-            "legacy_p50": 26.402,
+            "legacy_p50": 25.455,
             "pm25_peak_p50": 57.86,
             "pm25_peak_var95": 91.41,
             "pm25_peak_cvar95": 100.65
@@ -1266,7 +1270,7 @@
             "p75": 29.459,
             "p95_var95": 32.243,
             "cvar95_expected_shortfall": 33.563,
-            "legacy_p50": 26.741,
+            "legacy_p50": 25.772,
             "pm25_peak_p50": 58.72,
             "pm25_peak_var95": 93.47,
             "pm25_peak_cvar95": 103.18
@@ -1279,7 +1283,7 @@
             "p75": 30.114,
             "p95_var95": 33.127,
             "cvar95_expected_shortfall": 34.482,
-            "legacy_p50": 27.226,
+            "legacy_p50": 26.206,
             "pm25_peak_p50": 60.66,
             "pm25_peak_var95": 95.13,
             "pm25_peak_cvar95": 105.73
@@ -1292,7 +1296,7 @@
             "p75": 30.891,
             "p95_var95": 33.939,
             "cvar95_expected_shortfall": 35.395,
-            "legacy_p50": 27.732,
+            "legacy_p50": 26.674,
             "pm25_peak_p50": 62.09,
             "pm25_peak_var95": 98.88,
             "pm25_peak_cvar95": 109.15
@@ -1305,7 +1309,7 @@
             "p75": 31.63,
             "p95_var95": 34.744,
             "cvar95_expected_shortfall": 36.348,
-            "legacy_p50": 28.215,
+            "legacy_p50": 27.128,
             "pm25_peak_p50": 64.09,
             "pm25_peak_var95": 101.28,
             "pm25_peak_cvar95": 112.16
@@ -1318,7 +1322,7 @@
             "p75": 32.386,
             "p95_var95": 35.796,
             "cvar95_expected_shortfall": 37.511,
-            "legacy_p50": 28.795,
+            "legacy_p50": 27.645,
             "pm25_peak_p50": 65.19,
             "pm25_peak_var95": 104.03,
             "pm25_peak_cvar95": 114.17
@@ -1338,7 +1342,10 @@
           "breach_prob_yr15_pct": 100.0,
           "crossing_yr_p10": 2.42,
           "crossing_yr_p50": 3.75,
-          "crossing_yr_p90": 5.58
+          "crossing_yr_p90": 5.58,
+          "conditional_crossing_yr_p10": 2.42,
+          "conditional_crossing_yr_p50": 3.75,
+          "conditional_crossing_yr_p90": 5.58
         },
         "year15_tail_distribution": {
           "mean": 45.524,
@@ -1596,9 +1603,9 @@
             "p95_var95": 24.682,
             "cvar95_expected_shortfall": 24.682,
             "legacy_p50": 24.682,
-            "pm25_peak_p50": 195.48,
-            "pm25_peak_var95": 195.48,
-            "pm25_peak_cvar95": 195.48
+            "pm25_peak_p50": 253.78,
+            "pm25_peak_var95": 253.78,
+            "pm25_peak_cvar95": 253.78
           },
           {
             "year": 1,
@@ -1608,7 +1615,7 @@
             "p75": 26.452,
             "p95_var95": 27.435,
             "cvar95_expected_shortfall": 27.859,
-            "legacy_p50": 25.954,
+            "legacy_p50": 25.701,
             "pm25_peak_p50": 255.65,
             "pm25_peak_var95": 269.64,
             "pm25_peak_cvar95": 273.48
@@ -1621,7 +1628,7 @@
             "p75": 27.758,
             "p95_var95": 29.083,
             "cvar95_expected_shortfall": 29.678,
-            "legacy_p50": 27.291,
+            "legacy_p50": 26.81,
             "pm25_peak_p50": 267.64,
             "pm25_peak_var95": 298.6,
             "pm25_peak_cvar95": 307.06
@@ -1634,7 +1641,7 @@
             "p75": 29.209,
             "p95_var95": 30.796,
             "cvar95_expected_shortfall": 31.527,
-            "legacy_p50": 28.678,
+            "legacy_p50": 27.988,
             "pm25_peak_p50": 280.54,
             "pm25_peak_var95": 317.27,
             "pm25_peak_cvar95": 328.02
@@ -1647,7 +1654,7 @@
             "p75": 30.676,
             "p95_var95": 32.576,
             "cvar95_expected_shortfall": 33.479,
-            "legacy_p50": 30.053,
+            "legacy_p50": 29.178,
             "pm25_peak_p50": 293.5,
             "pm25_peak_var95": 335.31,
             "pm25_peak_cvar95": 345.86
@@ -1660,7 +1667,7 @@
             "p75": 32.172,
             "p95_var95": 34.221,
             "cvar95_expected_shortfall": 35.277,
-            "legacy_p50": 31.485,
+            "legacy_p50": 30.436,
             "pm25_peak_p50": 307.11,
             "pm25_peak_var95": 356.1,
             "pm25_peak_cvar95": 369.1
@@ -1673,7 +1680,7 @@
             "p75": 33.587,
             "p95_var95": 35.889,
             "cvar95_expected_shortfall": 37.035,
-            "legacy_p50": 32.924,
+            "legacy_p50": 31.71,
             "pm25_peak_p50": 321.23,
             "pm25_peak_var95": 375.28,
             "pm25_peak_cvar95": 389.87
@@ -1686,7 +1693,7 @@
             "p75": 34.975,
             "p95_var95": 37.719,
             "cvar95_expected_shortfall": 38.998,
-            "legacy_p50": 34.356,
+            "legacy_p50": 32.985,
             "pm25_peak_p50": 336.65,
             "pm25_peak_var95": 395.65,
             "pm25_peak_cvar95": 412.99
@@ -1699,7 +1706,7 @@
             "p75": 36.505,
             "p95_var95": 39.384,
             "cvar95_expected_shortfall": 40.733,
-            "legacy_p50": 35.892,
+            "legacy_p50": 34.37,
             "pm25_peak_p50": 352.04,
             "pm25_peak_var95": 419.58,
             "pm25_peak_cvar95": 438.94
@@ -1712,7 +1719,7 @@
             "p75": 38.059,
             "p95_var95": 41.396,
             "cvar95_expected_shortfall": 42.76,
-            "legacy_p50": 37.46,
+            "legacy_p50": 35.785,
             "pm25_peak_p50": 368.57,
             "pm25_peak_var95": 440.01,
             "pm25_peak_cvar95": 462.33
@@ -1725,7 +1732,7 @@
             "p75": 39.637,
             "p95_var95": 43.067,
             "cvar95_expected_shortfall": 44.864,
-            "legacy_p50": 39.103,
+            "legacy_p50": 37.288,
             "pm25_peak_p50": 385.88,
             "pm25_peak_var95": 464.74,
             "pm25_peak_cvar95": 488.11
@@ -1738,7 +1745,7 @@
             "p75": 41.311,
             "p95_var95": 45.275,
             "cvar95_expected_shortfall": 47.073,
-            "legacy_p50": 40.783,
+            "legacy_p50": 38.808,
             "pm25_peak_p50": 404.15,
             "pm25_peak_var95": 488.62,
             "pm25_peak_cvar95": 512.66
@@ -1751,7 +1758,7 @@
             "p75": 42.978,
             "p95_var95": 47.295,
             "cvar95_expected_shortfall": 49.277,
-            "legacy_p50": 42.511,
+            "legacy_p50": 40.419,
             "pm25_peak_p50": 423.84,
             "pm25_peak_var95": 515.4,
             "pm25_peak_cvar95": 543.2
@@ -1764,7 +1771,7 @@
             "p75": 44.844,
             "p95_var95": 49.336,
             "cvar95_expected_shortfall": 51.513,
-            "legacy_p50": 44.375,
+            "legacy_p50": 42.141,
             "pm25_peak_p50": 442.38,
             "pm25_peak_var95": 544.76,
             "pm25_peak_cvar95": 574.85
@@ -1777,7 +1784,7 @@
             "p75": 46.671,
             "p95_var95": 51.436,
             "cvar95_expected_shortfall": 53.797,
-            "legacy_p50": 46.192,
+            "legacy_p50": 43.819,
             "pm25_peak_p50": 462.72,
             "pm25_peak_var95": 570.72,
             "pm25_peak_cvar95": 604.89
@@ -1790,7 +1797,7 @@
             "p75": 48.52,
             "p95_var95": 53.832,
             "cvar95_expected_shortfall": 56.365,
-            "legacy_p50": 48.144,
+            "legacy_p50": 45.63,
             "pm25_peak_p50": 484.77,
             "pm25_peak_var95": 601.88,
             "pm25_peak_cvar95": 638.28
@@ -1810,7 +1817,10 @@
           "breach_prob_yr15_pct": 100.0,
           "crossing_yr_p10": 2.08,
           "crossing_yr_p50": 3.25,
-          "crossing_yr_p90": 4.75
+          "crossing_yr_p90": 4.75,
+          "conditional_crossing_yr_p10": 2.08,
+          "conditional_crossing_yr_p50": 3.25,
+          "conditional_crossing_yr_p90": 4.75
         },
         "year15_tail_distribution": {
           "mean": 55.25,
@@ -2068,9 +2078,9 @@
             "p95_var95": 24.682,
             "cvar95_expected_shortfall": 24.682,
             "legacy_p50": 24.682,
-            "pm25_peak_p50": 195.48,
-            "pm25_peak_var95": 195.48,
-            "pm25_peak_cvar95": 195.48
+            "pm25_peak_p50": 253.78,
+            "pm25_peak_var95": 253.78,
+            "pm25_peak_cvar95": 253.78
           },
           {
             "year": 1,
@@ -2080,7 +2090,7 @@
             "p75": 26.643,
             "p95_var95": 27.664,
             "cvar95_expected_shortfall": 28.103,
-            "legacy_p50": 26.151,
+            "legacy_p50": 25.89,
             "pm25_peak_p50": 263.5,
             "pm25_peak_var95": 277.37,
             "pm25_peak_cvar95": 280.98
@@ -2093,7 +2103,7 @@
             "p75": 28.256,
             "p95_var95": 29.632,
             "cvar95_expected_shortfall": 30.283,
-            "legacy_p50": 27.759,
+            "legacy_p50": 27.25,
             "pm25_peak_p50": 323.51,
             "pm25_peak_var95": 355.91,
             "pm25_peak_cvar95": 364.63
@@ -2106,7 +2116,7 @@
             "p75": 29.904,
             "p95_var95": 31.556,
             "cvar95_expected_shortfall": 32.34,
-            "legacy_p50": 29.53,
+            "legacy_p50": 28.786,
             "pm25_peak_p50": 390.5,
             "pm25_peak_var95": 434.58,
             "pm25_peak_cvar95": 446.89
@@ -2119,7 +2129,7 @@
             "p75": 31.666,
             "p95_var95": 33.551,
             "cvar95_expected_shortfall": 34.561,
-            "legacy_p50": 31.453,
+            "legacy_p50": 30.468,
             "pm25_peak_p50": 464.63,
             "pm25_peak_var95": 520.5,
             "pm25_peak_cvar95": 536.96
@@ -2132,7 +2142,7 @@
             "p75": 33.421,
             "p95_var95": 35.695,
             "cvar95_expected_shortfall": 36.748,
-            "legacy_p50": 33.494,
+            "legacy_p50": 32.269,
             "pm25_peak_p50": 548.55,
             "pm25_peak_var95": 618.4,
             "pm25_peak_cvar95": 639.12
@@ -2145,7 +2155,7 @@
             "p75": 35.457,
             "p95_var95": 38.023,
             "cvar95_expected_shortfall": 39.286,
-            "legacy_p50": 35.74,
+            "legacy_p50": 34.293,
             "pm25_peak_p50": 630.91,
             "pm25_peak_var95": 716.8,
             "pm25_peak_cvar95": 743.01
@@ -2158,7 +2168,7 @@
             "p75": 37.572,
             "p95_var95": 40.545,
             "cvar95_expected_shortfall": 41.867,
-            "legacy_p50": 38.111,
+            "legacy_p50": 36.437,
             "pm25_peak_p50": 673.13,
             "pm25_peak_var95": 774.93,
             "pm25_peak_cvar95": 803.51
@@ -2171,7 +2181,7 @@
             "p75": 39.815,
             "p95_var95": 42.971,
             "cvar95_expected_shortfall": 44.69,
-            "legacy_p50": 40.572,
+            "legacy_p50": 38.666,
             "pm25_peak_p50": 717.61,
             "pm25_peak_var95": 832.74,
             "pm25_peak_cvar95": 868.66
@@ -2184,7 +2194,7 @@
             "p75": 42.077,
             "p95_var95": 45.767,
             "cvar95_expected_shortfall": 47.549,
-            "legacy_p50": 43.108,
+            "legacy_p50": 40.999,
             "pm25_peak_p50": 763.91,
             "pm25_peak_var95": 894.04,
             "pm25_peak_cvar95": 934.8
@@ -2197,7 +2207,7 @@
             "p75": 44.506,
             "p95_var95": 48.83,
             "cvar95_expected_shortfall": 50.83,
-            "legacy_p50": 45.767,
+            "legacy_p50": 43.42,
             "pm25_peak_p50": 814.21,
             "pm25_peak_var95": 960.92,
             "pm25_peak_cvar95": 1007.43
@@ -2210,7 +2220,7 @@
             "p75": 47.072,
             "p95_var95": 51.606,
             "cvar95_expected_shortfall": 54.009,
-            "legacy_p50": 48.63,
+            "legacy_p50": 46.048,
             "pm25_peak_p50": 868.83,
             "pm25_peak_var95": 1035.6,
             "pm25_peak_cvar95": 1083.15
@@ -2223,7 +2233,7 @@
             "p75": 49.802,
             "p95_var95": 54.993,
             "cvar95_expected_shortfall": 57.556,
-            "legacy_p50": 51.595,
+            "legacy_p50": 48.78,
             "pm25_peak_p50": 925.06,
             "pm25_peak_var95": 1109.66,
             "pm25_peak_cvar95": 1169.08
@@ -2236,7 +2246,7 @@
             "p75": 52.664,
             "p95_var95": 58.138,
             "cvar95_expected_shortfall": 61.05,
-            "legacy_p50": 54.727,
+            "legacy_p50": 51.679,
             "pm25_peak_p50": 987.45,
             "pm25_peak_var95": 1193.09,
             "pm25_peak_cvar95": 1260.14
@@ -2249,7 +2259,7 @@
             "p75": 55.749,
             "p95_var95": 61.979,
             "cvar95_expected_shortfall": 65.157,
-            "legacy_p50": 58.08,
+            "legacy_p50": 54.798,
             "pm25_peak_p50": 1052.54,
             "pm25_peak_var95": 1283.65,
             "pm25_peak_cvar95": 1352.76
@@ -2262,7 +2272,7 @@
             "p75": 58.967,
             "p95_var95": 65.616,
             "cvar95_expected_shortfall": 68.925,
-            "legacy_p50": 61.61,
+            "legacy_p50": 58.074,
             "pm25_peak_p50": 1122.52,
             "pm25_peak_var95": 1378.74,
             "pm25_peak_cvar95": 1459.01

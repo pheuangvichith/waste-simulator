@@ -165,6 +165,7 @@ def run_experiment_b_teleportation(engine: GeoWasteEngine) -> dict[str, Any]:
             lfg_capture_efficiency=0.0,
             urban_growth_rate=0.035,
             per_capita_growth=0.012,
+            base_waste_density_override=vte.base_waste_density_kg_km2_day,
         )
         sim = engine.simulate(
             loc,
@@ -362,6 +363,46 @@ def verify_parity_and_physics(engine: GeoWasteEngine, exp_b: dict[str, Any], pre
     assert zmap["tropical_wet"]["k_fast_per_yr"] > zmap["temperate_wet"]["k_fast_per_yr"] > zmap["arid_dry"]["k_fast_per_yr"] > zmap["boreal_subarctic"]["k_fast_per_yr"]
     assert zmap["boreal_subarctic"]["year15_legacy_stock_tons_km2"] > zmap["arid_dry"]["year15_legacy_stock_tons_km2"] > zmap["temperate_wet"]["year15_legacy_stock_tons_km2"] > zmap["tropical_wet"]["year15_legacy_stock_tons_km2"]
     assert zmap["tropical_wet"]["year0_decay_flux_t_km2_yr"] > zmap["temperate_wet"]["year0_decay_flux_t_km2_yr"] > zmap["arid_dry"]["year0_decay_flux_t_km2_yr"] > zmap["boreal_subarctic"]["year0_decay_flux_t_km2_yr"]
+    assert zmap["tropical_wet"]["year15_ghg_legacy"] > zmap["temperate_wet"]["year15_ghg_legacy"] > zmap["arid_dry"]["year15_ghg_legacy"] > zmap["boreal_subarctic"]["year15_ghg_legacy"], (
+        f"Climate legacy GHG inverted: {zmap}"
+    )
+
+    # Zero-growth steady-state sanity across all 4 climates (<1% transient drift)
+    vte = engine.from_preset("laos_vientiane_prefecture")
+    for zid in CLIMATE_PROFILES:
+        loc_z = engine.from_custom(
+            name=f"zero_growth_{zid}",
+            latitude=vte.latitude,
+            area_km2=vte.area_km2,
+            population=vte.population,
+            msw_kg_per_capita_day=vte.msw_kg_per_capita_day,
+            base_state=vte.base_state,
+            climate_zone=zid,
+            organic_share=vte.organic_share,
+            paper_share=vte.paper_share,
+            base_waste_density_override=vte.base_waste_density_kg_km2_day,
+        )
+        res_z = engine.simulate(loc_z, target_state=loc_z.base_state, growth_rate=0.0, per_capita_growth=0.0, hist_growth_rate=0.0, years=15)
+        assert abs(res_z.trajectory[-1]["legacy_decay_index"] - 1.0) <= 0.01, f"Spin-up transient in {zid}: {res_z.trajectory[-1]}"
+
+    # Zero-disposal transition stability (no 1e-9 blow-up or -35% Year-0 cliff)
+    for iso in ["VNM", "KHM", "PHL"]:
+        loc_zero = engine.from_country(iso)
+        sim_zero = engine.simulate(loc_zero, target_state={"pct_landfill": 0.30}, ramp_years=5, years=15)
+        assert sim_zero.trajectory[0]["emission_with_legacy"] == sim_zero.trajectory[0]["emission_lfg_adjusted"], (
+            f"Year-0 cliff on {iso}: {sim_zero.trajectory[0]}"
+        )
+        assert sim_zero.trajectory[-1]["emission_with_legacy"] < 1000.0, f"Blow-up on {iso}: {sim_zero.trajectory[-1]}"
+
+    # City adapter sanity + policy reduction across all 10 cities
+    bkk = engine.from_preset("asean_bangkok")
+    han = engine.from_preset("asean_hanoi")
+    assert bkk.base_state["collection_rate"] >= 0.99 and bkk.base_state["pct_open_dump"] == 0.0, bkk.base_state
+    assert han.base_state["collection_rate"] >= 0.90, han.base_state
+    for pid, pdata in presets_out.items():
+        bau15 = pdata["bau"]["year15"]["emission_lfg_adjusted"]
+        pol15 = pdata["policy_action"]["year15"]["emission_lfg_adjusted"]
+        assert pol15 <= bau15, f"Policy increased GHG for {pid}: pol={pol15} > bau={bau15}"
 
     # LFG capture strictly reduces effective GHG for USA/EU presets
     for pid in ["usa_seattle", "europe_berlin"]:
@@ -390,12 +431,16 @@ def make_chart12(
     # Panel A: Leave-One-Climate-Zone-Out Portability
     ax_a = axes[0, 0]
     df_a = pd.DataFrame(exp_a["leave_one_climate_zone_out"])
-    short_z = {
-        "tropical_wet": "Tropical Wet\n(n=62)",
-        "arid_dry": "Arid Dry\n(n=15)",
-        "temperate_wet": "Temperate Wet\n(n=42)",
-        "boreal_subarctic": "Boreal Cold\n(n=7)",
+    zone_short_names = {
+        "tropical_wet": "Tropical Wet",
+        "arid_dry": "Arid Dry",
+        "temperate_wet": "Temperate Wet",
+        "boreal_subarctic": "Boreal Cold",
     }
+    x_labels_a = [
+        f"{zone_short_names[row['climate_zone']]}\n(n={int(row['n_countries'])})"
+        for _, row in df_a.iterrows()
+    ]
     x_a = np.arange(len(df_a))
     w_a = 0.36
     b1 = ax_a.bar(x_a - w_a / 2, df_a["core5_r2"], width=w_a, color="#2563eb", label="Invariant Core_5 (Selected Engine)")
@@ -405,7 +450,7 @@ def make_chart12(
     for bar, val in zip(b2, df_a["core5_plus_k_r2"]):
         ax_a.text(bar.get_x() + bar.get_width() / 2, val + 0.02, f"{val:.2f}", ha="center", fontsize=8.0, color="#475569")
     ax_a.set_xticks(x_a)
-    ax_a.set_xticklabels([short_z[z] for z in df_a["climate_zone"]], fontsize=8.8)
+    ax_a.set_xticklabels(x_labels_a, fontsize=8.8)
     ax_a.set_ylim(0, 1.05)
     ax_a.set_ylabel("Out-of-Climate Held-Out R2 (log1p GHG)")
     ax_a.set_title("A. Leave-One-Climate-Zone-Out Invariance Proof", fontweight="bold")
@@ -542,7 +587,7 @@ def write_report(
     ])
     for c in exp_c["cities_table"]:
         lines.append(
-            f"| {c['name']} | {c['climate_zone']} | {c['wd0_kg_km2_day']} | {c['organic_pct']}%/{c['paper_pct']}% | "
+            f"| {c['name']} | {c['climate_zone']} | {c['wd0_kg_km2_day']:.2f} | {c['organic_pct']}%/{c['paper_pct']}% | "
             f"{c['lfg_capture_pct']:.0f}% | {c['urb_growth_pct']:.2f}% | {c['yr0_ghg_lfg']:.2f} | {c['bau_yr15_ghg_lfg']:.2f} | "
             f"{c['pol_yr15_ghg_lfg']:.2f} | {c['bau_tip_yr']} |"
         )
