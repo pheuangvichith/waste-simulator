@@ -14,7 +14,7 @@
 | **Advanced Math: Entropy & Field-Calibrated Jump-Diffusion SDE** | **Done** | วิเคราะห์ Shannon Entropy (`126` ประเทศ), JSD Distance สู่ Best-Case, Mutual Information (bits), 55-Yr EDGAR Dynamics (`1970–2024`, PE3/Spectral/Hurst R/S) และ Merton Jump-Diffusion + OU SDE `5,000` เส้นทาง × `180` เดือน (`VaR_95`, `CVaR_95`, Survival `S(t)`, Vasicek `h(E_t)`, Lyapunov) ใน [phase2_entropy_stochastic_report.md](ds-pipeline/data/processed/phase2_entropy_stochastic_report.md) |
 | **Portable Geo-Climate Engine (`feat/geo-climate-engine`)** | **Done** | แยกโมดูล [geo_waste_engine.py](ds-pipeline/engine/geo_waste_engine.py) (`Core_5` คงที่ + 6 ตัวแปรภูมิภาค: IPCC `k`, องค์ประกอบท้องถิ่น, `LFG Capture`, `WTE` vs เผา, ฤดูกาล/หิมะ/ซีกโลก, `SP.URB.GROW`) ทดสอบ `10` เมืองโลก + `126/126` ประเทศผ่านครบ & ตรงกับเวียงจันทน์เดิม `100%` (`<= 0.005`) |
 | **Web Handoff Package (`web-simulator/`)** | **Done (Ready for Web Dev)** | ส่งมอบ [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (ไม่ถูกแก้ใน branch นี้) + [geo_engine_presets.json](web-simulator/src/data/geo_engine_presets.json) + [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) |
-| **Presentation Script, Charts & Team Zip Bundle** | **Done** | กราฟ 300 DPI `12` รูป (`01_`–`12_`) + [presentation_script_10slides.md](presentation-assets/presentation_script_10slides.md) + [summary_report.md](presentation-assets/summary_report.md) |
+| **Presentation Charts & Team Zip Bundle** | **Done** | กราฟ 300 DPI `12` รูป (`01_`–`12_`) + [summary_report.md](presentation-assets/summary_report.md) + [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md) + แพ็ก `.zip` (ลบบทพูดออกชั่วคราวตามคำสั่ง) |
 | **Phase 3: Interactive Web Simulator UI** | **Delegated** | อยู่ระหว่างการพัฒนาโดยทีมเว็บของผู้ใช้งานโดยอ้างอิงจาก `WEB_HANDOFF_SPEC.md` และ `model_artifacts.json` |
 
 ---
@@ -74,5 +74,5 @@
 - **Plan, Engine & Scripts:** [PROJECT_PLAN.md](PROJECT_PLAN.md), [geo_waste_engine.py](ds-pipeline/engine/geo_waste_engine.py), `ds-pipeline/scripts/00_`..`05_`, [06_run_geo_climate_engine.py](ds-pipeline/scripts/06_run_geo_climate_engine.py)
 - **Processed Outputs & Reports:** `clean_merged_dataset.csv`, `vientiane_reference.json`, `stress_test_results.json`, `entropy_stochastic_results.json`, `geo_climate_engine_results.json`, `phase1_..phase2_*.md`
 - **Web Handoff:** [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (ไม่ถูกแก้), [geo_engine_presets.json](web-simulator/src/data/geo_engine_presets.json) (`10` เมืองโลก), [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md)
-- **Presentation Assets (`presentation-assets/`):** `01_`–`12_geo_climate_engine_portability.png` (`12` ไฟล์ 300 DPI) + `presentation_script_10slides.md` + `summary_report.md` + `story_and_methodology_plain.md`
+- **Presentation Assets (`presentation-assets/`):** `01_`–`12_geo_climate_engine_portability.png` (`12` ไฟล์ 300 DPI) + `summary_report.md` + `story_and_methodology_plain.md`
 - **Team Handoff Export (reproducible via `04_`):** `handoff-bundle/` และ `sic-waste-simulator-handoff.zip`
