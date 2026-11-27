@@ -1,7 +1,7 @@
 # Project Progress & Baseline Checkpoint (`sic-waste-simulator`)
 
 **โปรเจกต์:** Cross-Regional Waste Density & Waste-Sector Emission Simulator (ศูนย์ SIC 2026 — *"Innovation for Better Society"*)
-**Branches / Tags:** `main` (`v0.2-ds-baseline`) | `feat/ds-v2-full-scope` (`v0.3-ds-v2-full-scope`, `v0.4-ds-handoff-ready`, `v0.5-team-handoff-package`)
+**Branches / Tags:** `main` (`v0.2-ds-baseline`) | `feat/ds-v2-full-scope` (`v0.3-ds-v2-full-scope`, `v0.4-ds-handoff-ready`, `v0.5-team-handoff-package`, `v0.6-entropy-stochastic-math`)
 
 ---
 
@@ -11,8 +11,9 @@
 |---|---|---|
 | **Phase 1: Data Acquisition & Scale Gate** | **Done** | ดึงข้อมูลจริง 100% จาก World Bank (*What a Waste 2.0* + Open Data API 2015–2024) และ EDGAR 2025 AR5 GHG / CH4 + v8.1 AP PM2.5 (`4.C`) พร้อมรายงาน [phase1_data_gate_report.md](ds-pipeline/data/processed/phase1_data_gate_report.md) |
 | **Phase 2: Cleaning, Modeling & 6-Axis Stress Test (v2 Full-Scope)** | **Done** | อัปเกรด K-Means (`k=3`) + Cross-Regional Benchmark + Ridge (`B_phys_5`) + Unified `t=0` + 5-Yr Policy Ramp-Up + Mass Balance + IPCC FOD Legacy Decay + Multi-Pollutant Air Layer (`PM2.5/PM10/BC/CO` + Dry-Season `2.0x`) + Dual Vientiane Spatial Views + 6-Axis Stress Test |
-| **Web Handoff Package (`web-simulator/`)** | **Done (Ready for Web Dev)** | ส่งมอบ [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`16` keys) + คู่มือสมการ/สคีมา/Parity Test Fixtures ใน [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) (ทีมเว็บนำไปพัฒนา UI ต่อได้ทันที) |
-| **Presentation Script, Charts & Team Zip Bundle** | **Done** | กราฟ 300 DPI 9 รูป (`01_`–`09_`) + บทพูดสไลด์ 10 หน้า [presentation_script_10slides.md](presentation-assets/presentation_script_10slides.md) + [summary_report.md](presentation-assets/summary_report.md) + แพ็กเกจส่งเพื่อน (`handoff-bundle/` & `sic-waste-simulator-handoff.zip`) ผ่าน [04_export_handoff_bundle.py](ds-pipeline/scripts/04_export_handoff_bundle.py) |
+| **Advanced Math: Entropy & Field-Calibrated Jump-Diffusion SDE** | **Done** | วิเคราะห์ Shannon Entropy (`126` ประเทศ), JSD Distance สู่ Best-Case, Mutual Information (bits), 55-Yr EDGAR Dynamics (`1970–2024`, PE3/Spectral/Hurst R/S) และ Merton Jump-Diffusion + OU SDE `5,000` เส้นทาง × `180` เดือน (`VaR_95`, `CVaR_95`, Survival `S(t)`, Vasicek `h(E_t)`, Lyapunov) ใน [phase2_entropy_stochastic_report.md](ds-pipeline/data/processed/phase2_entropy_stochastic_report.md) |
+| **Web Handoff Package (`web-simulator/`)** | **Done (Ready for Web Dev)** | ส่งมอบ [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`17` keys; 16 keys เดิมตรง 100% + `entropy_and_stochastic_analysis`) + [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) |
+| **Presentation Script, Charts & Team Zip Bundle** | **Done** | กราฟ 300 DPI `11` รูป (`01_`–`11_`) + [presentation_script_10slides.md](presentation-assets/presentation_script_10slides.md) + [summary_report.md](presentation-assets/summary_report.md) + `sic-waste-simulator-handoff.zip` ผ่าน [04_export_handoff_bundle.py](ds-pipeline/scripts/04_export_handoff_bundle.py) |
 | **Phase 3: Interactive Web Simulator UI** | **Delegated** | อยู่ระหว่างการพัฒนาโดยทีมเว็บของผู้ใช้งานโดยอ้างอิงจาก `WEB_HANDOFF_SPEC.md` และ `model_artifacts.json` |
 
 ---
@@ -52,14 +53,21 @@
   - Bootstrap (`B=1,000`): `log_waste_density` sign `100.0%`, `pct_controlled` `99.4%`, Tipping Point 95% CI `[19.71, 41.43]`
   - Recent Vintage Only (`msw_survey_year >= 2013`, $N=98$): `CV R² = 0.7341`, LAO LLO error `13.01%`
   - Temporal Drift (2018 → 2022 → 2024): `R² = 0.8281 → 0.8013 → 0.7881`
-  - Vientiane Monte Carlo (`2,000 paths`, Moderate Volatility, Simplex + Ramp-Up + Dynamic `c(t)`): 15-Yr Breach Prob = Low **`60.1%`**, BAU **`95.0%`**, High **`98.6%`**
+  - Vientiane Monte Carlo (`2,000` paths, Moderate Volatility, Simplex + Ramp-Up + Dynamic `c(t)`): 15-Yr Breach Prob = Low **`60.1%`**, BAU **`95.0%`**, High **`98.6%`**
+- **Information-Theoretic Entropy & Merton Jump-Diffusion + OU SDE (`5,000` Paths × `180` Months, สอบเทียบจาก EDGAR `1995–2024` & WB `2015–2024`):**
+  - **Vientiane Baseline Entropy (`[0.20, 0.50, 0.10, 0.20]`):** `1.7610 bits` (norm `0.8805`); Policy Action ลด JSD สู่ Best-Case จาก `0.4065 → 0.053 bits` ใน 5 ปี
+  - **Mutual Information (`I(X; log1p(GHG))`):** `Log Waste Density = 1.1989 bits` (`|r|=0.8736`), `Open Burning Proxy = 0.2592 bits`, `Collection Rate = 0.2280 bits`
+  - **55-Yr EDGAR Dynamics (`LAO 1970–2024`):** `8.65 → 191.57 Gg` (`22.15x`), Modern Drift `+6.14%/yr`, Modern Vol `1.74%/yr`, `PE3 = 0.8688`, `Hurst R/S = 0.9579` (`lag1 AC = +0.752`)
+  - **Calibrated SDE Params (`ASEAN 1995–2024`):** `sigma_W = 2.92%/yr`, Jump Rate `lambda = 0.069/yr`, `mu_J = +0.06%`, `sigma_J = 4.47%`, `OU(theta=0.80, sigma=2.5%)`
+  - **SDE Survival `S(t < 29.40)` & Tail Risk (Yr 15):** Low `S(5y)=99.24%, S(15y)=30.9%` (`VaR95=35.80, CVaR95=37.51, Lambda=+0.0131`) | BAU `S(5y)=16.90%, S(15y)=0.0%` (`Cross P50=3.75y, VaR95=53.83, CVaR95=56.37, Lambda=+0.0399`) | High `S(5y)=6.54%, S(15y)=0.0%` (`Cross P50=3.25y, VaR95=65.62, CVaR95=68.93, Lambda=+0.0526`)
+  - **Vasicek Differential Entropy Growth (`t=1 → 15`):** Low `1.94 → 3.75 bits`, BAU `2.02 → 4.31 bits`, High `2.01 → 4.60 bits`
 
 ---
 
 ## 3. โครงสร้างไฟล์หลักที่มีอยู่ตอนนี้
 
-- **Plan & Scripts:** [PROJECT_PLAN.md](PROJECT_PLAN.md), `ds-pipeline/requirements.txt`, `ds-pipeline/scripts/00_fetch_raw_data.py`, `ds-pipeline/scripts/01_data_gate_audit.py`, `ds-pipeline/scripts/01_prepare_data.py`, `ds-pipeline/scripts/02_train_and_export.py`, `ds-pipeline/scripts/03_stress_test_volatility.py`, [04_export_handoff_bundle.py](ds-pipeline/scripts/04_export_handoff_bundle.py)
-- **Processed Outputs & Reports:** `ds-pipeline/data/processed/clean_merged_dataset.csv`, `vientiane_reference.json`, `stress_test_results.json`, `phase1_data_gate_report.md`, `phase2_modeling_report.md`, `phase2_stress_test_report.md`
-- **Web Handoff:** [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`16` keys, `v2-full-scope` + `stress_test_summary`), [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md)
-- **Presentation Assets (`presentation-assets/`):** `01_eda_waste_vs_emissions.png` ถึง `09_cross_regional_and_social_impact.png` (9 ไฟล์ 300 DPI) + [presentation_script_10slides.md](presentation-assets/presentation_script_10slides.md) + [summary_report.md](presentation-assets/summary_report.md) + [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md)
+- **Plan & Scripts:** [PROJECT_PLAN.md](PROJECT_PLAN.md), `ds-pipeline/requirements.txt`, `ds-pipeline/scripts/00_fetch_raw_data.py`, `ds-pipeline/scripts/01_data_gate_audit.py`, `ds-pipeline/scripts/01_prepare_data.py`, `ds-pipeline/scripts/02_train_and_export.py`, `ds-pipeline/scripts/03_stress_test_volatility.py`, [04_export_handoff_bundle.py](ds-pipeline/scripts/04_export_handoff_bundle.py), [05_entropy_and_stochastic_math.py](ds-pipeline/scripts/05_entropy_and_stochastic_math.py)
+- **Processed Outputs & Reports:** `ds-pipeline/data/processed/clean_merged_dataset.csv`, `vientiane_reference.json`, `stress_test_results.json`, `entropy_stochastic_results.json`, `phase1_data_gate_report.md`, `phase2_modeling_report.md`, `phase2_stress_test_report.md`, [phase2_entropy_stochastic_report.md](ds-pipeline/data/processed/phase2_entropy_stochastic_report.md)
+- **Web Handoff:** [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`17` keys, `v2-full-scope` + `stress_test_summary` + `entropy_and_stochastic_analysis`), [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md)
+- **Presentation Assets (`presentation-assets/`):** `01_eda_waste_vs_emissions.png` ถึง `11_stochastic_sde_entropy_and_tail_risk.png` (11 ไฟล์ 300 DPI) + [presentation_script_10slides.md](presentation-assets/presentation_script_10slides.md) + [summary_report.md](presentation-assets/summary_report.md) + [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md)
 - **Team Handoff Export (reproducible via `04_`):** `handoff-bundle/` และ `sic-waste-simulator-handoff.zip`

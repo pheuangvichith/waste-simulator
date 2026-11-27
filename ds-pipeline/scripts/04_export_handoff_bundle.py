@@ -56,10 +56,10 @@ def write_team_readme(dst: Path) -> None:
 - [`01_presentation_script_10slides.md`](presentation/01_presentation_script_10slides.md) — **บทพูด + ข้อความใส่สไลด์ครบทั้ง 10 หน้า** (คุมเวลา 10:00 นาที) + โพยตอบคำถาม Q&A 7 ข้อ
 - [`02_summary_report_numbers.md`](presentation/02_summary_report_numbers.md) — ตารางตัวเลขจริงทั้งหมด (เทียบโมเดล, กลุ่มประเทศ, เวียงจันทน์ 2 สเกล, Monte Carlo, Social Co-Benefits)
 - [`03_story_and_methodology_plain.md`](presentation/03_story_and_methodology_plain.md) — สรุปหัวข้อ & ขบวนการ 5 ก้าวแบบภาษาคนทั่วไป (ไว้อ่านเข้าใจภาพรวมใน 2 นาที)
-- `charts/01_*.png` ถึง `charts/09_*.png` — รูปกราฟความละเอียดสูง **300 DPI ครบ 9 รูป** (พร้อมวางลง PowerPoint / Canva ได้เลย)
+- `charts/01_*.png` ถึง `charts/11_*.png` — รูปกราฟความละเอียดสูง **300 DPI ครบ 11 รูป** (พร้อมวางลง PowerPoint / Canva ได้เลย รวมถึงกราฟ Entropy & Jump-Diffusion SDE)
 
 ### B. เพื่อนที่รับหน้าที่ทำหน้าเว็บ → เปิดโฟลเดอร์ `web-handoff/`
-- [`model_artifacts.json`](web-handoff/model_artifacts.json) — ไฟล์ข้อมูลกลางหนึ่งเดียว (`16` keys: ค่าสัมประสิทธิ์ Ridge, 126 ประเทศ, 7 ภูมิภาค + ASEAN, เส้นจำลอง 2 สเกล, Social Co-Benefits, Monte Carlo & Tornado)
+- [`model_artifacts.json`](web-handoff/model_artifacts.json) — ไฟล์ข้อมูลกลางหนึ่งเดียว (`17` keys: ค่าสัมประสิทธิ์ Ridge, 126 ประเทศ, 7 ภูมิภาค + ASEAN, เส้นจำลอง 2 สเกล, Social Co-Benefits, Monte Carlo & Tornado และชุดวิเคราะห์ Entropy & SDE)
 - [`WEB_HANDOFF_SPEC.md`](web-handoff/WEB_HANDOFF_SPEC.md) — คู่มือสคีมา + โค้ดสูตรคำนวณฝั่ง Client (`JS/TS`) + **ตาราง Parity Test Fixtures** สำหรับเช็กว่าเลขบนเว็บตรงกับ Python (`<= 0.01`) และคำแนะนำให้เว็บทำงานแบบ **Offline 100%**
 
 ### C. ข้อมูลดิบคลีน & ตารางสำหรับเปิดใน Excel → เปิดโฟลเดอร์ `datasets/`
@@ -68,10 +68,10 @@ def write_team_readme(dst: Path) -> None:
 - `cross_regional_benchmarks.csv` — ตารางเปรียบเทียบ **7 ภูมิภาค World Bank + ASEAN** (`8` แถว)
 - `laos_and_peers_benchmark.csv` — ข้อมูลเปรียบเทียบ **ลาว + 9 ประเทศคู่เทียบ** (`LAO, THA, VNM, KHM, IDN, PHL, IND, JPN, KOR, SGP`)
 - `social_co_benefits_summary.csv` — ตารางสรุปผลประโยชน์ต่อสังคม 15 ปี (`Policy Action` vs `BAU`)
-- `vientiane_reference.json` และ `stress_test_results.json` — ข้อมูลอ้างอิงฉบับเต็ม
+- `vientiane_reference.json`, `stress_test_results.json`, และ `entropy_stochastic_results.json` — ข้อมูลอ้างอิงฉบับเต็ม
 
 ### D. เอกสารวิชาการ & แผนโปรเจกต์ → เปิดโฟลเดอร์ `reports/`
-- `phase1_data_gate_report.md`, `phase2_modeling_report.md`, `phase2_stress_test_report.md`, `PROJECT_PLAN.md`, `PROGRESS.md`
+- `phase1_data_gate_report.md`, `phase2_modeling_report.md`, `phase2_stress_test_report.md`, `phase2_entropy_stochastic_report.md`, `PROJECT_PLAN.md`, `PROGRESS.md`
 
 ---
 
@@ -162,8 +162,8 @@ def main() -> None:
     copy_verified(PRES_DIR / "summary_report.md", pres_out / "02_summary_report_numbers.md")
     copy_verified(PRES_DIR / "story_and_methodology_plain.md", pres_out / "03_story_and_methodology_plain.md")
 
-    chart_files = sorted(PRES_DIR.glob("0[1-9]_*.png"))
-    assert len(chart_files) == 9, f"Expected 9 presentation PNGs, found {len(chart_files)}"
+    chart_files = sorted(PRES_DIR.glob("[0-9][0-9]_*.png"))
+    assert len(chart_files) == 11, f"Expected 11 presentation PNGs, found {len(chart_files)}"
     for ch in chart_files:
         copy_verified(ch, charts_out / ch.name)
 
@@ -176,12 +176,18 @@ def main() -> None:
     copy_verified(DS_PROCESSED / "clean_merged_dataset.csv", data_out / "clean_merged_dataset.csv")
     copy_verified(DS_PROCESSED / "vientiane_reference.json", data_out / "vientiane_reference.json")
     copy_verified(DS_PROCESSED / "stress_test_results.json", data_out / "stress_test_results.json")
+    copy_verified(DS_PROCESSED / "entropy_stochastic_results.json", data_out / "entropy_stochastic_results.json")
 
     artifacts = json.loads(src_artifacts.read_text(encoding="utf-8"))
     csv_counts = export_excel_csvs(artifacts, data_out)
 
     # Technical reports & project docs
-    for fname in ["phase1_data_gate_report.md", "phase2_modeling_report.md", "phase2_stress_test_report.md"]:
+    for fname in [
+        "phase1_data_gate_report.md",
+        "phase2_modeling_report.md",
+        "phase2_stress_test_report.md",
+        "phase2_entropy_stochastic_report.md",
+    ]:
         copy_verified(DS_PROCESSED / fname, rep_out / fname)
     copy_verified(ROOT_DIR / "PROJECT_PLAN.md", rep_out / "PROJECT_PLAN.md")
     copy_verified(ROOT_DIR / "PROGRESS.md", rep_out / "PROGRESS.md")
@@ -213,6 +219,8 @@ def main() -> None:
         "sic-waste-simulator-handoff/datasets/social_co_benefits_summary.csv",
         "sic-waste-simulator-handoff/datasets/vientiane_reference.json",
         "sic-waste-simulator-handoff/datasets/stress_test_results.json",
+        "sic-waste-simulator-handoff/datasets/entropy_stochastic_results.json",
+        "sic-waste-simulator-handoff/reports/phase2_entropy_stochastic_report.md",
         *[f"sic-waste-simulator-handoff/presentation/charts/{ch.name}" for ch in chart_files],
     ]
     missing = [r for r in required_in_zip if r not in names]
