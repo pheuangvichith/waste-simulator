@@ -1,26 +1,30 @@
 #!/usr/bin/env python3
 """
-Step 07: Scientific Hardening & Peer-Review Defensibility Suite.
+Step 07: Scientific Hardening & Peer-Review Defensibility Suite (v1.2-qa-certified).
 
 Addresses rigorous scientific & statistical review criteria:
-  1. Area-Decoupled & Confounder Sensitivity Audit (N=126, 5x10 Repeated CV):
-       Tests Total GHG ~ Total MSW (no shared area denominator), + log(Area),
+  1. Area-Decoupled & Confounder Sensitivity Audit (N=126, 5x10 Nested RidgeCV):
+       Matches 02_train_and_export.py identically with nested RidgeCV across
+       Total GHG ~ Total MSW (no shared area denominator), + log(Area),
        intensity GHG/ton, and Income/Region fixed-effect controls.
   2. True IPCC 2006 Tier-2 Stoichiometric Process Cross-Check:
-       Independent physics simulation (DOC, DOCf, MCF, F=0.5, 16/12, GWP=28)
-       across Vientiane Prefecture, Urban Core, and Laos national baseline.
-  3. Full Bootstrap 95% Prediction Bands (B=1,000 replicates, t=0..15):
-       Computes P02.5, P25, P50, P75, P97.5 per year for every scenario curve
-       across both Vientiane spatial views.
-  4. Training Extrapolation Bounds & City Classification:
-       Flags every location against empirical P95 = 1,014.49 kg/km2/day threshold.
+       Independent physics simulation (food/yard/paper/wood DOC pools, DOCf, MCF,
+       F=0.5, 16/12, GWP=28, strict mass conservation) across Vientiane Prefecture,
+       Urban Core (retaining compact 16-pt trajectories), and Laos national baseline.
+  3. Bootstrap 95% Parameter CI & Full 95% Prediction Intervals (B=1,000, t=0..15):
+       Computes exact deterministic Ridge point, 95% Param CI [p025..p975] of the
+       conditional median (bit-identical to Step 03 Axis 2), and Full 95% Cross-Country
+       Prediction Interval [pred_pi_p025, pred_pi_p975] via 10 OOF RidgeCV log1p
+       residuals per bootstrap draw (10,000 draws/year).
+  4. Training Extrapolation Bounds & City / Trajectory Classification:
+       Flags every location and 15-yr Vientiane trajectory against P95 = 1,014.49 kg/km2/day.
 
 Outputs:
   - ds-pipeline/data/processed/scientific_hardening_results.json
   - ds-pipeline/data/processed/phase2_scientific_hardening_report.md
   - presentation-assets/13_scientific_hardening_ipcc_and_decoupling.png (300 DPI)
-  - web-simulator/src/data/model_artifacts.json (attaches 18th key 'scientific_hardening' cleanly)
-  - web-simulator/src/data/geo_engine_presets.json (attaches extrapolation bounds & per-city status)
+  - web-simulator/src/data/model_artifacts.json (updates ONLY key #18 'scientific_hardening')
+  - web-simulator/src/data/geo_engine_presets.json (updates extrapolation_bounds & per-city status)
 """
 
 from __future__ import annotations
@@ -39,7 +43,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from sklearn.linear_model import Ridge
+from sklearn.linear_model import Ridge, RidgeCV
 from sklearn.metrics import r2_score, root_mean_squared_error
 from sklearn.model_selection import RepeatedKFold
 from sklearn.pipeline import Pipeline
@@ -53,13 +57,16 @@ if str(BASE_DIR) not in sys.path:
 from engine.ipcc_fod_process import IPCCProcessConfig, simulate_ipcc_tier2_fod
 
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
+RAW_DIR = BASE_DIR / "data" / "raw"
 ASSETS_DIR = PROJECT_DIR / "presentation-assets"
 WEB_ARTIFACTS_PATH = PROJECT_DIR / "web-simulator" / "src" / "data" / "model_artifacts.json"
 GEO_PRESETS_PATH = PROJECT_DIR / "web-simulator" / "src" / "data" / "geo_engine_presets.json"
 CLEAN_CSV = PROCESSED_DIR / "clean_merged_dataset.csv"
+RAW_WAW_COUNTRY_CSV = RAW_DIR / "wb_what_a_waste_country.csv"
 STRESS_JSON = PROCESSED_DIR / "stress_test_results.json"
 
 RANDOM_STATE = 42
+RIDGE_ALPHAS = [0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0]
 
 
 def sanitize_for_json(obj: Any) -> Any:
@@ -91,11 +98,11 @@ def _safe_median_ape(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 
 
 # ---------------------------------------------------------------------------
-# 1. Area-Decoupled & Confounder Sensitivity Audit
+# 1. Area-Decoupled & Confounder Sensitivity Audit (Nested RidgeCV)
 # ---------------------------------------------------------------------------
 
-def run_area_decoupled_audit(df: pd.DataFrame, ridge_alpha: float = 2.0) -> dict[str, Any]:
-    print("[HARDENING 1] Running Area-Decoupled & Confounder Sensitivity Audit (8 specs x 50 folds) ...")
+def run_area_decoupled_audit(df: pd.DataFrame) -> dict[str, Any]:
+    print("[HARDENING 1] Running Area-Decoupled & Confounder Sensitivity Audit (8 specs x 50 nested RidgeCV folds) ...")
     rkf = RepeatedKFold(n_splits=5, n_repeats=10, random_state=RANDOM_STATE)
 
     mgmt_cols = ["pct_open_dump", "pct_landfill", "pct_controlled", "collection_rate"]
@@ -185,14 +192,14 @@ def run_area_decoupled_audit(df: pd.DataFrame, ridge_alpha: float = 2.0) -> dict
     for spec_id, label, X, feat_names, y_orig, y_log in specs:
         r2s, rmses, mdapes = [], [], []
         for tr, te in rkf.split(X):
-            pipe = Pipeline([("s", StandardScaler()), ("m", Ridge(alpha=ridge_alpha))]).fit(X[tr], y_log[tr])
+            pipe = Pipeline([("s", StandardScaler()), ("m", RidgeCV(alphas=RIDGE_ALPHAS))]).fit(X[tr], y_log[tr])
             pred_log = pipe.predict(X[te])
             pred_orig = np.maximum(np.expm1(pred_log), 0.0)
             r2s.append(float(r2_score(y_log[te], pred_log)))
             rmses.append(float(root_mean_squared_error(y_log[te], pred_log)))
             mdapes.append(_safe_median_ape(y_orig[te], pred_orig))
 
-        full = Pipeline([("s", StandardScaler()), ("m", Ridge(alpha=ridge_alpha))]).fit(X, y_log)
+        full = Pipeline([("s", StandardScaler()), ("m", RidgeCV(alphas=RIDGE_ALPHAS))]).fit(X, y_log)
         coef_map = {f: float(c) for f, c in zip(feat_names, full.named_steps["m"].coef_)}
         rows.append(
             {
@@ -213,18 +220,36 @@ def run_area_decoupled_audit(df: pd.DataFrame, ridge_alpha: float = 2.0) -> dict
 
     r_total_msw = float(np.corrcoef(log_msw[:, 0], y_tot_log)[0, 1])
     r_dens = float(np.corrcoef(log_wd[:, 0], y_dens_log)[0, 1])
+
+    spec_map = {r["spec_id"]: r for r in rows}
+    base_row = spec_map["density_baseline"]
+    tot_row = spec_map["total_no_area"]
+    inc_row = spec_map["density_plus_income_controls"]
+    reg_row = spec_map["density_plus_region_controls"]
+    int_row = spec_map["intensity_per_ton_mgmt_only"]
+    coll_drop_pct = (1.0 - (inc_row["coef_collection_rate"] / base_row["coef_collection_rate"])) * 100.0
+
+    interpretation = (
+        f"Removing land area completely (Total GHG ~ Total MSW + mgmt4) raises nested RidgeCV R2 from "
+        f"{base_row['cv_r2']:.4f} (+/-{base_row['cv_r2_std']:.4f}) to {tot_row['cv_r2']:.4f} "
+        f"(+/-{tot_row['cv_r2_std']:.4f}; Pearson r={r_total_msw:.4f}), confirming that per-km2 predictive "
+        f"skill is driven by physical waste mass rather than shared-denominator coupling. Under Income controls "
+        f"(CV R2={inc_row['cv_r2']:.4f}) and WB Region controls (CV R2={reg_row['cv_r2']:.4f}), pct_controlled "
+        f"remains strongly negative ({inc_row['coef_pct_controlled']:+.4f} and {reg_row['coef_pct_controlled']:+.4f} "
+        f"vs baseline {base_row['coef_pct_controlled']:+.4f}), whereas collection_rate attenuates by "
+        f"{coll_drop_pct:.1f}% under Income controls ({base_row['coef_collection_rate']:+.4f} -> "
+        f"{inc_row['coef_collection_rate']:+.4f}), reflecting income/GDP confounding in cross-section. Pure "
+        f"per-ton intensity CV R2={int_row['cv_r2']:.4f} further underscores that policy sliders represent "
+        f"empirical scenario associations rather than RCT causal estimates."
+    )
+
     return {
         "n_samples": int(len(df)),
-        "cv_protocol": "5-Fold x 10 Repeated K-Fold (Ridge alpha=2.0)",
+        "cv_protocol": "5-Fold x 10 Repeated K-Fold (Nested RidgeCV alphas=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0])",
         "pearson_r_log_total_msw_vs_total_ghg": round(r_total_msw, 4),
         "pearson_r_log_waste_density_vs_ghg_density": round(r_dens, 4),
         "specifications": rows,
-        "interpretation": (
-            "Removing land area completely (Total GHG ~ Total MSW + mgmt4) raises CV R2 from 0.7776 to 0.8404 "
-            "(Pearson r=0.9094), confirming that per-km2 predictive skill is driven by physical waste mass rather than "
-            "shared-denominator coupling. Management coefficients remain stable under Income/Region controls, though "
-            "pure per-ton intensity CV R2=0.1326 highlights why policy sliders represent empirical scenarios rather than RCT causal estimates."
-        ),
+        "interpretation": interpretation,
     }
 
 
@@ -236,13 +261,14 @@ def run_true_ipcc_tier2_comparison(
     df: pd.DataFrame,
     artifacts: dict[str, Any],
 ) -> dict[str, Any]:
-    print("[HARDENING 2] Computing True IPCC 2006 Tier-2 Stoichiometric FOD Cross-Check ...")
+    print("[HARDENING 2] Computing Mass-Conserved True IPCC 2006 Tier-2 Stoichiometric FOD Cross-Check ...")
     vte_base = artifacts["vientiane_baseline"]
     presets = artifacts["scenarios_presets"]
     vte_cfg = IPCCProcessConfig(
         food_share=0.34,
         yard_share=0.30,
         paper_share=0.07,
+        wood_share=0.0,
         mcf_landfill=0.80,
         mcf_open_dump=0.40,
         ox_landfill=0.0,
@@ -294,14 +320,20 @@ def run_true_ipcc_tier2_comparison(
             "process_cars_removed_per_yr": round((avoided_tons / 15.0) / 4.6, 0),
         }
 
-    # National Laos cross-check (pure IPCC defaults vs EDGAR actual)
+    # National Laos cross-check using exact raw What a Waste composition (food, yard, paper, wood)
+    waw_df = pd.read_csv(RAW_WAW_COUNTRY_CSV)
+    lao_raw = waw_df[waw_df["iso3c"] == "LAO"].iloc[0]
+    lao_food = round(float(lao_raw["composition_food_organic_waste_percent"]) / 100.0, 4)
+    lao_yard = round(float(lao_raw["composition_yard_garden_green_waste_percent"]) / 100.0, 4)
+    lao_paper = round(float(lao_raw["composition_paper_cardboard_percent"]) / 100.0, 4)
+    lao_wood = round(float(lao_raw["composition_wood_percent"]) / 100.0, 4)
+
     lao = df[df["iso3c"] == "LAO"].iloc[0]
-    lao_org = float(lao["comp_organic_pct"])
-    lao_pap = float(lao["comp_paper_wood_pct"])
     lao_cfg = IPCCProcessConfig(
-        food_share=lao_org * 0.5,
-        yard_share=lao_org * 0.5,
-        paper_share=lao_pap,
+        food_share=lao_food,
+        yard_share=lao_yard,
+        paper_share=lao_paper,
+        wood_share=lao_wood,
         mcf_landfill=0.80,
         mcf_open_dump=0.40,
         spin_up_years=100,
@@ -322,41 +354,52 @@ def run_true_ipcc_tier2_comparison(
         hist_growth_rate=0.035,
         config=lao_cfg,
     )[0]
+    edgar_lao = float(lao["solid_waste_ghg_t_km2_yr"])
+    rel_diff_pct = ((lao_proc["total_process_ghg_t_km2_yr"] - edgar_lao) / edgar_lao) * 100.0
 
     return {
         "parameters": {
-            "vientiane_composition": {"food": 0.34, "yard": 0.30, "paper": 0.07},
-            "doc_defaults": {"food": 0.15, "yard": 0.20, "paper": 0.40},
-            "k_tropical_wet_per_yr": {"food": 0.185, "yard": 0.100, "paper": 0.070},
+            "vientiane_composition": {"food": 0.34, "yard": 0.30, "paper": 0.07, "wood": 0.0},
+            "laos_national_composition": {"food": lao_food, "yard": lao_yard, "paper": lao_paper, "wood": lao_wood},
+            "doc_defaults": {"food": 0.15, "yard": 0.20, "paper": 0.40, "wood": 0.43},
+            "k_tropical_wet_per_yr": {"food": 0.185, "yard": 0.100, "paper": 0.070, "wood": 0.035},
             "doc_f": 0.50,
             "f_ch4": 0.50,
             "mcf_landfill": 0.80,
+            "mcf_landfill_basis": "Unmanaged deep (>= 5 m) / high water table (IPCC 2006 Vol. 5 Table 3.1)",
             "mcf_open_dump": 0.40,
+            "mcf_open_dump_basis": "Unmanaged shallow (< 5 m) (IPCC 2006 Vol. 5 Table 3.1)",
             "gwp_ch4_ar5": 28.0,
             "open_burn_fossil_co2e_t_per_t": 0.45,
-            "reference": "IPCC 2006 Vol. 5 Ch. 3 (Eq. 3.1-3.6, Tables 2.4, 3.1, 3.3)",
+            "open_burn_ef_basis": "Composite open-burning fossil CO2 + CH4 + N2O EF (IPCC 2006 Vol. 5 Ch. 5 + AR5 GWP=28)",
+            "mass_conservation_rule": "od_net + lf_net + pct_controlled + burn_eff <= 1.0 (open burning drawn first from unaccounted share, then open dump, then landfill)",
+            "scope_note": "Covers IPCC 4.A solid waste disposal CH4 + 4.C open burning; omits 4.B biological treatment & 4.C controlled WTE fossil CO2 (conservative lower bound on controlled scenarios).",
+            "reference": "IPCC 2006 Vol. 5 Ch. 3 & Ch. 5 (Eq. 3.1-3.6, Tables 2.4, 3.1, 3.3)",
         },
         "laos_national_cross_check": {
-            "edgar_actual_t_km2_yr": round(float(lao["solid_waste_ghg_t_km2_yr"]), 4),
+            "edgar_actual_t_km2_yr": round(edgar_lao, 4),
             "ipcc_process_total_t_km2_yr": lao_proc["total_process_ghg_t_km2_yr"],
             "ipcc_ch4_co2e_t_km2_yr": lao_proc["ch4_co2e_t_km2_yr"],
             "ipcc_burn_co2e_t_km2_yr": lao_proc["open_burn_co2e_t_km2_yr"],
+            "effective_disposal_share": lao_proc["effective_disposal_share"],
+            "effective_open_burn_share": lao_proc["effective_open_burn_share"],
+            "relative_diff_pct": round(rel_diff_pct, 2),
         },
         "vientiane_spatial_views": spatial_out,
     }
 
 
 # ---------------------------------------------------------------------------
-# 3. Full Per-Year Bootstrap 95% Prediction Bands (t = 0..15)
+# 3. Bootstrap 95% Parameter CI & Full 95% Cross-Country Prediction Interval
 # ---------------------------------------------------------------------------
 
-def run_full_bootstrap_prediction_bands(
+def run_bootstrap_uncertainty_bands(
     df: pd.DataFrame,
     artifacts: dict[str, Any],
     ridge_alpha: float = 2.0,
     n_boot: int = 1000,
 ) -> dict[str, Any]:
-    print(f"[HARDENING 3] Computing Full Per-Year Bootstrap 95% Prediction Bands (B={n_boot}, t=0..15) ...")
+    print(f"[HARDENING 3] Computing Bootstrap 95% Param CI & Full 95% Pred PI (B={n_boot}, 10,000 draws/yr, t=0..15) ...")
     feat_cols = ["log_waste_density", "pct_open_dump", "pct_landfill", "pct_controlled", "collection_rate"]
     df_work = df.copy()
     df_work["log_waste_density"] = np.log1p(df_work["waste_density_kg_km2_day"])
@@ -364,6 +407,15 @@ def run_full_bootstrap_prediction_bands(
     y_log = np.log1p(df_work["solid_waste_ghg_t_km2_yr"].to_numpy(dtype=float))
     n, p = X.shape
 
+    # Empirical 5x10 nested RidgeCV out-of-fold log1p residuals (1,260 residuals)
+    rkf = RepeatedKFold(n_splits=5, n_repeats=10, random_state=RANDOM_STATE)
+    oof_res_chunks: list[np.ndarray] = []
+    for tr, te in rkf.split(X):
+        cv_pipe = Pipeline([("s", StandardScaler()), ("m", RidgeCV(alphas=RIDGE_ALPHAS))]).fit(X[tr], y_log[tr])
+        oof_res_chunks.append(y_log[te] - cv_pipe.predict(X[te]))
+    oof_residuals = np.concatenate(oof_res_chunks)
+
+    # Non-parametric country-bootstrap (bit-identical to Step 03 Axis 2)
     rng = np.random.default_rng(RANDOM_STATE)
     b_means = np.zeros((n_boot, p), dtype=float)
     b_stds = np.zeros((n_boot, p), dtype=float)
@@ -381,6 +433,7 @@ def run_full_bootstrap_prediction_bands(
         b_ints[b] = float(est.intercept_)
         b_coefs[b] = est.coef_
 
+    rng_resid = np.random.default_rng(4201)
     vte_base = artifacts["vientiane_baseline"]
     presets = artifacts["scenarios_presets"]
     bands_out: dict[str, Any] = {}
@@ -394,6 +447,7 @@ def run_full_bootstrap_prediction_bands(
             g = float(sc["growth_rate"])
             c = float(sc["per_capita_growth"])
             ramp = int(sc["ramp_years"])
+            ridge_traj = vp["scenario_projections"][skey]["trajectory"]
 
             yearly_bands: list[dict[str, float]] = []
             for t in range(16):
@@ -410,32 +464,91 @@ def run_full_bootstrap_prediction_bands(
 
                 x_t = np.array([math.log1p(wd), od, lf, ctrl, coll], dtype=float)
                 z_t = (x_t[None, :] - b_means) / b_stds
-                preds = np.maximum(np.expm1(b_ints + np.sum(z_t * b_coefs, axis=1)), 0.0)
+                log_mu_b = b_ints + np.sum(z_t * b_coefs, axis=1)
+                preds = np.maximum(np.expm1(log_mu_b), 0.0)
+
+                # Draw 10 OOF residuals per bootstrap replicate -> 10,000 draws/year
+                eps = rng_resid.choice(oof_residuals, size=(n_boot, 10), replace=True)
+                pred_pi_draws = np.maximum(np.expm1(log_mu_b[:, None] + eps), 0.0).ravel()
+
+                ridge_pt = round(float(ridge_traj[t]["emission"]), 4)
                 yearly_bands.append(
                     {
                         "year": int(t),
+                        "ridge_point": ridge_pt,
                         "p025": round(float(np.percentile(preds, 2.5)), 2),
                         "p25": round(float(np.percentile(preds, 25.0)), 2),
                         "p50": round(float(np.percentile(preds, 50.0)), 2),
                         "p75": round(float(np.percentile(preds, 75.0)), 2),
                         "p975": round(float(np.percentile(preds, 97.5)), 2),
+                        "pred_pi_p025": round(float(np.percentile(pred_pi_draws, 2.5)), 2),
+                        "pred_pi_p975": round(float(np.percentile(pred_pi_draws, 97.5)), 2),
                     }
                 )
             bands_out[view_key][skey] = yearly_bands
-    return {"n_boot": n_boot, "method": "Non-parametric country-level bootstrap (B=1,000, log1p Ridge alpha=2.0)", "spatial_views": bands_out}
+
+    return {
+        "n_boot": n_boot,
+        "method": "Non-parametric country-level bootstrap (B=1,000, log1p Ridge alpha=2.0) + 5x10 nested RidgeCV OOF log1p residual resampling (10,000 draws/year)",
+        "band_definitions": {
+            "ridge_point": "Deterministic full-sample Ridge(alpha=2.0) conditional median trajectory from vientiane_spatial_presets",
+            "parameter_ci_95": "p025..p975: Bootstrap 95% confidence interval of the conditional median curve (parameter uncertainty only; bit-identical to Step 03 Axis 2)",
+            "prediction_pi_95": "pred_pi_p025..pred_pi_p975: Full 95% cross-country prediction interval combining parameter bootstrap uncertainty with empirical 5x10 nested RidgeCV out-of-fold log1p residual draws (10 draws/replicate = 10,000 draws/year)",
+        },
+        "oof_residual_log1p_summary": {
+            "n_oof_residuals": int(len(oof_residuals)),
+            "mean": round(float(np.mean(oof_residuals)), 4),
+            "std": round(float(np.std(oof_residuals)), 4),
+            "q025": round(float(np.quantile(oof_residuals, 0.025)), 4),
+            "q975": round(float(np.quantile(oof_residuals, 0.975)), 4),
+        },
+        "spatial_views": bands_out,
+    }
 
 
 # ---------------------------------------------------------------------------
-# 4. Extrapolation Bounds & City Classification
+# 4. Extrapolation Bounds & City / Trajectory Classification
 # ---------------------------------------------------------------------------
 
 def build_extrapolation_bounds_and_annotate_presets(
     df: pd.DataFrame,
     geo_presets: dict[str, Any],
+    artifacts: dict[str, Any],
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    print("[HARDENING 4] Computing training waste-density extrapolation bounds (P95 = 1,014.5) ...")
     wd_vals = df["waste_density_kg_km2_day"].to_numpy(dtype=float)
     p95 = float(np.percentile(wd_vals, 95))
+    p95_thresh = round(p95, 2)
+    print(f"[HARDENING 4] Computing training waste-density extrapolation bounds (P95 = {p95_thresh:,.2f} kg/km2/day) ...")
+
+    above_df = df[df["waste_density_kg_km2_day"] > p95].sort_values("waste_density_kg_km2_day", ascending=False)
+    countries_above_p95 = [str(iso) for iso in above_df["iso3c"].tolist()]
+
+    non_micro_row = (
+        df[df["land_area_km2"] >= 5000.0]
+        .sort_values("waste_density_kg_km2_day", ascending=False)
+        .iloc[0]
+    )
+    max_non_micro = {
+        "iso3": str(non_micro_row["iso3c"]),
+        "country": str(non_micro_row["country_name"]),
+        "waste_density": round(float(non_micro_row["waste_density_kg_km2_day"]), 2),
+        "land_area_km2": round(float(non_micro_row["land_area_km2"]), 1),
+    }
+
+    vte_crossings: dict[str, Any] = {}
+    for view_key in ["prefecture", "urban_core"]:
+        vp = artifacts["vientiane_spatial_presets"][view_key]
+        vte_crossings[view_key] = {}
+        for skey in ["low", "mid", "high"]:
+            traj = vp["scenario_projections"][skey]["trajectory"]
+            above_yrs = [int(pt["year"]) for pt in traj if float(pt["waste_density"]) > p95_thresh]
+            vte_crossings[view_key][skey] = {
+                "year0_wd": round(float(traj[0]["waste_density"]), 2),
+                "year15_wd": round(float(traj[-1]["waste_density"]), 2),
+                "crosses_p95": bool(above_yrs),
+                "first_year_above_p95": above_yrs[0] if above_yrs else None,
+            }
+
     bounds = {
         "metric": "waste_density_kg_km2_day",
         "n_training_countries": int(len(wd_vals)),
@@ -445,10 +558,13 @@ def build_extrapolation_bounds_and_annotate_presets(
         "p50": round(float(np.median(wd_vals)), 2),
         "p75": round(float(np.percentile(wd_vals, 75)), 2),
         "p90": round(float(np.percentile(wd_vals, 90)), 2),
-        "p95_warning_threshold": round(p95, 2),
+        "p95_warning_threshold": p95_thresh,
         "p99": round(float(np.percentile(wd_vals, 99)), 2),
         "max": round(float(np.max(wd_vals)), 2),
-        "n_countries_above_p95": int(np.sum(wd_vals > p95)),
+        "n_countries_above_p95": int(len(countries_above_p95)),
+        "countries_above_p95": countries_above_p95,
+        "max_non_microstate_country": max_non_micro,
+        "vientiane_trajectory_p95_crossings": vte_crossings,
     }
 
     city_summary: list[dict[str, Any]] = []
@@ -456,7 +572,7 @@ def build_extrapolation_bounds_and_annotate_presets(
     for pid, pdata in updated_geo["city_presets"].items():
         wd0 = float(pdata["location"]["base_waste_density_kg_km2_day"])
         pct_rank = round(float(np.mean(wd_vals <= wd0) * 100.0), 1)
-        status = "within_training_p95" if wd0 <= bounds["p95_warning_threshold"] else "high_density_extrapolation_warning"
+        status = "within_training_p95" if wd0 <= p95_thresh else "high_density_extrapolation_warning"
         pdata["location"]["extrapolation_status"] = status
         pdata["location"]["training_percentile_rank"] = pct_rank
         city_summary.append(
@@ -477,6 +593,10 @@ def build_extrapolation_bounds_and_annotate_presets(
 # 5. Presentation Chart 13 (300 DPI)
 # ---------------------------------------------------------------------------
 
+def _fmt_loco_val(val: float) -> str:
+    return f"{val:.2f}" if abs(val) < 1.0 else f"{val:.1f}"
+
+
 def make_chart13(
     df: pd.DataFrame,
     decoupled: dict[str, Any],
@@ -489,9 +609,9 @@ def make_chart13(
     print("[CHART] Rendering Presentation Chart 13 (300 DPI) ...")
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     sns.set_theme(style="whitegrid", font_scale=0.92)
-    fig, axes = plt.subplots(2, 2, figsize=(15.5, 10.5), dpi=300)
+    fig, axes = plt.subplots(2, 2, figsize=(15.5, 10.6), dpi=300)
 
-    # Panel A: Area-Decoupled & Confounder CV R2
+    # Panel A: Area-Decoupled & Confounder CV R2 (Nested RidgeCV)
     ax_a = axes[0, 0]
     short_names = {
         "total_no_area": "Total GHG ~ Total MSW\n(NO Area Divisor)",
@@ -515,10 +635,10 @@ def make_chart13(
     for i, r in enumerate(rows_a):
         ax_a.text(r["cv_r2"] + r["cv_r2_std"] + 0.015, i, f"{r['cv_r2']:.3f}", va="center", fontsize=8.3, fontweight="bold")
     ax_a.set_xlim(0, 1.05)
-    ax_a.set_xlabel("5x10 Repeated CV R2 (log1p scale)")
+    ax_a.set_xlabel("5x10 Nested RidgeCV R2 (log1p scale)")
     ax_a.set_title("A. Area-Decoupled & Confounder Sensitivity Audit (N=126)", fontweight="bold")
 
-    # Panel B: Vientiane Prefecture True IPCC Tier-2 Process FOD vs Statistical Ridge + 95% CI
+    # Panel B: Deterministic Ridge + 95% Param CI vs Mass-Conserved True IPCC Tier-2 FOD
     ax_b = axes[0, 1]
     yrs = np.arange(16)
     proc_sc = ipcc_cmp["vientiane_spatial_views"]["prefecture"]["scenarios"]
@@ -529,37 +649,102 @@ def make_chart13(
         ("high", "Urban Stress", "#ef4444"),
     ]
     for sk, lbl, col in styles:
-        p50 = [b["p50"] for b in bands_pref[sk]]
+        ridge_pt = [b["ridge_point"] for b in bands_pref[sk]]
         p025 = [b["p025"] for b in bands_pref[sk]]
         p975 = [b["p975"] for b in bands_pref[sk]]
         ipcc_y = [pt["total_process_ghg_t_km2_yr"] for pt in proc_sc[sk]["trajectory"]]
         ax_b.fill_between(yrs, p025, p975, color=col, alpha=0.14)
-        ax_b.plot(yrs, p50, color=col, linewidth=2.3, label=f"{lbl}: Ridge + 95% CI (Yr15={p50[-1]:.1f})")
+        ax_b.plot(yrs, ridge_pt, color=col, linewidth=2.3, label=f"{lbl}: Ridge + 95% Param CI (Yr15={ridge_pt[-1]:.1f})")
         ax_b.plot(yrs, ipcc_y, color=col, linestyle="--", linewidth=1.8, alpha=0.95, label=f"{lbl}: True IPCC FOD (Yr15={ipcc_y[-1]:.1f})")
     ax_b.axhline(benchmark_val, color="#991b1b", linestyle=":", linewidth=1.6, label=f"Empirical Critical Benchmark ({benchmark_val:.1f})")
+    bau15 = bands_pref["mid"][-1]
+    note_txt = (
+        f"BAU Yr15 Ridge: {bau15['ridge_point']:.2f} t/km2/yr\n"
+        f"95% Param CI: [{bau15['p025']:.1f}, {bau15['p975']:.1f}]\n"
+        f"Full 95% Pred PI: [{bau15['pred_pi_p025']:.1f}, {bau15['pred_pi_p975']:.1f}]"
+    )
+    ax_b.text(
+        0.98,
+        0.04,
+        note_txt,
+        transform=ax_b.transAxes,
+        ha="right",
+        va="bottom",
+        fontsize=7.4,
+        bbox=dict(boxstyle="round,pad=0.35", facecolor="white", edgecolor="#94a3b8", alpha=0.93),
+        zorder=7,
+    )
+    ax_b.set_ylim(7.0, 96.0)
     ax_b.set_xlabel("Projection Horizon (Years)")
     ax_b.set_ylabel("Solid Waste GHG (t CO2e/km2/yr)")
-    ax_b.set_title("B. Statistical Ridge (95% CI) vs True IPCC Tier-2 Process Model", fontweight="bold")
-    ax_b.legend(loc="upper left", fontsize=7.1, frameon=True, ncol=1)
+    ax_b.set_title("B. Statistical Ridge (95% Param CI) vs True IPCC Tier-2 FOD", fontweight="bold")
+    ax_b.legend(loc="upper left", fontsize=7.0, frameon=True, ncol=1)
 
-    # Panel C: Training Distribution & City Extrapolation Radar (P95 = 1,014.5)
+    # Panel C: Training Domain Coverage & City / Trajectory P95 Extrapolation Boundary
     ax_c = axes[1, 0]
     wd_all = df["waste_density_kg_km2_day"].to_numpy(dtype=float)
     p95 = extrap["bounds"]["p95_warning_threshold"]
-    ax_c.hist(np.log10(wd_all), bins=24, color="#93c5fd", edgecolor="#1e3a8a", alpha=0.82, label="126 Training Countries")
-    ax_c.axvline(math.log10(p95), color="#dc2626", linestyle="--", linewidth=2.0, label=f"Training P95 Guard ({p95:,.0f} kg/km2/d)")
-    city_markers = [
-        ("laos_vientiane_prefecture", "VTE Pref (162)", 16.5, "#10b981"),
-        ("laos_vientiane_urban_core", "VTE Core (698)", 12.5, "#059669"),
-        ("asean_hanoi", "Hanoi (1,950)", 9.5, "#f59e0b"),
-        ("asean_bangkok", "Bangkok (7,318)", 6.5, "#ef4444"),
-        ("usa_seattle", "Seattle (9,102)", 3.5, "#b91c1c"),
-    ]
+    counts, _, _ = ax_c.hist(np.log10(wd_all), bins=24, color="#93c5fd", edgecolor="#1e3a8a", alpha=0.82, label="126 Training Countries")
+    max_hist = float(np.max(counts))
+    ax_c.set_ylim(0.0, max_hist * 1.28)
+    ax_c.axvline(math.log10(p95), color="#dc2626", linestyle="--", linewidth=2.0, label=f"Training P95 Guard ({p95:,.2f} kg/km2/d)")
+
     c_lookup = {c["preset_id"]: c for c in extrap["city_classifications"]}
-    for pid, clbl, y_pt, ccol in city_markers:
+    vte_cross = extrap["bounds"]["vientiane_trajectory_p95_crossings"]["urban_core"]
+    bau_yr15_wd = vte_cross["mid"]["year15_wd"]
+    bau_cross_yr = vte_cross["mid"]["first_year_above_p95"]
+    stress_cross_yr = vte_cross["high"]["first_year_above_p95"]
+
+    city_markers = [
+        ("laos_vientiane_prefecture", f"VTE Pref\n({c_lookup['laos_vientiane_prefecture']['base_waste_density_kg_km2_day']:.1f})", 16.5, "#10b981", (7, -2), "left"),
+        ("laos_vientiane_urban_core", f"VTE Core ({c_lookup['laos_vientiane_urban_core']['base_waste_density_kg_km2_day']:.2f})", 12.8, "#059669", (-7, 4), "right"),
+        ("asean_hanoi", f"Hanoi ({c_lookup['asean_hanoi']['base_waste_density_kg_km2_day']:,.0f})", 9.3, "#f59e0b", (6, 2), "left"),
+        ("asean_bangkok", f"Bangkok ({c_lookup['asean_bangkok']['base_waste_density_kg_km2_day']:,.0f})", 6.3, "#ef4444", (6, 2), "left"),
+        ("usa_seattle", f"Seattle ({c_lookup['usa_seattle']['base_waste_density_kg_km2_day']:,.0f})", 3.3, "#b91c1c", (6, 2), "left"),
+    ]
+    for pid, clbl, y_pt, ccol, offset_xy, ha_align in city_markers:
         x_pt = math.log10(c_lookup[pid]["base_waste_density_kg_km2_day"])
         ax_c.scatter([x_pt], [y_pt], color=ccol, s=75, zorder=6, edgecolors="black")
-        ax_c.annotate(clbl, (x_pt, y_pt), xytext=(6, 2), textcoords="offset points", fontsize=7.8, fontweight="bold", color=ccol)
+        ax_c.annotate(
+            clbl,
+            (x_pt, y_pt),
+            xytext=offset_xy,
+            textcoords="offset points",
+            ha=ha_align,
+            va="center",
+            fontsize=7.8,
+            fontweight="bold",
+            color=ccol,
+            zorder=7,
+        )
+
+    # Dashed growth trajectory arrow from VTE Core Yr0 to Yr15 BAU crossing P95
+    x_core0 = math.log10(c_lookup["laos_vientiane_urban_core"]["base_waste_density_kg_km2_day"])
+    x_core15 = math.log10(bau_yr15_wd)
+    y_core = 12.8
+    ax_c.scatter([x_core15], [y_core], color="#d97706", marker="D", s=58, zorder=6, edgecolors="black")
+    ax_c.annotate(
+        "",
+        xy=(x_core15, y_core),
+        xytext=(x_core0, y_core),
+        arrowprops=dict(arrowstyle="->", linestyle="--", color="#047857", linewidth=1.7, shrinkA=5, shrinkB=5),
+        zorder=5,
+    )
+    ax_c.annotate(
+        f"Yr15 BAU ({bau_yr15_wd:,.0f})\nP95 @ Yr {bau_cross_yr} (Yr {stress_cross_yr} Stress)",
+        (x_core15, y_core),
+        xytext=(6, 4),
+        textcoords="offset points",
+        ha="left",
+        va="bottom",
+        fontsize=7.4,
+        fontweight="bold",
+        color="#047857",
+        bbox=dict(boxstyle="round,pad=0.22", facecolor="white", edgecolor="#a7f3d0", alpha=0.90),
+        zorder=7,
+    )
+
+    ax_c.set_xlim(-0.15, 4.95)
     ax_c.set_xlabel("log10(Waste Density kg/km2/day) [log10(100)=2, log10(1000)=3, log10(10000)=4]")
     ax_c.set_ylabel("Number of Training Countries")
     ax_c.set_title("C. Training Domain Coverage & P95 Extrapolation Boundary", fontweight="bold")
@@ -570,12 +755,24 @@ def make_chart13(
     loco_df = pd.DataFrame(stress_res["axis4_structural_and_regional"]["peer_loco"]).sort_values("pct_error", ascending=True)
     y_d = np.arange(len(loco_df))
     d_cols = ["#10b981" if e <= 30 else ("#f59e0b" if e <= 75 else "#ef4444") for e in loco_df["pct_error"]]
-    ax_d.barh(y_d, loco_df["pct_error"], color=d_cols, edgecolor="black", linewidth=0.5)
-    ax_d.axvline(42.4, color="#1d4ed8", linestyle="--", linewidth=1.4, label="Global CV Median APE (42.4%)")
+    ax_d.axvline(42.4, color="#1d4ed8", linestyle="--", linewidth=1.4, zorder=2, label="Global CV Median APE (42.4%)")
+    ax_d.barh(y_d, loco_df["pct_error"], color=d_cols, edgecolor="black", linewidth=0.5, zorder=4)
     ax_d.set_yticks(y_d)
-    ax_d.set_yticklabels([f"{r['iso3']} ({r['actual']:.1f} -> {r['loco_predicted']:.1f})" for _, r in loco_df.iterrows()], fontsize=8.2)
+    ax_d.set_yticklabels(
+        [f"{r['iso3']} ({_fmt_loco_val(float(r['actual']))} -> {_fmt_loco_val(float(r['loco_predicted']))})" for _, r in loco_df.iterrows()],
+        fontsize=8.2,
+    )
     for i, (_, r) in enumerate(loco_df.iterrows()):
-        ax_d.text(r["pct_error"] + 5, i, f"{r['pct_error']:.1f}%", va="center", fontsize=8.0, fontweight="bold")
+        ax_d.text(
+            r["pct_error"] + 5,
+            i,
+            f"{r['pct_error']:.1f}%",
+            va="center",
+            fontsize=8.0,
+            fontweight="bold",
+            zorder=6,
+            bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="none", alpha=0.90),
+        )
     ax_d.set_xlim(0, loco_df["pct_error"].max() * 1.18)
     ax_d.set_xlabel("Leave-One-Country-Out Absolute % Error (Original Scale)")
     ax_d.set_title("D. Transparent Single-Country Uncertainty (10-Peer LOCO)", fontweight="bold")
@@ -598,10 +795,10 @@ def write_report(
     extrap: dict[str, Any],
 ) -> None:
     lines = [
-        "# Phase 2 Scientific Hardening Report (`v1.1-science-hardened`)",
+        "# Phase 2 Scientific Hardening Report (`v1.2-qa-certified`)",
         f"Generated (UTC): {datetime.now(timezone.utc).isoformat()}",
         "",
-        "## 1. Area-Decoupled & Confounder Sensitivity Audit (`N = 126`, `5x10` Repeated CV)",
+        "## 1. Area-Decoupled & Confounder Sensitivity Audit (`N = 126`, `5x10` Nested `RidgeCV`)",
         "| Specification | Features | CV R2 (log1p) | Std | CV Med APE (%) | `pct_controlled` Coef | `collection_rate` Coef |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
@@ -612,13 +809,23 @@ def write_report(
         )
     lines.append(f"\n- **Note:** {decoupled['interpretation']}\n")
 
+    lao_chk = ipcc_cmp["laos_national_cross_check"]
+    lao_comp = ipcc_cmp["parameters"]["laos_national_composition"]
+    oof_sum = boot_bands["oof_residual_log1p_summary"]
     lines.extend([
-        "## 2. True IPCC 2006 Tier-2 Stoichiometric FOD Cross-Check (Independent Process Model)",
-        f"- **Laos National Stoichiometric Check:** IPCC Process `{ipcc_cmp['laos_national_cross_check']['ipcc_process_total_t_km2_yr']:.4f}` "
-        f"(`CH4={ipcc_cmp['laos_national_cross_check']['ipcc_ch4_co2e_t_km2_yr']:.4f}` + `Burn={ipcc_cmp['laos_national_cross_check']['ipcc_burn_co2e_t_km2_yr']:.4f}`) vs EDGAR Actual `{ipcc_cmp['laos_national_cross_check']['edgar_actual_t_km2_yr']:.4f} t CO2e/km2/yr`",
+        "## 2. True IPCC 2006 Tier-2 Stoichiometric FOD Cross-Check & Uncertainty Decomposition",
+        f"- **Laos National Wood-Pool Mass-Conserved Check** (`food={lao_comp['food']*100:.1f}%`, `yard={lao_comp['yard']*100:.1f}%`, "
+        f"`paper={lao_comp['paper']*100:.1f}%`, `wood={lao_comp['wood']*100:.1f}%`, `DOC_wood=0.43`, `k_wood=0.035/yr`): "
+        f"IPCC Process `{lao_chk['ipcc_process_total_t_km2_yr']:.4f}` (`CH4={lao_chk['ipcc_ch4_co2e_t_km2_yr']:.4f}` + "
+        f"`Burn={lao_chk['ipcc_burn_co2e_t_km2_yr']:.4f}`; `effective_disposal={lao_chk['effective_disposal_share']:.4f}`, "
+        f"`effective_burn={lao_chk['effective_open_burn_share']:.4f}`) vs EDGAR Actual `{lao_chk['edgar_actual_t_km2_yr']:.4f} t CO2e/km2/yr` "
+        f"(`{lao_chk['relative_diff_pct']:+.2f}%`).",
+        f"- **Scope Note:** {ipcc_cmp['parameters']['scope_note']}",
+        f"- **Uncertainty Bands:** Deterministic `Ridge Point` (`alpha=2.0`) | `95% Param CI` (bootstrap of conditional median, `B=1,000`) | "
+        f"`Full 95% Pred PI` (combining bootstrap parameters + `{oof_sum['n_oof_residuals']}` nested `RidgeCV` OOF `log1p` residuals, `std={oof_sum['std']:.4f}`, `q025={oof_sum['q025']:.4f}`, `q975={oof_sum['q975']:.4f}`).",
         "",
-        "| Spatial View | Scenario | IPCC Tier-2 Yr0 -> Yr15 (`t/km2/yr`) | Ridge + 95% CI Yr15 | 15-Yr Process Avoided GHG (Policy vs BAU) |",
-        "|---|---|---:|---|---|",
+        "| Spatial View | Scenario | IPCC Tier-2 Yr0 -> Yr15 (`t/km2/yr`) | Ridge Point Yr15 | 95% Param CI Yr15 | Full 95% Pred PI Yr15 | 15-Yr Process Avoided GHG (Policy vs BAU) |",
+        "|---|---|---:|---:|---|---|---|",
     ])
     for vk, vlabel in [("prefecture", "Prefecture (3,920 km2)"), ("urban_core", "Urban Core (348 km2)")]:
         v_ipcc = ipcc_cmp["vientiane_spatial_views"][vk]
@@ -629,20 +836,39 @@ def write_report(
             b15 = v_boot[sk][-1]
             lines.append(
                 f"| {vlabel} | {sk.upper()} | {sp['year0_process_ghg']:.2f} -> {sp['year15_process_ghg']:.2f} | "
-                f"{b15['p50']:.2f} [{b15['p025']:.2f}–{b15['p975']:.2f}] | {av_str if sk == 'low' else '-'} |"
+                f"{b15['ridge_point']:.2f} | [{b15['p025']:.2f}–{b15['p975']:.2f}] | "
+                f"[{b15['pred_pi_p025']:.2f}–{b15['pred_pi_p975']:.2f}] | {av_str if sk == 'low' else '-'} |"
             )
 
     b = extrap["bounds"]
+    non_m = b["max_non_microstate_country"]
     lines.extend([
         "",
-        "## 3. Training Extrapolation Bounds & City Presets Check",
+        "## 3. Training Extrapolation Bounds, City Presets & Vientiane P95 Crossings",
         f"- **Training Distribution (`N={b['n_training_countries']}`):** Min `{b['min']}`, P50 `{b['p50']}`, **P95 Guard = `{b['p95_warning_threshold']}`**, Max `{b['max']} kg/km2/day`.",
+        f"- **Countries Above P95 ({b['n_countries_above_p95']}):** `{', '.join(b['countries_above_p95'])}` (all island/city microstates < 1,100 km2). Highest non-microstate (>= 5,000 km2): `{non_m['iso3']}` ({non_m['country']}, `{non_m['waste_density']} kg/km2/day`, `{non_m['land_area_km2']:,.1f} km2`).",
         "",
+        "### City Presets Classification",
         "| City Preset | Waste Density (`kg/km2/d`) | Training %ile | Status |",
         "|---|---:|---:|---|",
     ])
     for c in extrap["city_classifications"]:
         lines.append(f"| {c['name']} | {c['base_waste_density_kg_km2_day']:,.2f} | {c['training_percentile_rank']:.1f}% | `{c['extrapolation_status']}` |")
+
+    lines.extend([
+        "",
+        "### Vientiane 15-Year Trajectory P95 Crossing Audit",
+        "| Spatial View | Scenario | Year 0 WD (`kg/km2/d`) | Year 15 WD (`kg/km2/d`) | Crosses P95 (`1,014.49`)? | First Year Above P95 |",
+        "|---|---|---:|---:|---|---|",
+    ])
+    for vk, vlabel in [("prefecture", "Prefecture (3,920 km2)"), ("urban_core", "Urban Core (348 km2)")]:
+        for sk in ["low", "mid", "high"]:
+            cr = b["vientiane_trajectory_p95_crossings"][vk][sk]
+            fy = f"Year {cr['first_year_above_p95']}" if cr["first_year_above_p95"] is not None else "Never (<= Yr 15)"
+            lines.append(
+                f"| {vlabel} | {sk.upper()} | {cr['year0_wd']:,.2f} | {cr['year15_wd']:,.2f} | "
+                f"{'YES' if cr['crosses_p95'] else 'No'} | `{fy}` |"
+            )
 
     (PROCESSED_DIR / "phase2_scientific_hardening_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -659,10 +885,10 @@ def main() -> None:
     ridge_alpha = float(artifacts["selected_model"]["alpha"])
     benchmark_val = float(artifacts["benchmarks"]["tipping_point_value"])
 
-    decoupled = run_area_decoupled_audit(df, ridge_alpha=ridge_alpha)
+    decoupled = run_area_decoupled_audit(df)
     ipcc_cmp = run_true_ipcc_tier2_comparison(df, artifacts)
-    boot_bands = run_full_bootstrap_prediction_bands(df, artifacts, ridge_alpha=ridge_alpha, n_boot=1000)
-    extrap, updated_geo = build_extrapolation_bounds_and_annotate_presets(df, geo_presets)
+    boot_bands = run_bootstrap_uncertainty_bands(df, artifacts, ridge_alpha=ridge_alpha, n_boot=1000)
+    extrap, updated_geo = build_extrapolation_bounds_and_annotate_presets(df, geo_presets, artifacts)
 
     make_chart13(df, decoupled, ipcc_cmp, boot_bands, extrap, stress_res, benchmark_val)
     write_report(decoupled, ipcc_cmp, boot_bands, extrap)
@@ -673,18 +899,27 @@ def main() -> None:
             "random_state": RANDOM_STATE,
             "area_decoupled_and_confounder_audit": decoupled,
             "true_ipcc_tier2_process_comparison": ipcc_cmp,
-            "bootstrap_prediction_bands_95": boot_bands,
+            "bootstrap_uncertainty_bands_95": boot_bands,
             "extrapolation_domain": extrap,
         }
     )
     out_json = PROCESSED_DIR / "scientific_hardening_results.json"
     out_json.write_text(json.dumps(full_out, indent=2, allow_nan=False), encoding="utf-8")
 
-    # Compact UI-ready summary on model_artifacts.json without altering pre-existing 17 keys
+    # Compact UI-ready IPCC trajectories (16 points x 4 essential fields) on model_artifacts.json
     ipcc_compact = copy.deepcopy(ipcc_cmp)
     for vk in ["prefecture", "urban_core"]:
         for sk in ["low", "mid", "high"]:
-            ipcc_compact["vientiane_spatial_views"][vk]["scenarios"][sk].pop("trajectory", None)
+            full_traj = ipcc_compact["vientiane_spatial_views"][vk]["scenarios"][sk]["trajectory"]
+            ipcc_compact["vientiane_spatial_views"][vk]["scenarios"][sk]["trajectory"] = [
+                {
+                    "year": int(pt["year"]),
+                    "total_process_ghg_t_km2_yr": pt["total_process_ghg_t_km2_yr"],
+                    "ch4_co2e_t_km2_yr": pt["ch4_co2e_t_km2_yr"],
+                    "open_burn_co2e_t_km2_yr": pt["open_burn_co2e_t_km2_yr"],
+                }
+                for pt in full_traj
+            ]
 
     artifacts["scientific_hardening"] = sanitize_for_json(
         {
@@ -694,7 +929,7 @@ def main() -> None:
             "pm25_unit_clarification": "Emission loading rate (kg PM2.5 / km2 / year), NOT ambient concentration (ug/m3)",
             "area_decoupled_audit": decoupled,
             "true_ipcc_tier2_process_crosscheck": ipcc_compact,
-            "bootstrap_prediction_bands_95": boot_bands["spatial_views"],
+            "bootstrap_uncertainty_bands_95": boot_bands,
             "extrapolation_bounds": extrap["bounds"],
             "city_extrapolation_classifications": extrap["city_classifications"],
         }

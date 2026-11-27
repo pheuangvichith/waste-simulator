@@ -5,19 +5,19 @@
 
 ---
 
-## Key Verified Results (`v1.1-science-hardened`)
+## Key Verified Results (`v1.2-qa-certified`)
 
-- **100% Real Open-Data Inputs + Documented Proxies (`126` Countries × `42` Columns):** Built from **World Bank *What a Waste 2.0*** + **WB Open Data API (2015–2024)** + **EU JRC EDGAR 2025 AR5 GHG (`1970–2024`) & v8.1 Air Pollutant PM2.5 (`1970–2022`)**, alongside explicitly documented engineering proxies (`pct_open_burn`, `2.0×` dry-season multiplier). Strictly isolates Solid Waste (`IPCC 4.A + 4.B + 4.C`) by stripping out **`4.D Wastewater`** (**78.18%** of Laos waste-sector GHG).
+- **100% Real Open-Data Inputs + Documented Proxies (`126` Countries × `42` Columns):** Built from **World Bank *What a Waste 2.0*** + **WB Open Data API (2015–2024)** + **EU JRC EDGAR 2025 AR5 GHG (`1970–2024`) & v8.1 Air Pollutant PM2.5 (`1970–2022`)**, alongside explicitly documented engineering proxies (`pct_open_burn`, `2.0×` dry-season multiplier). Strictly isolates Solid Waste (`IPCC 4.A + 4.B + 4.C`) by stripping out **`4.D Wastewater`** (**78.18%** of Laos waste-sector GHG in 2018; **77.1%** 2017–2019 mean).
 - **Global Empirical Critical Benchmark (`K-Means k=3`):** Establishes **`29.40 t CO₂e/km²/yr` [95% CI: 19.71–41.43]** (Cluster 2 median, `n=51`) and Early Warning **`17.12`** (P25), with 80% subsample stability `ARI = 0.8029` across `Best-Case` (`JPN, KOR, SGP`), `Transition` (`LAO, KHM, IND`), and `Critical` (`THA, VNM, PHL, IDN`) clusters + 7 WB regions. Interpreted as an empirical benchmark rather than a hard non-linear planetary threshold.
 - **Validated Statistical Core & Honest Uncertainty (`Ridge`, `alpha=2.0`, `log1p`, 5 physical features):**
   - `5×10` Repeated CV `R² (log1p)` = **`0.7761 ± 0.0642`** | **Median APE = `42.4%`** (raw-scale CV `R² = -1.7577`, `MAPE = 106.2%` driven by high-density microstate right tail)
-  - **Area-Decoupled Sensitivity Proof:** Removing land area (`log Total GHG ~ log Total MSW + mgmt`) lifts `CV R²` to **`0.8404`** (`r = 0.9094`), ruling out shared-denominator illusion (`GHG/ton ~ mgmt` = `0.1326`, confirming non-causal scenario boundaries).
+  - **Area-Decoupled & Confounder Audit (Nested `RidgeCV`):** Removing land area (`log Total GHG ~ log Total MSW + mgmt`) lifts `CV R²` to **`0.8401`** (`r = 0.9094`), ruling out shared-denominator illusion (`GHG/ton ~ mgmt` = `0.1307`); under Income controls (`CV R² = 0.7821`), `pct_controlled` stays `-0.2921` while `collection_rate` attenuates `59.9%` (`+0.2436 → +0.0977`), confirming non-causal scenario boundaries.
   - **Leave-Laos-Out & 10-Peer LOCO:** Laos baseline error **`1.25%`** (`0.6468` vs `0.6388`), drifting to **`22.07%`** on EDGAR 2024; 10-peer LOCO spans `1.3%` (`LAO`) – `305.4%` (`IND`); Blind Leave-EAS-Out `LORO R² = 0.8892` (`LAO 6.84%`).
   - **Out-of-Fold Temporal Drift (`5×10` CV):** `0.7773` (2018) → `0.7453` (2022) → **`0.7292` (2024)**.
-- **Vientiane 15-Year Scenario Explorer (100-Yr FOD Spin-Up + True IPCC Tier-2 Cross-Check):**
-  - **Prefecture (`3,920 km²`, `997k` pop, `162.5 kg/km²/day` — `within_training_p95` `1,014.5`):** **BAU** modelled Yr 15 reaches **`45.94 [95% CI: 34.69–59.38] t CO₂e/km²/yr`** (benchmark crossed ~`3.94 yrs`), whereas **Policy Action** stabilizes near **`30.48 [24.23–36.89]`** (~`13.71 yrs`), buying **`+9.77 yrs`** and lowering cumulative modelled burden by **`570,909 t CO₂e`** (`~8,274 cars/yr`), **`9,305.0 t PM2.5` emission loading (`kg/km²/yr`, NOT ambient `µg/m³`)**, and **`1,671,998 t`** uncollected waste. Monte Carlo still estimates **`60.1%` 15-yr benchmark breach probability under Policy Action** (vs `95.0%` BAU): strong risk reduction, not elimination.
-  - **True IPCC Tier-2 Process Cross-Check (`DOC/DOCf/MCF/F/GWP28`):** Independent process physics confirms Policy Action stabilization (`34.08 → 31.22` vs Ridge `30.21`) and steeper BAU buildup (`64.35 t CO₂e/km²/yr`).
-  - **4-District Urban Core (`348 km²`, `380k` pop, `697.65 kg/km²/day` — `93.7th` %ile, `within_training_p95`):** Downscaled exploratory scenario starts at **`84.39 t CO₂e/km²/yr`** (`Year 0`); Policy avoids `170,844 t CO₂e` + `3,546.5 t PM2.5` loading.
+- **Vientiane 15-Year Scenario Explorer (100-Yr FOD Spin-Up + Mass-Conserved True IPCC Tier-2 Cross-Check):**
+  - **Prefecture (`3,920 km²`, `997k` pop, `162.5 kg/km²/day` — `within_training_p95` `1,014.49`):** **BAU** deterministic Ridge reaches **`45.60 t CO₂e/km²/yr`** (**95% Param CI `[34.69–59.38]`**, **Full 95% Pred PI `[8.42–169.17]`**; benchmark crossed ~`3.94 yrs`), whereas **Policy Action** stabilizes at deterministic Ridge **`30.21`** (**95% Param CI `[24.23–36.89]`**, **Full 95% Pred PI `[5.19–112.82]`**; ~`13.71 yrs`), buying **`+9.77 yrs`** and lowering cumulative modelled burden by **`570,909 t CO₂e`** (`~8,274 cars/yr`), **`9,305.0 t PM2.5` emission loading (`kg/km²/yr`, NOT ambient `µg/m³`)**, and **`1,671,998 t`** uncollected waste. Monte Carlo still estimates **`60.1%` 15-yr benchmark breach probability under Policy Action** (vs `95.0%` BAU): strong risk reduction, not elimination.
+  - **True IPCC Tier-2 Process Cross-Check (`DOC/DOCf/MCF/F/GWP28`, Mass-Conserved):** Laos national wood+food+yard+paper check yields `0.7746` vs EDGAR `0.6388` (`+21.26%`, within `±30%`). On Prefecture, independent process physics confirms Policy Action stabilization (`33.25 → 31.01` vs Ridge `30.21`) and steeper BAU buildup (`62.07 t CO₂e/km²/yr`), avoiding `944,171 t CO₂e` (`~13,684 cars/yr`).
+  - **4-District Urban Core (`348 km²`, `380k` pop, `697.65 kg/km²/day` — `93.7th` %ile, `within_training_p95` at `t=0`):** Downscaled exploratory scenario starts at **`84.39 t CO₂e/km²/yr`** (`Year 0`); Policy stays below `P95` (`1,011.88` at Yr 15) and avoids `170,844 t CO₂e` + `3,546.5 t PM2.5` loading, whereas **BAU crosses `P95` at Year 9 (`1,397.82`)** and **Urban Stress crosses `P95` at Year 6 (`1,841.93`)** (extrapolation warning active).
 - **Optional Advanced Appendix Modules:**
   - **Information Entropy & Merton Jump-Diffusion + OU SDE (`5,000` paths × `180` months):** Calibrated on `1995–2024` ASEAN EDGAR returns (`LAO` modern drift `+6.14%/yr`, Hurst `0.9579`); Low Policy unconditional P50 crossing = **`12.67y`** (`S(5y) = 99.24%` vs BAU `16.90%`).
   - **Downscaled Geo-Climate Explorer (`geo-climate-v1`):** Invariant `Core_5` Ridge + 6-trait IPCC Table 3.3 adapter across `10` global cities (`Vientiane` within `P95`; mega-cities `Bangkok/Hanoi/Seattle/Moscow` carry explicit `high_density_extrapolation_warning`).
@@ -62,7 +62,7 @@ $PY ds-pipeline/scripts/06_run_geo_climate_engine.py
 $PY ds-pipeline/scripts/07_scientific_hardening.py
 $PY ds-pipeline/scripts/04_export_handoff_bundle.py
 
-# Run full automated verification suite (manifest SHA-256, JSON schema, IPCC FOD, Geo-Engine, Node JS parity)
+# Run full automated verification suite (requires Node.js on PATH for JS-Python parity test)
 $PY -m unittest discover -s tests -v
 ```
 
@@ -70,6 +70,6 @@ $PY -m unittest discover -s tests -v
 
 ## Scientific Boundaries & Honest Disclaimers
 
-1. **Wastewater (`4.D`) Excluded:** All GHG targets strictly measure Solid Waste (`4.A + 4.B + 4.C`), avoiding `4.D Wastewater` (`78.18%` of Laos's headline waste GHG).
+1. **Wastewater (`4.D`) Excluded:** All GHG targets strictly measure Solid Waste (`4.A + 4.B + 4.C`), avoiding `4.D Wastewater` (`78.18%` of Laos's headline waste GHG in 2018; `77.1%` 2017–2019 mean).
 2. **PM2.5 Air Layer (`Wiedinmyer 2014 / IPCC`):** Raw cross-country EDGAR `4.C` PM2.5 regression failed out-of-sample CV (`R² = -0.1362`) because clean WTE incinerators and open dumping share code `4.C`. Open-burning smoke (`PM2.5`, `PM10`, `BC`, `CO`) therefore uses bottom-up physical emission factors (`9.8 kg PM2.5/t burned`), which run `~5.25×` higher globally than national EDGAR `4.C` totals across peers.
 3. **Policy Scenario Assumptions & Proxies:** `pct_open_burn`, the `65% Ridge / 35% FOD` blend, the `2.0×` dry-season smoke multiplier, and SDE sub-national diffusion (`2.3%/yr`) are literature-grounded engineering proxies exposed cleanly in the simulator and transparency documentation rather than direct ambient (`µg/m³`) dispersion sensors.

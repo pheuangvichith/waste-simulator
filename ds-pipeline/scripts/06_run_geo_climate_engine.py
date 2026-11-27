@@ -636,8 +636,18 @@ def main() -> None:
     )
     GEO_PRESETS_PATH.write_text(json.dumps(geo_web, indent=2, allow_nan=False), encoding="utf-8")
 
+    coords_payload = {
+        str(iso): [float(lat), float(lon)]
+        for iso, (lat, lon) in sorted(engine.coords_by_iso3.items())
+    }
+    (PROCESSED_DIR / "country_coords.json").write_text(
+        json.dumps(coords_payload, indent=2, sort_keys=True, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+
     print(f"[DONE] Saved {PROCESSED_DIR / 'geo_climate_engine_results.json'}")
     print(f"[DONE] Saved {PROCESSED_DIR / 'phase2_geo_climate_engine_report.md'}")
+    print(f"[DONE] Saved {PROCESSED_DIR / 'country_coords.json'}")
     print(f"[DONE] Saved {GEO_PRESETS_PATH}")
     print(f"[DONE] Saved {ASSETS_DIR / '12_geo_climate_engine_portability.png'}")
 

@@ -6,151 +6,202 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _extract_ts_engine_from_spec(spec_path: Path) -> str:
+    spec_text = spec_path.read_text(encoding="utf-8")
+    match = re.search(r"```ts\s*\n(.*?)\n```", spec_text, flags=re.DOTALL)
+    if not match:
+        raise AssertionError(f"Could not find ```ts code block in {spec_path}")
+    ts_code = match.group(1)
+    if "simulateV2Trajectory" not in ts_code:
+        raise AssertionError(f"Extracted ```ts block in {spec_path} does not define simulateV2Trajectory")
+    return ts_code
+
+
+def _strip_ts_syntax(ts_code: str) -> str:
+    # Remove interface / type declarations (supporting nested braces if any)
+    js_lines: list[str] = []
+    lines = ts_code.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if re.match(r"^\s*(?:export\s+)?interface\s+\w+", line):
+            brace_depth = line.count("{") - line.count("}")
+            i += 1
+            while i < len(lines) and brace_depth > 0:
+                brace_depth += lines[i].count("{") - lines[i].count("}")
+                i += 1
+            continue
+        if re.match(r"^\s*(?:export\s+)?type\s+\w+\s*=", line):
+            while i < len(lines) and not lines[i].rstrip().endswith(";"):
+                i += 1
+            i += 1
+            continue
+        js_lines.append(line)
+        i += 1
+
+    js = "\n".join(js_lines)
+    # Remove export keywords on declarations
+    js = re.sub(r"(?m)^(\s*)export\s+(?=(?:async\s+)?function\b|const\b|let\b|var\b|class\b)", r"\1", js)
+
+    def _strip_fn_sig(match: re.Match[str]) -> str:
+        prefix, params = match.group(1), match.group(2)
+        # Destructured parameter object: ({ ... }: SimInput)
+        if "{" in params:
+            params = re.sub(r"\}\s*:\s*[A-Za-z_][A-Za-z0-9_<>\[\]|&\s]*$", "}", params.rstrip())
+        else:
+            params = re.sub(
+                r"(\b[A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?:Record<[^>{}\n]+>|[A-Za-z_][A-Za-z0-9_<>\[\]|&\s]*)(?=\s*(?:,|$))",
+                r"\1",
+                params,
+            )
+        return f"{prefix}({params}) {{"
+
+    # Strip parameter & return type annotations strictly inside function signatures
+    js = re.sub(
+        r"((?:async\s+)?function\s+[A-Za-z_][A-Za-z0-9_]*\s*)\(([^()]*)\)\s*(?::\s*[^{]+)?\{",
+        _strip_fn_sig,
+        js,
+        flags=re.DOTALL,
+    )
+    # Strip variable type annotations: const rawState: WasteState = ...; let flux0: number | null = null;
+    js = re.sub(
+        r"\b(const|let|var)\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*[A-Za-z_][A-Za-z0-9_<>\[\]|&\s]*(?=\s*=)",
+        r"\1 \2",
+        js,
+    )
+    return js
+
+
 class TestJSParityAndDocs(unittest.TestCase):
     def test_node_js_client_parity_matches_python_artifacts(self) -> None:
-        js_code = r"""
+        spec_path = ROOT / "web-simulator" / "WEB_HANDOFF_SPEC.md"
+        ts_code = _extract_ts_engine_from_spec(spec_path)
+        js_engine = _strip_ts_syntax(ts_code)
+
+        js_harness = r"""
 const fs = require('fs');
 const artifacts = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
-const cfg = artifacts.legacy_decay_config;
-const efs = artifacts.air_pollutants_ef;
-
-function enforceMassBalance(state) {
-  let od = Math.min(Math.max(state.pct_open_dump, 0), 1);
-  let lf = Math.min(Math.max(state.pct_landfill, 0), 1);
-  let ctrl = Math.min(Math.max(state.pct_controlled, 0), 1);
-  const sum = od + lf + ctrl;
-  if (sum > 1.0) { const s = 1.0 / sum; od *= s; lf *= s; ctrl *= s; }
-  return {
-    collection_rate: Math.min(Math.max(state.collection_rate, 0), 1),
-    pct_open_dump: od, pct_landfill: lf, pct_controlled: ctrl,
-    pct_open_burn: Math.min(Math.max(state.pct_open_burn, 0), 0.85),
-  };
-}
-function predictRidgeSingle(model, feats) {
-  let z = model.intercept;
-  for (const f of model.features) {
-    z += model.coefficients[f] * ((feats[f] - model.scaler_mean[f]) / model.scaler_std[f]);
-  }
-  return Math.max(Math.expm1(z), 0);
-}
-function simulateV2Trajectory({baseWasteDensity, baseState, targetState, growthRate, perCapitaGrowth, rampYears=5, years=15, histGrowthRate=0.035}) {
-  const kFast = Math.LN2 / cfg.half_life_fast_yrs;
-  const kSlow = Math.LN2 / cfg.half_life_slow_yrs;
-  const decayFast = 1 - Math.exp(-kFast), decaySlow = 1 - Math.exp(-kSlow);
-  const keepFast = Math.exp(-kFast), keepSlow = Math.exp(-kSlow);
-  const spinUpYears = cfg.spin_up_years ?? 100;
-  const disposalBase = Math.min(baseState.pct_landfill + baseState.pct_open_dump, 1.0);
-  let stockFast = 0, stockSlow = 0;
-  for (let u = -spinUpYears; u <= -1; u++) {
-    const wdU = baseWasteDensity * Math.pow(1 + histGrowthRate, u);
-    const dU = (365 * wdU * disposalBase) / 1000;
-    stockFast = stockFast * keepFast + dU * cfg.organic_fast_share;
-    stockSlow = stockSlow * keepSlow + dU * cfg.paper_slow_share;
-  }
-  let cumUncollected = 0, cumGhg = 0, cumPm25 = 0, flux0 = null, ghg0 = null;
-  const trajectory = [];
-  for (let t = 0; t <= years; t++) {
-    const a = rampYears > 0 ? Math.min(t / rampYears, 1.0) : 1.0;
-    const st = enforceMassBalance({
-      collection_rate: baseState.collection_rate + a * (targetState.collection_rate - baseState.collection_rate),
-      pct_open_dump: baseState.pct_open_dump + a * (targetState.pct_open_dump - baseState.pct_open_dump),
-      pct_landfill: baseState.pct_landfill + a * (targetState.pct_landfill - baseState.pct_landfill),
-      pct_controlled: baseState.pct_controlled + a * (targetState.pct_controlled - baseState.pct_controlled),
-      pct_open_burn: baseState.pct_open_burn + a * (targetState.pct_open_burn - baseState.pct_open_burn),
-    });
-    const wd = baseWasteDensity * Math.pow(1 + growthRate, t) * Math.pow(1 + perCapitaGrowth, t);
-    const wNet = wd * (1 - st.collection_rate);
-    cumUncollected += (365 * wNet) / 1000;
-    const dT = (365 * wd * Math.min(st.pct_landfill + st.pct_open_dump, 1.0)) / 1000;
-    stockFast = stockFast * keepFast + dT * cfg.organic_fast_share;
-    stockSlow = stockSlow * keepSlow + dT * cfg.paper_slow_share;
-    const decayFlux = stockFast * decayFast + stockSlow * decaySlow;
-    if (flux0 === null) flux0 = Math.max(decayFlux, 1e-9);
-    const legacyIdx = decayFlux / flux0;
-    const ghgRidge = predictRidgeSingle(artifacts.selected_model, {
-      log_waste_density: Math.log1p(wd), pct_open_dump: st.pct_open_dump, pct_landfill: st.pct_landfill,
-      pct_controlled: st.pct_controlled, collection_rate: st.collection_rate,
-    });
-    if (ghg0 === null) ghg0 = ghgRidge;
-    const ghgLegacy = cfg.ridge_equilibrium_weight * ghgRidge + cfg.fod_legacy_weight * (ghg0 * legacyIdx);
-    cumGhg += ghgLegacy;
-    const burned = 365 * wd * st.pct_open_burn;
-    const pm25 = burned * efs.kg_per_kg_burned.pm25;
-    cumPm25 += pm25;
-    trajectory.push({
-      year: t, waste_density: wd, uncollected_waste_density: wNet,
-      cumulative_uncollected_tons_km2: cumUncollected, legacy_stock_tons_km2: stockFast + stockSlow,
-      legacy_decay_index: legacyIdx, emission: ghgRidge, emission_with_legacy: ghgLegacy,
-      cumulative_ghg_t_km2: cumGhg, pm25_kg_km2_yr: pm25,
-      pm25_dry_season_rate_kg_km2_yr: pm25 * efs.dry_season_peak_multiplier,
-      pm10_kg_km2_yr: burned * efs.kg_per_kg_burned.pm10,
-      bc_kg_km2_yr: burned * efs.kg_per_kg_burned.bc,
-      co_kg_km2_yr: burned * efs.kg_per_kg_burned.co,
-      cumulative_pm25_kg_km2: cumPm25, collection_rate: st.collection_rate,
-      pct_open_burn: st.pct_open_burn, pct_controlled: st.pct_controlled,
-    });
-  }
-  return trajectory;
-}
 const baseState = artifacts.vientiane_baseline;
+let checkedTrajFields = 0;
+let checkedSocialMetrics = 0;
 for (const vk of ['prefecture', 'urban_core']) {
   const vp = artifacts.vientiane_spatial_presets[vk];
   for (const sk of ['low', 'mid', 'high']) {
     const sc = artifacts.scenarios_presets[sk];
     const jsT = simulateV2Trajectory({
-      baseWasteDensity: vp.base_waste_density_kg_km2_day, baseState, targetState: sc,
-      growthRate: sc.growth_rate, perCapitaGrowth: sc.per_capita_growth, rampYears: sc.ramp_years,
+      artifacts,
+      baseWasteDensity: vp.base_waste_density_kg_km2_day,
+      baseState,
+      targetState: sc,
+      growthRate: sc.growth_rate,
+      perCapitaGrowth: sc.per_capita_growth,
+      rampYears: sc.ramp_years,
     });
     const pyT = vp.scenario_projections[sk].trajectory;
+    if (jsT.length !== 16 || pyT.length !== 16) {
+      throw new Error('Expected 16 trajectory points for ' + vk + '/' + sk);
+    }
     for (let i = 0; i < 16; i++) {
-      for (const k of Object.keys(jsT[i])) {
-        if (Math.abs(jsT[i][k] - pyT[i][k]) > 0.005) {
-          throw new Error('Parity mismatch: ' + vk + '/' + sk + ' yr=' + i + ' ' + k);
+      const pyKeys = Object.keys(pyT[i]);
+      if (pyKeys.length !== 18) {
+        throw new Error('Expected 18 trajectory fields, got ' + pyKeys.length);
+      }
+      for (const k of pyKeys) {
+        const diff = Math.abs(jsT[i][k] - pyT[i][k]);
+        if (!Number.isFinite(diff) || diff > 0.005) {
+          throw new Error('Parity mismatch: ' + vk + '/' + sk + ' yr=' + i + ' ' + k + ' js=' + jsT[i][k] + ' py=' + pyT[i][k]);
         }
+        checkedTrajFields++;
       }
     }
   }
-  const lowT = simulateV2Trajectory({baseWasteDensity: vp.base_waste_density_kg_km2_day, baseState, targetState: artifacts.scenarios_presets.low, growthRate: artifacts.scenarios_presets.low.growth_rate, perCapitaGrowth: artifacts.scenarios_presets.low.per_capita_growth});
-  const midT = simulateV2Trajectory({baseWasteDensity: vp.base_waste_density_kg_km2_day, baseState, targetState: artifacts.scenarios_presets.mid, growthRate: artifacts.scenarios_presets.mid.growth_rate, perCapitaGrowth: artifacts.scenarios_presets.mid.per_capita_growth});
+  const lowSc = artifacts.scenarios_presets.low;
+  const midSc = artifacts.scenarios_presets.mid;
+  const lowT = simulateV2Trajectory({
+    artifacts,
+    baseWasteDensity: vp.base_waste_density_kg_km2_day,
+    baseState,
+    targetState: lowSc,
+    growthRate: lowSc.growth_rate,
+    perCapitaGrowth: lowSc.per_capita_growth,
+    rampYears: lowSc.ramp_years,
+  });
+  const midT = simulateV2Trajectory({
+    artifacts,
+    baseWasteDensity: vp.base_waste_density_kg_km2_day,
+    baseState,
+    targetState: midSc,
+    growthRate: midSc.growth_rate,
+    perCapitaGrowth: midSc.per_capita_growth,
+    rampYears: midSc.ramp_years,
+  });
   const ghgAv = (midT[15].cumulative_ghg_t_km2 - lowT[15].cumulative_ghg_t_km2) * vp.area_km2;
-  const pyAv = artifacts.social_impact_comparison[vk].ghg_avoided_15yr_tons;
-  if (Math.abs(ghgAv - pyAv) / pyAv * 100 > 0.01) {
-    throw new Error('Social co-benefit tolerance exceeded for ' + vk);
+  const carsAv = (ghgAv / 15) / 4.6;
+  const pm25Av = ((midT[15].cumulative_pm25_kg_km2 - lowT[15].cumulative_pm25_kg_km2) * vp.area_km2) / 1000;
+  const uncollAv = (midT[15].cumulative_uncollected_tons_km2 - lowT[15].cumulative_uncollected_tons_km2) * vp.area_km2;
+  const pySoc = artifacts.social_impact_comparison[vk];
+  const pairs = [
+    ['ghg_avoided_15yr_tons', ghgAv, pySoc.ghg_avoided_15yr_tons],
+    ['equivalent_cars_removed_per_yr', carsAv, pySoc.equivalent_cars_removed_per_yr],
+    ['pm25_avoided_15yr_tons', pm25Av, pySoc.pm25_avoided_15yr_tons],
+    ['uncollected_waste_avoided_15yr_tons', uncollAv, pySoc.uncollected_waste_avoided_15yr_tons],
+  ];
+  for (const [name, jsVal, pyVal] of pairs) {
+    const relPct = (Math.abs(jsVal - pyVal) / pyVal) * 100;
+    if (!Number.isFinite(relPct) || relPct > 0.01) {
+      throw new Error('Social co-benefit tolerance exceeded for ' + vk + '.' + name + ': rel=' + relPct.toFixed(5) + '%');
+    }
+    checkedSocialMetrics++;
   }
 }
+if (checkedTrajFields !== 18 * 16 * 6) {
+  throw new Error('Unexpected trajectory check count: ' + checkedTrajFields);
+}
+if (checkedSocialMetrics !== 8) {
+  throw new Error('Unexpected social metric check count: ' + checkedSocialMetrics);
+}
 """
+        js_code = js_engine + "\n" + js_harness
         artifacts_path = str(ROOT / "web-simulator" / "src" / "data" / "model_artifacts.json")
         res = subprocess.run(["node", "-e", js_code, artifacts_path], capture_output=True, text=True, check=False)
         self.assertEqual(res.returncode, 0, msg=f"Node parity failed: {res.stderr}")
 
     def test_markdown_links_and_no_license_or_personal_paths(self) -> None:
         self.assertFalse((ROOT / "LICENSE").exists(), "LICENSE must not exist before competition concludes")
-        doc_paths = [
-            ROOT / "README.md",
-            ROOT / "MODEL_CARD.md",
-            ROOT / "PROJECT_PLAN.md",
-            ROOT / "PROGRESS.md",
-            ROOT / "presentation-assets" / "summary_report.md",
-            ROOT / "presentation-assets" / "story_and_methodology_plain.md",
-            ROOT / "web-simulator" / "WEB_HANDOFF_SPEC.md",
-        ]
-        for p in doc_paths:
-            txt = p.read_text(encoding="utf-8")
-            self.assertFalse(re.search(r"/(?:home|Users)/[a-zA-Z0-9._-]+/", txt), f"Personal home path leaked in {p.name}")
-            for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", txt):
-                if target.startswith(("http://", "https://", "#")):
-                    continue
-                resolved = (p.parent / target.split("#", 1)[0]).resolve()
-                self.assertTrue(resolved.exists(), f"Broken link in {p.name}: {target}")
+        personal_re = re.compile(r"/(?:home|Users)/[a-zA-Z0-9._-]+/")
 
+        scan_roots = [
+            *(p for p in ROOT.glob("*.md")),
+            *(ROOT / "presentation-assets").rglob("*.md"),
+            *(ROOT / "web-simulator").rglob("*.md"),
+            *(ROOT / "ds-pipeline" / "data" / "processed").rglob("*.md"),
+        ]
         bundle_dir = ROOT / "handoff-bundle"
         if bundle_dir.exists():
-            for md in bundle_dir.rglob("*.md"):
-                for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", md.read_text(encoding="utf-8")):
-                    if target.startswith(("http://", "https://", "#")):
-                        continue
-                    resolved = (md.parent / target.split("#", 1)[0]).resolve()
-                    self.assertTrue(resolved.exists(), f"Broken bundle link in {md.relative_to(bundle_dir)}: {target}")
+            scan_roots.extend(bundle_dir.rglob("*.md"))
+
+        doc_paths = sorted(
+            {
+                p
+                for p in scan_roots
+                if p.is_file() and ".venv" not in p.parts and "node_modules" not in p.parts
+            }
+        )
+        self.assertGreaterEqual(len(doc_paths), 12)
+
+        for p in doc_paths:
+            txt = p.read_text(encoding="utf-8")
+            rel = p.relative_to(ROOT)
+            self.assertFalse(personal_re.search(txt), f"Personal home path leaked in {rel}")
+            for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", txt):
+                t = target.strip()
+                if not t or t.startswith(("http://", "https://", "mailto:", "#")):
+                    continue
+                t_no_anchor = t.split("#", 1)[0]
+                if not t_no_anchor:
+                    continue
+                resolved = (p.parent / t_no_anchor).resolve()
+                self.assertTrue(resolved.exists(), f"Broken link in {rel}: {target}")
 
 
 if __name__ == "__main__":

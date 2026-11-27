@@ -95,9 +95,9 @@ def write_team_readme(dst: Path) -> None:
 - `charts/01_*.png` ถึง `charts/13_*.png` — รูปกราฟความละเอียดสูง **300 DPI** (ครบทั้งชุดหลัก, Entropy/SDE, Geo-Climate Engine และ Scientific Hardening Chart 13)
 
 ### B. เพื่อนที่รับหน้าที่ทำหน้าเว็บ → เปิดโฟลเดอร์ `web-handoff/`
-- [`model_artifacts.json`](web-handoff/model_artifacts.json) — ไฟล์ข้อมูลกลางหนึ่งเดียว (`18` keys: ค่าสัมประสิทธิ์ Ridge, 126 ประเทศ, 7 ภูมิภาค + ASEAN, เส้นจำลอง 2 สเกล, Social Co-Benefits, Monte Carlo & Tornado, Entropy & SDE และ `scientific_hardening` ที่มีช่วง `95% CI` รายปี + `P95` bounds)
-- [`model_artifacts.schema.json`](web-handoff/model_artifacts.schema.json) — Draft-07 JSON Schema สำหรับ validate `model_artifacts.json` อัตโนมัติ
-- [`geo_engine_presets.json`](web-handoff/geo_engine_presets.json) — ข้อมูลจำลอง 10 เมืองจริงทั่วโลก พร้อมสถานะ `extrapolation_status`
+- [`model_artifacts.json`](web-handoff/model_artifacts.json) — ไฟล์ข้อมูลกลางหนึ่งเดียว (`18` keys: ค่าสัมประสิทธิ์ Ridge, 126 ประเทศ, 7 ภูมิภาค + ASEAN, เส้นจำลอง 2 สเกล, Social Co-Benefits, Monte Carlo & Tornado, Entropy & SDE และ `scientific_hardening` ที่มี `95% Param CI` vs `Full 95% Pred PI` รายปี, `16-pt` True IPCC Tier-2 FOD trajectories และ `P95` bounds + Urban Core Yr 6–9 crossings)
+- [`model_artifacts.schema.json`](web-handoff/model_artifacts.schema.json) — Draft-07 JSON Schema (nested strict validation) สำหรับ validate `model_artifacts.json` อัตโนมัติ
+- [`geo_engine_presets.json`](web-handoff/geo_engine_presets.json) — ข้อมูลจำลอง 10 เมืองจริงทั่วโลก พร้อมสถานะ `extrapolation_status` และ `extrapolation_bounds` (`P95 = 1,014.49`)
 - [`WEB_HANDOFF_SPEC.md`](web-handoff/WEB_HANDOFF_SPEC.md) — คู่มือสคีมา + โค้ดสูตรคำนวณฝั่ง Client (`JS/TS`) + **ตาราง Parity Test Fixtures** (`<= 0.005`) และคำแนะนำให้เว็บทำงานแบบ **Offline 100%**
 
 ### C. ข้อมูลดิบคลีน & ตารางสำหรับเปิดใน Excel → เปิดโฟลเดอร์ `datasets/`

@@ -1,6 +1,7 @@
 import json
 import math
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -75,6 +76,49 @@ class TestGeoClimateEngine(unittest.TestCase):
             self.engine.from_custom("bad", 18.0, 0.0, 1000, 0.5, {"collection_rate": 0.5})
         with self.assertRaises(ValueError):
             self.engine.from_custom("bad_zone", 18.0, 100.0, 1000, 0.5, {"collection_rate": 0.5}, climate_zone="mars")
+        with self.assertRaises(ValueError):
+            self.engine.from_custom("nan_area", 18.0, float("nan"), 1000, 0.5, {"collection_rate": 0.5})
+        with self.assertRaises(ValueError):
+            self.engine.from_custom("inf_area", 18.0, float("inf"), 1000, 0.5, {"collection_rate": 0.5})
+        with self.assertRaises(ValueError):
+            self.engine.from_custom("nan_lat", float("nan"), 100.0, 1000, 0.5, {"collection_rate": 0.5})
+        with self.assertRaises(ValueError):
+            self.engine.from_custom("bad_lat", 95.0, 100.0, 1000, 0.5, {"collection_rate": 0.5})
+        with self.assertRaises(ValueError):
+            self.engine.from_custom("bad_lon", 18.0, 100.0, 1000, 0.5, {"collection_rate": 0.5}, longitude=-200.0)
+        with self.assertRaises(ValueError):
+            self.engine.from_custom("nan_state", 18.0, 100.0, 1000, 0.5, {"pct_open_dump": float("nan")})
+
+        vte = self.engine.from_preset("laos_vientiane_prefecture")
+        with self.assertRaises(ValueError):
+            self.engine.simulate(vte, target_state={"pct_landfill": float("inf")})
+        with self.assertRaises(ValueError):
+            self.engine.simulate(vte, growth_rate=float("nan"))
+
+    def test_offline_fallback_without_wb_api_meta(self) -> None:
+        tracked_raw_files = [
+            "MANIFEST.json",
+            "wb_open_data_latest.csv",
+            "wb_what_a_waste_city.csv",
+            "wb_what_a_waste_country.csv",
+        ]
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_root = Path(tmpdir)
+            (tmp_root / "web-simulator").symlink_to(ROOT / "web-simulator", target_is_directory=True)
+            data_dir = tmp_root / "ds-pipeline" / "data"
+            raw_dir = data_dir / "raw"
+            raw_dir.mkdir(parents=True, exist_ok=True)
+            (data_dir / "processed").symlink_to(ROOT / "ds-pipeline" / "data" / "processed", target_is_directory=True)
+            for fname in tracked_raw_files:
+                (raw_dir / fname).symlink_to(ROOT / "ds-pipeline" / "data" / "raw" / fname)
+
+            self.assertFalse((raw_dir / "wb_api_countries_meta.json").exists())
+            offline_engine = GeoWasteEngine.from_workspace(tmp_root)
+            self.assertEqual(offline_engine.from_country("LAO"), self.engine.from_country("LAO"))
+            self.assertEqual(
+                offline_engine.from_preset("laos_vientiane_prefecture"),
+                self.engine.from_preset("laos_vientiane_prefecture"),
+            )
 
 
 if __name__ == "__main__":

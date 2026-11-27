@@ -6489,6 +6489,63 @@
     "p95_warning_threshold": 1014.49,
     "p99": 12910.48,
     "max": 31472.87,
-    "n_countries_above_p95": 7
+    "n_countries_above_p95": 7,
+    "countries_above_p95": [
+      "MAC",
+      "HKG",
+      "SGP",
+      "BMU",
+      "MLT",
+      "MDV",
+      "BRB"
+    ],
+    "max_non_microstate_country": {
+      "iso3": "NLD",
+      "country": "Netherlands",
+      "waste_density": 716.47,
+      "land_area_km2": 33670.0
+    },
+    "vientiane_trajectory_p95_crossings": {
+      "prefecture": {
+        "low": {
+          "year0_wd": 162.5,
+          "year15_wd": 235.69,
+          "crosses_p95": false,
+          "first_year_above_p95": null
+        },
+        "mid": {
+          "year0_wd": 162.5,
+          "year15_wd": 325.59,
+          "crosses_p95": false,
+          "first_year_above_p95": null
+        },
+        "high": {
+          "year0_wd": 162.5,
+          "year15_wd": 429.03,
+          "crosses_p95": false,
+          "first_year_above_p95": null
+        }
+      },
+      "urban_core": {
+        "low": {
+          "year0_wd": 697.65,
+          "year15_wd": 1011.88,
+          "crosses_p95": false,
+          "first_year_above_p95": null
+        },
+        "mid": {
+          "year0_wd": 697.65,
+          "year15_wd": 1397.82,
+          "crosses_p95": true,
+          "first_year_above_p95": 9
+        },
+        "high": {
+          "year0_wd": 697.65,
+          "year15_wd": 1841.93,
+          "crosses_p95": true,
+          "first_year_above_p95": 6
+        }
+      }
+    }
   }
 }

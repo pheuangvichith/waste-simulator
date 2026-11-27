@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/pheuangvichith/waste-simulator/blob/main/web-simulator/model_artifacts.schema.json",
   "title": "WasteSimulatorModelArtifacts",
-  "description": "Strict schema contract for web-simulator/src/data/model_artifacts.json (18 top-level keys, offline-first client-side simulator).",
+  "description": "Strict Draft-07 schema contract for web-simulator/src/data/model_artifacts.json (18 top-level keys, offline-first client-side simulator).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -28,14 +28,25 @@
   "properties": {
     "meta": {
       "type": "object",
-      "required": ["version", "sample_size", "target_metric", "target_unit", "target_ipcc_scope"],
+      "required": [
+        "version",
+        "sample_size",
+        "target_metric",
+        "target_unit",
+        "target_ipcc_scope"
+      ],
       "properties": {
+        "version": { "type": "string" },
+        "scale": { "type": "string" },
         "sample_size": { "type": "integer", "const": 126 },
         "pm25_edgar_sample_size": { "type": "integer", "minimum": 1 },
-        "version": { "type": "string" },
         "target_metric": { "type": "string" },
         "target_unit": { "type": "string" },
-        "target_ipcc_scope": { "type": "string" }
+        "target_ipcc_scope": { "type": "string" },
+        "secondary_air_pollution_layer": { "type": "string" },
+        "data_vintage": { "type": "string" },
+        "random_state": { "type": "integer" },
+        "generated_at": { "type": "string" }
       }
     },
     "model_comparison": {
@@ -43,63 +54,338 @@
       "minItems": 4,
       "items": {
         "type": "object",
-        "required": ["name", "cv_r2", "cv_r2_std", "train_r2_log", "cv_rmse_log", "cv_r2_orig", "cv_mape", "cv_median_ape"]
+        "required": [
+          "name",
+          "cv_r2",
+          "cv_r2_std",
+          "train_r2_log",
+          "cv_rmse_log",
+          "cv_r2_orig",
+          "cv_rmse",
+          "cv_mape",
+          "cv_median_ape",
+          "cv_smape"
+        ],
+        "properties": {
+          "name": { "type": "string" },
+          "cv_r2": { "type": "number" },
+          "cv_r2_std": { "type": "number", "minimum": 0 },
+          "train_r2_log": { "type": "number" },
+          "cv_rmse_log": { "type": "number", "minimum": 0 },
+          "cv_r2_orig": { "type": "number" },
+          "cv_rmse": { "type": "number", "minimum": 0 },
+          "cv_mape": { "type": "number", "minimum": 0 },
+          "cv_median_ape": { "type": "number", "minimum": 0 },
+          "cv_smape": { "type": "number", "minimum": 0 }
+        }
       }
     },
     "selected_model": {
       "type": "object",
-      "required": ["name", "alpha", "target_transform", "features", "intercept", "scaler_mean", "scaler_std", "coefficients"],
+      "required": [
+        "name",
+        "alpha",
+        "target_transform",
+        "features",
+        "intercept",
+        "scaler_mean",
+        "scaler_std",
+        "coefficients",
+        "feature_importance"
+      ],
       "properties": {
         "name": { "type": "string", "const": "Ridge" },
         "alpha": { "type": "number", "exclusiveMinimum": 0 },
-        "features": { "type": "array", "minItems": 5, "maxItems": 5, "items": { "type": "string" } },
+        "target_transform": { "type": "string", "const": "log1p" },
+        "features": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": { "type": "string" }
+        },
         "intercept": { "type": "number" },
-        "scaler_mean": { "type": "object" },
-        "scaler_std": { "type": "object" },
-        "coefficients": { "type": "object" }
+        "scaler_mean": { "$ref": "#/definitions/featureMap" },
+        "scaler_std": { "$ref": "#/definitions/positiveFeatureMap" },
+        "coefficients": { "$ref": "#/definitions/featureMap" },
+        "feature_importance": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": [
+              "feature",
+              "label",
+              "standardized_coef",
+              "weight",
+              "direction",
+              "permutation_importance",
+              "permutation_std"
+            ],
+            "properties": {
+              "feature": { "type": "string" },
+              "label": { "type": "string" },
+              "standardized_coef": { "type": "number" },
+              "weight": { "type": "number", "minimum": 0 },
+              "direction": { "type": "string", "enum": ["positive", "negative"] },
+              "permutation_importance": { "type": "number" },
+              "permutation_std": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
       }
     },
     "air_pollutants_ef": {
       "type": "object",
-      "required": ["kg_per_kg_burned", "kg_per_ton_burned", "dry_season_peak_multiplier"]
+      "required": ["kg_per_kg_burned", "kg_per_ton_burned", "dry_season_peak_multiplier"],
+      "properties": {
+        "source": { "type": "string" },
+        "kg_per_kg_burned": {
+          "type": "object",
+          "required": ["pm25", "pm10", "bc", "co"],
+          "properties": {
+            "pm25": { "type": "number", "exclusiveMinimum": 0 },
+            "pm10": { "type": "number", "exclusiveMinimum": 0 },
+            "bc": { "type": "number", "exclusiveMinimum": 0 },
+            "co": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "kg_per_ton_burned": {
+          "type": "object",
+          "required": ["pm25", "pm10", "bc", "co"],
+          "properties": {
+            "pm25": { "type": "number", "exclusiveMinimum": 0 },
+            "pm10": { "type": "number", "exclusiveMinimum": 0 },
+            "bc": { "type": "number", "exclusiveMinimum": 0 },
+            "co": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "dry_season_peak_multiplier": { "type": "number", "exclusiveMinimum": 0 }
+      }
     },
     "legacy_decay_config": {
       "type": "object",
-      "required": ["spin_up_years", "organic_fast_share", "paper_slow_share", "half_life_fast_yrs", "half_life_slow_yrs", "ridge_equilibrium_weight", "fod_legacy_weight", "ramp_years"],
+      "required": [
+        "spin_up_years",
+        "organic_fast_share",
+        "paper_slow_share",
+        "half_life_fast_yrs",
+        "half_life_slow_yrs",
+        "ridge_equilibrium_weight",
+        "fod_legacy_weight",
+        "ramp_years"
+      ],
       "properties": {
-        "spin_up_years": { "type": "integer", "minimum": 60 }
+        "method": { "type": "string" },
+        "spin_up_years": { "type": "integer", "minimum": 60 },
+        "organic_fast_share": { "type": "number", "minimum": 0, "maximum": 1 },
+        "paper_slow_share": { "type": "number", "minimum": 0, "maximum": 1 },
+        "half_life_fast_yrs": { "type": "number", "exclusiveMinimum": 0 },
+        "half_life_slow_yrs": { "type": "number", "exclusiveMinimum": 0 },
+        "ridge_equilibrium_weight": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fod_legacy_weight": { "type": "number", "minimum": 0, "maximum": 1 },
+        "ramp_years": { "type": "integer", "minimum": 0 }
       }
     },
     "open_burning_pm25_engine": {
       "type": "object",
-      "required": ["ef_pm25_kg_per_ton_burned", "laos_physics_validation", "asean_edgar_reference"]
+      "required": ["ef_pm25_kg_per_ton_burned", "laos_physics_validation", "asean_edgar_reference"],
+      "properties": {
+        "ef_pm25_kg_per_ton_burned": { "type": "number", "exclusiveMinimum": 0 },
+        "laos_physics_validation": { "type": "object" },
+        "asean_edgar_reference": { "type": "array", "minItems": 1 }
+      }
     },
     "pm25_regression_diagnostic": {
       "type": "object",
-      "required": ["status", "sample_size", "model_comparison"]
+      "required": ["status", "sample_size", "model_comparison"],
+      "properties": {
+        "status": { "type": "string" },
+        "sample_size": { "type": "integer", "minimum": 1 },
+        "model_comparison": { "type": "array", "minItems": 1 }
+      }
     },
     "benchmarks": {
       "type": "object",
-      "required": ["tipping_point_value", "early_warning_value", "clusters", "regional_summary", "countries"],
+      "required": [
+        "tipping_point_value",
+        "early_warning_value",
+        "clusters",
+        "regional_summary",
+        "countries"
+      ],
       "properties": {
-        "tipping_point_value": { "type": "number" },
-        "early_warning_value": { "type": "number" },
-        "clusters": { "type": "array", "minItems": 3, "maxItems": 3 },
-        "regional_summary": { "type": "array", "minItems": 8 },
-        "countries": { "type": "array", "minItems": 126, "maxItems": 126 }
+        "tipping_point_value": { "type": "number", "exclusiveMinimum": 0 },
+        "early_warning_value": { "type": "number", "exclusiveMinimum": 0 },
+        "tipping_point_definition": { "type": "string" },
+        "clusters": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["id", "raw_id", "label", "short_label", "color", "count", "pca_x", "pca_y", "centroid"],
+            "properties": {
+              "id": { "type": "integer", "minimum": 0, "maximum": 2 },
+              "raw_id": { "type": "integer", "minimum": 0 },
+              "label": { "type": "string" },
+              "short_label": { "type": "string" },
+              "color": { "type": "string" },
+              "count": { "type": "integer", "minimum": 1 },
+              "pca_x": { "type": "number" },
+              "pca_y": { "type": "number" },
+              "centroid": { "type": "object" }
+            }
+          }
+        },
+        "regional_summary": {
+          "type": "array",
+          "minItems": 8,
+          "items": {
+            "type": "object",
+            "required": [
+              "region_id",
+              "label",
+              "n_countries",
+              "median_waste_density",
+              "mean_collection_rate",
+              "mean_pct_controlled",
+              "mean_pct_unmanaged",
+              "mean_pct_open_burn",
+              "median_solid_ghg"
+            ],
+            "properties": {
+              "region_id": { "type": "string" },
+              "label": { "type": "string" },
+              "n_countries": { "type": "integer", "minimum": 1 },
+              "median_waste_density": { "type": "number", "minimum": 0 },
+              "mean_collection_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+              "mean_pct_controlled": { "type": "number", "minimum": 0, "maximum": 1 },
+              "mean_pct_unmanaged": { "type": "number", "minimum": 0, "maximum": 1 },
+              "mean_pct_open_burn": { "type": "number", "minimum": 0, "maximum": 1 },
+              "median_solid_ghg": { "type": "number", "minimum": 0 },
+              "median_pm25_4c": { "type": ["number", "null"] }
+            }
+          }
+        },
+        "countries": {
+          "type": "array",
+          "minItems": 126,
+          "maxItems": 126,
+          "items": {
+            "type": "object",
+            "required": [
+              "iso3",
+              "name",
+              "region_id",
+              "income_id",
+              "msw_survey_year",
+              "is_microstate",
+              "is_peer",
+              "cluster_id",
+              "pca_x",
+              "pca_y",
+              "pop_density",
+              "urban_growth_rate",
+              "msw_kg_per_capita_day",
+              "waste_density",
+              "pct_open_burn",
+              "pct_open_dump",
+              "pct_unmanaged",
+              "pct_landfill",
+              "pct_recycle",
+              "pct_incineration",
+              "pct_controlled",
+              "collection_rate",
+              "comp_organic_pct",
+              "comp_plastic_pct",
+              "actual_emission",
+              "predicted_emission",
+              "actual_pm25",
+              "physics_pm25"
+            ],
+            "properties": {
+              "iso3": { "type": "string" },
+              "name": { "type": "string" },
+              "region_id": { "type": "string" },
+              "income_id": { "type": "string" },
+              "msw_survey_year": { "type": "integer" },
+              "is_microstate": { "type": "boolean" },
+              "is_peer": { "type": "boolean" },
+              "cluster_id": { "type": "integer", "minimum": 0, "maximum": 2 },
+              "pca_x": { "type": "number" },
+              "pca_y": { "type": "number" },
+              "pop_density": { "type": "number", "minimum": 0 },
+              "urban_growth_rate": { "type": "number" },
+              "msw_kg_per_capita_day": { "type": "number", "minimum": 0 },
+              "waste_density": { "type": "number", "exclusiveMinimum": 0 },
+              "pct_open_burn": { "type": "number", "minimum": 0, "maximum": 1 },
+              "pct_open_dump": { "type": "number", "minimum": 0, "maximum": 1 },
+              "pct_unmanaged": { "type": "number", "minimum": 0, "maximum": 1 },
+              "pct_landfill": { "type": "number", "minimum": 0, "maximum": 1 },
+              "pct_recycle": { "type": "number", "minimum": 0, "maximum": 1 },
+              "pct_incineration": { "type": "number", "minimum": 0, "maximum": 1 },
+              "pct_controlled": { "type": "number", "minimum": 0, "maximum": 1 },
+              "collection_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+              "comp_organic_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+              "comp_plastic_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+              "actual_emission": { "type": "number", "minimum": 0 },
+              "predicted_emission": { "type": "number", "minimum": 0 },
+              "actual_pm25": { "type": ["number", "null"] },
+              "physics_pm25": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
       }
     },
     "scenarios_presets": {
       "type": "object",
-      "required": ["low", "mid", "high"]
+      "required": ["low", "mid", "high"],
+      "properties": {
+        "low": { "$ref": "#/definitions/scenarioPreset" },
+        "mid": { "$ref": "#/definitions/scenarioPreset" },
+        "high": { "$ref": "#/definitions/scenarioPreset" }
+      }
     },
     "laos_validation": {
       "type": "object",
-      "required": ["country_actual_ghg_t_km2_yr", "solid_waste_ghg", "open_burning_pm25_physics"]
+      "required": ["country_actual_ghg_t_km2_yr", "solid_waste_ghg", "open_burning_pm25_physics"],
+      "properties": {
+        "country_actual_ghg_t_km2_yr": { "type": "number", "minimum": 0 },
+        "country_actual_pm25_kg_km2_yr": { "type": "number", "minimum": 0 },
+        "solid_waste_ghg": { "type": "object" },
+        "open_burning_pm25_physics": { "type": "object" }
+      }
     },
     "vientiane_baseline": {
       "type": "object",
-      "required": ["population", "administrative_area_km2", "waste_density_kg_km2_day", "collection_rate", "pct_open_burn", "pct_open_dump", "pct_landfill", "pct_controlled", "scenario_projections"]
+      "required": [
+        "population",
+        "administrative_area_km2",
+        "waste_density_kg_km2_day",
+        "collection_rate",
+        "pct_open_burn",
+        "pct_open_dump",
+        "pct_landfill",
+        "pct_controlled",
+        "scenario_projections"
+      ],
+      "properties": {
+        "city_name": { "type": "string" },
+        "source": { "type": "string" },
+        "population": { "type": "integer", "minimum": 1 },
+        "administrative_area_km2": { "type": "number", "exclusiveMinimum": 0 },
+        "pop_density_km2": { "type": "number", "exclusiveMinimum": 0 },
+        "msw_kg_per_capita_day": { "type": "number", "exclusiveMinimum": 0 },
+        "waste_density_kg_km2_day": { "type": "number", "exclusiveMinimum": 0 },
+        "collection_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "pct_open_burn": { "type": "number", "minimum": 0, "maximum": 0.85 },
+        "pct_open_dump": { "type": "number", "minimum": 0, "maximum": 1 },
+        "pct_landfill": { "type": "number", "minimum": 0, "maximum": 1 },
+        "pct_controlled": { "type": "number", "minimum": 0, "maximum": 1 },
+        "composition": { "type": "object" },
+        "scenario_projections": { "$ref": "#/definitions/scenarioProjectionsMap" }
+      }
     },
     "vientiane_spatial_presets": {
       "type": "object",
@@ -111,11 +397,25 @@
     },
     "social_impact_comparison": {
       "type": "object",
-      "required": ["prefecture", "urban_core"]
+      "required": ["prefecture", "urban_core"],
+      "properties": {
+        "prefecture": { "$ref": "#/definitions/socialImpact" },
+        "urban_core": { "$ref": "#/definitions/socialImpact" }
+      }
     },
     "clustering_diagnostics": {
       "type": "object",
-      "required": ["k_sweep", "pca_explained_variance", "sensitivity_no_microstates"]
+      "required": ["k_sweep", "pca_explained_variance", "sensitivity_no_microstates"],
+      "properties": {
+        "feature_set": { "type": "array", "minItems": 4, "items": { "type": "string" } },
+        "k_sweep": { "type": "array", "minItems": 2 },
+        "pca_explained_variance": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "sensitivity_no_microstates": { "type": "object" }
+      }
     },
     "emission_factors": {
       "type": "object",
@@ -127,32 +427,856 @@
         "co_open_burning_kg_per_ton_waste",
         "co2e_open_burning_t_per_ton_waste",
         "ch4_open_dump_kg_per_ton_waste"
-      ]
+      ],
+      "properties": {
+        "source_open_burning": { "type": "string" },
+        "pm25_open_burning_kg_per_ton_waste": { "type": "number", "exclusiveMinimum": 0 },
+        "pm10_open_burning_kg_per_ton_waste": { "type": "number", "exclusiveMinimum": 0 },
+        "bc_open_burning_kg_per_ton_waste": { "type": "number", "exclusiveMinimum": 0 },
+        "co_open_burning_kg_per_ton_waste": { "type": "number", "exclusiveMinimum": 0 },
+        "co2e_open_burning_t_per_ton_waste": { "type": "number", "exclusiveMinimum": 0 },
+        "ch4_open_dump_kg_per_ton_waste": { "type": "number", "exclusiveMinimum": 0 }
+      }
     },
     "stress_test_summary": {
       "type": "object",
-      "required": ["noise_degradation", "bootstrap_ci_95", "cluster_stability", "cross_regional_and_temporal", "vientiane_montecarlo", "tornado_sensitivity"]
+      "required": [
+        "generated_at",
+        "noise_degradation",
+        "bootstrap_ci_95",
+        "cluster_stability",
+        "cross_regional_and_temporal",
+        "vientiane_montecarlo",
+        "tornado_sensitivity"
+      ],
+      "properties": {
+        "generated_at": { "type": "string" },
+        "noise_degradation": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["noise_sigma", "noise_pct", "model", "n_trials", "cv_r2_mean", "cv_r2_std", "cv_rmse_log_mean", "cv_mdape_mean"],
+            "properties": {
+              "noise_sigma": { "type": "number", "minimum": 0 },
+              "noise_pct": { "type": "integer", "minimum": 0 },
+              "model": { "type": "string" },
+              "n_trials": { "type": "integer", "minimum": 1 },
+              "cv_r2_mean": { "type": "number" },
+              "cv_r2_std": { "type": "number", "minimum": 0 },
+              "cv_rmse_log_mean": { "type": "number", "minimum": 0 },
+              "cv_mdape_mean": { "type": "number", "minimum": 0 },
+              "lao_llo_err_median": { "type": ["number", "null"] },
+              "lao_llo_err_mean": { "type": ["number", "null"] }
+            }
+          }
+        },
+        "bootstrap_ci_95": {
+          "type": "object",
+          "required": [
+            "n_boot",
+            "coefficients",
+            "laos_pred_ci95",
+            "vientiane_bau_yr0_ci95",
+            "vientiane_bau_yr15_ci95",
+            "tipping_point_ci95",
+            "early_warning_ci95"
+          ],
+          "properties": {
+            "n_boot": { "type": "integer", "minimum": 100 },
+            "coefficients": { "type": "array", "minItems": 5, "maxItems": 5 },
+            "laos_pred_ci95": { "$ref": "#/definitions/ciBounds" },
+            "vientiane_bau_yr0_ci95": { "$ref": "#/definitions/ciBounds" },
+            "vientiane_bau_yr15_ci95": { "$ref": "#/definitions/ciBounds" },
+            "tipping_point_ci95": { "$ref": "#/definitions/ciBounds" },
+            "early_warning_ci95": { "$ref": "#/definitions/ciBounds" }
+          }
+        },
+        "cluster_stability": {
+          "type": "object",
+          "required": ["noise_stability", "subsample_80pct"],
+          "properties": {
+            "noise_stability": { "type": "array", "minItems": 1 },
+            "subsample_80pct": {
+              "type": "object",
+              "required": ["n_trials", "sample_size", "ari_mean", "ari_p05", "ari_p95", "silhouette_mean"],
+              "properties": {
+                "n_trials": { "type": "integer", "minimum": 1 },
+                "sample_size": { "type": "integer", "minimum": 1 },
+                "ari_mean": { "type": "number" },
+                "ari_p05": { "type": "number" },
+                "ari_p95": { "type": "number" },
+                "silhouette_mean": { "type": "number" }
+              }
+            }
+          }
+        },
+        "cross_regional_and_temporal": {
+          "type": "object",
+          "required": ["structural_regimes", "leave_one_region_out", "eas_holdout_lao_blind", "peer_loco", "temporal_evaluation_protocol", "temporal_years"],
+          "properties": {
+            "structural_regimes": { "type": "array", "minItems": 1 },
+            "leave_one_region_out": { "type": "array", "minItems": 1 },
+            "eas_holdout_lao_blind": {
+              "type": "object",
+              "required": ["actual", "predicted_without_eas", "pct_error"],
+              "properties": {
+                "actual": { "type": "number", "minimum": 0 },
+                "predicted_without_eas": { "type": "number", "minimum": 0 },
+                "pct_error": { "type": "number", "minimum": 0 }
+              }
+            },
+            "peer_loco": { "type": "array", "minItems": 10, "maxItems": 10 },
+            "temporal_evaluation_protocol": { "type": "string" },
+            "temporal_years": { "type": "array", "minItems": 3 }
+          }
+        },
+        "vientiane_montecarlo": {
+          "type": "object",
+          "required": ["low_vol", "med_vol", "high_vol"],
+          "properties": {
+            "low_vol": { "$ref": "#/definitions/mcVolatilityLevel" },
+            "med_vol": { "$ref": "#/definitions/mcVolatilityLevel" },
+            "high_vol": { "$ref": "#/definitions/mcVolatilityLevel" }
+          }
+        },
+        "tornado_sensitivity": {
+          "type": "object",
+          "required": ["baseline", "rows"],
+          "properties": {
+            "baseline": {
+              "type": "object",
+              "required": ["year15_ghg", "year15_pm25"],
+              "properties": {
+                "year15_ghg": { "type": "number", "minimum": 0 },
+                "year15_pm25": { "type": "number", "minimum": 0 }
+              }
+            },
+            "rows": { "type": "array", "minItems": 1 }
+          }
+        }
+      }
     },
     "entropy_and_stochastic_analysis": {
       "type": "object",
-      "required": ["empirical_calibration", "vientiane_baseline_entropy", "mutual_information_vs_linear", "peers_55yr_edgar_dynamics", "sde_specification", "sde_scenarios"]
+      "required": [
+        "generated_at",
+        "empirical_calibration",
+        "vientiane_baseline_entropy",
+        "cluster_entropy_profiles",
+        "inter_cluster_emission_jsd_bits",
+        "vientiane_jsd_trajectories",
+        "mutual_information_vs_linear",
+        "peers_55yr_edgar_dynamics",
+        "sde_specification",
+        "sde_scenarios"
+      ],
+      "properties": {
+        "generated_at": { "type": "string" },
+        "empirical_calibration": {
+          "type": "object",
+          "required": ["edgar_window", "sigma_W_calibrated", "lambda_jump_per_yr_calibrated", "ou_theta_per_yr", "ou_sigma_policy_per_sqrt_yr"],
+          "properties": {
+            "edgar_window": { "type": "string" },
+            "sigma_W_calibrated": { "type": "number", "minimum": 0 },
+            "lambda_jump_per_yr_calibrated": { "type": "number", "minimum": 0 },
+            "ou_theta_per_yr": { "type": "number", "minimum": 0 },
+            "ou_sigma_policy_per_sqrt_yr": { "type": "number", "minimum": 0 }
+          }
+        },
+        "vientiane_baseline_entropy": {
+          "type": "object",
+          "required": ["mix", "shannon_entropy_bits", "shannon_entropy_norm", "kl_to_best_case_bits", "jsd_to_best_case_bits"],
+          "properties": {
+            "mix": { "type": "object" },
+            "shannon_entropy_bits": { "type": "number", "minimum": 0 },
+            "shannon_entropy_norm": { "type": "number", "minimum": 0, "maximum": 1 },
+            "kl_to_best_case_bits": { "type": "number", "minimum": 0 },
+            "jsd_to_best_case_bits": { "type": "number", "minimum": 0 }
+          }
+        },
+        "cluster_entropy_profiles": { "type": "array", "minItems": 3, "maxItems": 3 },
+        "inter_cluster_emission_jsd_bits": { "type": "object" },
+        "vientiane_jsd_trajectories": {
+          "type": "object",
+          "required": ["low", "mid", "high"],
+          "properties": {
+            "low": { "type": "array", "minItems": 16, "maxItems": 16 },
+            "mid": { "type": "array", "minItems": 16, "maxItems": 16 },
+            "high": { "type": "array", "minItems": 16, "maxItems": 16 }
+          }
+        },
+        "mutual_information_vs_linear": { "type": "array", "minItems": 1 },
+        "peers_55yr_edgar_dynamics": { "type": "array", "minItems": 10, "maxItems": 10 },
+        "sde_specification": {
+          "type": "object",
+          "required": ["model", "n_paths", "horizon_years", "dt_years", "tipping_point_threshold"],
+          "properties": {
+            "model": { "type": "string" },
+            "n_paths": { "type": "integer", "minimum": 100 },
+            "horizon_years": { "type": "integer", "const": 15 },
+            "dt_years": { "type": "number", "exclusiveMinimum": 0 },
+            "tipping_point_threshold": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "sde_scenarios": {
+          "type": "object",
+          "required": ["low", "mid", "high"],
+          "properties": {
+            "low": { "$ref": "#/definitions/sdeScenario" },
+            "mid": { "$ref": "#/definitions/sdeScenario" },
+            "high": { "$ref": "#/definitions/sdeScenario" }
+          }
+        }
+      }
     },
     "scientific_hardening": {
       "type": "object",
-      "required": ["model_framing", "critical_benchmark_label", "pm25_unit_clarification", "area_decoupled_audit", "true_ipcc_tier2_process_crosscheck", "bootstrap_prediction_bands_95", "extrapolation_bounds", "city_extrapolation_classifications"]
+      "required": [
+        "generated_at",
+        "model_framing",
+        "critical_benchmark_label",
+        "pm25_unit_clarification",
+        "area_decoupled_audit",
+        "true_ipcc_tier2_process_crosscheck",
+        "bootstrap_uncertainty_bands_95",
+        "extrapolation_bounds",
+        "city_extrapolation_classifications"
+      ],
+      "properties": {
+        "generated_at": { "type": "string" },
+        "model_framing": { "type": "string" },
+        "critical_benchmark_label": { "type": "string" },
+        "pm25_unit_clarification": { "type": "string" },
+        "area_decoupled_audit": {
+          "type": "object",
+          "required": [
+            "n_samples",
+            "cv_protocol",
+            "pearson_r_log_total_msw_vs_total_ghg",
+            "pearson_r_log_waste_density_vs_ghg_density",
+            "specifications",
+            "interpretation"
+          ],
+          "properties": {
+            "n_samples": { "type": "integer", "const": 126 },
+            "cv_protocol": { "type": "string" },
+            "pearson_r_log_total_msw_vs_total_ghg": { "type": "number" },
+            "pearson_r_log_waste_density_vs_ghg_density": { "type": "number" },
+            "specifications": {
+              "type": "array",
+              "minItems": 8,
+              "items": {
+                "type": "object",
+                "required": ["spec_id", "label", "n_features", "cv_r2", "cv_r2_std", "cv_rmse_log", "cv_median_ape", "coef_pct_controlled", "coef_collection_rate", "coef_scale_driver"],
+                "properties": {
+                  "spec_id": { "type": "string" },
+                  "label": { "type": "string" },
+                  "n_features": { "type": "integer", "minimum": 1 },
+                  "cv_r2": { "type": "number" },
+                  "cv_r2_std": { "type": "number", "minimum": 0 },
+                  "cv_rmse_log": { "type": "number", "minimum": 0 },
+                  "cv_median_ape": { "type": "number", "minimum": 0 },
+                  "coef_pct_controlled": { "type": "number" },
+                  "coef_collection_rate": { "type": "number" },
+                  "coef_scale_driver": { "type": ["number", "null"] }
+                }
+              }
+            },
+            "interpretation": { "type": "string" }
+          }
+        },
+        "true_ipcc_tier2_process_crosscheck": {
+          "type": "object",
+          "required": ["parameters", "laos_national_cross_check", "vientiane_spatial_views"],
+          "properties": {
+            "parameters": { "type": "object" },
+            "laos_national_cross_check": {
+              "type": "object",
+              "required": [
+                "edgar_actual_t_km2_yr",
+                "ipcc_process_total_t_km2_yr",
+                "ipcc_ch4_co2e_t_km2_yr",
+                "ipcc_burn_co2e_t_km2_yr",
+                "effective_disposal_share",
+                "effective_open_burn_share",
+                "relative_diff_pct"
+              ],
+              "properties": {
+                "edgar_actual_t_km2_yr": { "type": "number", "minimum": 0 },
+                "ipcc_process_total_t_km2_yr": { "type": "number", "minimum": 0 },
+                "ipcc_ch4_co2e_t_km2_yr": { "type": "number", "minimum": 0 },
+                "ipcc_burn_co2e_t_km2_yr": { "type": "number", "minimum": 0 },
+                "effective_disposal_share": { "type": "number", "minimum": 0, "maximum": 1 },
+                "effective_open_burn_share": { "type": "number", "minimum": 0, "maximum": 1 },
+                "relative_diff_pct": { "type": "number" }
+              }
+            },
+            "vientiane_spatial_views": {
+              "type": "object",
+              "required": ["prefecture", "urban_core"],
+              "properties": {
+                "prefecture": { "$ref": "#/definitions/ipccSpatialView" },
+                "urban_core": { "$ref": "#/definitions/ipccSpatialView" }
+              }
+            }
+          }
+        },
+        "bootstrap_uncertainty_bands_95": {
+          "type": "object",
+          "required": [
+            "n_boot",
+            "method",
+            "band_definitions",
+            "oof_residual_log1p_summary",
+            "spatial_views"
+          ],
+          "properties": {
+            "n_boot": { "type": "integer", "minimum": 100 },
+            "method": { "type": "string" },
+            "band_definitions": {
+              "type": "object",
+              "required": ["ridge_point", "parameter_ci_95", "prediction_pi_95"],
+              "properties": {
+                "ridge_point": { "type": "string" },
+                "parameter_ci_95": { "type": "string" },
+                "prediction_pi_95": { "type": "string" }
+              }
+            },
+            "oof_residual_log1p_summary": {
+              "type": "object",
+              "required": ["n_oof_residuals", "mean", "std", "q025", "q975"],
+              "properties": {
+                "n_oof_residuals": { "type": "integer", "minimum": 100 },
+                "mean": { "type": "number" },
+                "std": { "type": "number", "exclusiveMinimum": 0 },
+                "q025": { "type": "number" },
+                "q975": { "type": "number" }
+              }
+            },
+            "spatial_views": {
+              "type": "object",
+              "required": ["prefecture", "urban_core"],
+              "properties": {
+                "prefecture": { "$ref": "#/definitions/uncertaintyBandView" },
+                "urban_core": { "$ref": "#/definitions/uncertaintyBandView" }
+              }
+            }
+          }
+        },
+        "extrapolation_bounds": {
+          "type": "object",
+          "required": [
+            "metric",
+            "n_training_countries",
+            "min",
+            "p05",
+            "p25",
+            "p50",
+            "p75",
+            "p90",
+            "p95_warning_threshold",
+            "p99",
+            "max",
+            "n_countries_above_p95",
+            "countries_above_p95",
+            "max_non_microstate_country",
+            "vientiane_trajectory_p95_crossings"
+          ],
+          "properties": {
+            "metric": { "type": "string" },
+            "n_training_countries": { "type": "integer", "const": 126 },
+            "min": { "type": "number", "minimum": 0 },
+            "p05": { "type": "number", "minimum": 0 },
+            "p25": { "type": "number", "minimum": 0 },
+            "p50": { "type": "number", "minimum": 0 },
+            "p75": { "type": "number", "minimum": 0 },
+            "p90": { "type": "number", "minimum": 0 },
+            "p95_warning_threshold": { "type": "number", "exclusiveMinimum": 0 },
+            "p99": { "type": "number", "minimum": 0 },
+            "max": { "type": "number", "minimum": 0 },
+            "n_countries_above_p95": { "type": "integer", "minimum": 1 },
+            "countries_above_p95": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string" }
+            },
+            "max_non_microstate_country": {
+              "type": "object",
+              "required": ["iso3", "country", "waste_density", "land_area_km2"],
+              "properties": {
+                "iso3": { "type": "string" },
+                "country": { "type": "string" },
+                "waste_density": { "type": "number", "exclusiveMinimum": 0 },
+                "land_area_km2": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            },
+            "vientiane_trajectory_p95_crossings": {
+              "type": "object",
+              "required": ["prefecture", "urban_core"],
+              "properties": {
+                "prefecture": { "$ref": "#/definitions/p95CrossingView" },
+                "urban_core": { "$ref": "#/definitions/p95CrossingView" }
+              }
+            }
+          }
+        },
+        "city_extrapolation_classifications": {
+          "type": "array",
+          "minItems": 10,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "required": ["preset_id", "name", "base_waste_density_kg_km2_day", "training_percentile_rank", "extrapolation_status"],
+            "properties": {
+              "preset_id": { "type": "string" },
+              "name": { "type": "string" },
+              "base_waste_density_kg_km2_day": { "type": "number", "exclusiveMinimum": 0 },
+              "training_percentile_rank": { "type": "number", "minimum": 0, "maximum": 100 },
+              "extrapolation_status": { "type": "string", "enum": ["within_training_p95", "high_density_extrapolation_warning"] }
+            }
+          }
+        }
+      }
     }
   },
   "definitions": {
+    "featureMap": {
+      "type": "object",
+      "required": ["log_waste_density", "pct_open_dump", "pct_landfill", "pct_controlled", "collection_rate"],
+      "properties": {
+        "log_waste_density": { "type": "number" },
+        "pct_open_dump": { "type": "number" },
+        "pct_landfill": { "type": "number" },
+        "pct_controlled": { "type": "number" },
+        "collection_rate": { "type": "number" }
+      }
+    },
+    "positiveFeatureMap": {
+      "type": "object",
+      "required": ["log_waste_density", "pct_open_dump", "pct_landfill", "pct_controlled", "collection_rate"],
+      "properties": {
+        "log_waste_density": { "type": "number", "exclusiveMinimum": 0 },
+        "pct_open_dump": { "type": "number", "exclusiveMinimum": 0 },
+        "pct_landfill": { "type": "number", "exclusiveMinimum": 0 },
+        "pct_controlled": { "type": "number", "exclusiveMinimum": 0 },
+        "collection_rate": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "scenarioPreset": {
+      "type": "object",
+      "required": [
+        "label",
+        "growth_rate",
+        "per_capita_growth",
+        "ramp_years",
+        "collection_rate",
+        "pct_open_burn",
+        "pct_open_dump",
+        "pct_landfill",
+        "pct_controlled"
+      ],
+      "properties": {
+        "label": { "type": "string" },
+        "growth_rate": { "type": "number", "exclusiveMinimum": -1 },
+        "per_capita_growth": { "type": "number", "exclusiveMinimum": -1 },
+        "ramp_years": { "type": "integer", "minimum": 0 },
+        "collection_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "pct_open_burn": { "type": "number", "minimum": 0, "maximum": 0.85 },
+        "pct_open_dump": { "type": "number", "minimum": 0, "maximum": 1 },
+        "pct_landfill": { "type": "number", "minimum": 0, "maximum": 1 },
+        "pct_controlled": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "trajectoryPoint": {
+      "type": "object",
+      "required": [
+        "year",
+        "waste_density",
+        "uncollected_waste_density",
+        "cumulative_uncollected_tons_km2",
+        "legacy_stock_tons_km2",
+        "legacy_decay_index",
+        "emission",
+        "emission_with_legacy",
+        "cumulative_ghg_t_km2",
+        "pm25_kg_km2_yr",
+        "pm25_dry_season_rate_kg_km2_yr",
+        "pm10_kg_km2_yr",
+        "bc_kg_km2_yr",
+        "co_kg_km2_yr",
+        "cumulative_pm25_kg_km2",
+        "collection_rate",
+        "pct_open_burn",
+        "pct_controlled"
+      ],
+      "properties": {
+        "year": { "type": "integer", "minimum": 0, "maximum": 15 },
+        "waste_density": { "type": "number", "minimum": 0 },
+        "uncollected_waste_density": { "type": "number", "minimum": 0 },
+        "cumulative_uncollected_tons_km2": { "type": "number", "minimum": 0 },
+        "legacy_stock_tons_km2": { "type": "number", "minimum": 0 },
+        "legacy_decay_index": { "type": "number", "minimum": 0 },
+        "emission": { "type": "number", "minimum": 0 },
+        "emission_with_legacy": { "type": "number", "minimum": 0 },
+        "cumulative_ghg_t_km2": { "type": "number", "minimum": 0 },
+        "pm25_kg_km2_yr": { "type": "number", "minimum": 0 },
+        "pm25_dry_season_rate_kg_km2_yr": { "type": "number", "minimum": 0 },
+        "pm10_kg_km2_yr": { "type": "number", "minimum": 0 },
+        "bc_kg_km2_yr": { "type": "number", "minimum": 0 },
+        "co_kg_km2_yr": { "type": "number", "minimum": 0 },
+        "cumulative_pm25_kg_km2": { "type": "number", "minimum": 0 },
+        "collection_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "pct_open_burn": { "type": "number", "minimum": 0, "maximum": 0.85 },
+        "pct_controlled": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "scenarioProjection": {
+      "type": "object",
+      "required": [
+        "years_to_tipping_point",
+        "years_to_tipping_point_legacy",
+        "years_to_early_warning",
+        "year0_ghg",
+        "year15_ghg",
+        "year15_ghg_legacy",
+        "year15_cumulative_ghg",
+        "year0_pm25",
+        "year15_pm25",
+        "year15_pm25_dry_peak",
+        "year15_cumulative_uncollected_tons_km2",
+        "trajectory"
+      ],
+      "properties": {
+        "years_to_tipping_point": { "type": ["number", "null"], "minimum": 0 },
+        "years_to_tipping_point_legacy": { "type": ["number", "null"], "minimum": 0 },
+        "years_to_early_warning": { "type": ["number", "null"], "minimum": 0 },
+        "year0_ghg": { "type": "number", "minimum": 0 },
+        "year15_ghg": { "type": "number", "minimum": 0 },
+        "year15_ghg_legacy": { "type": "number", "minimum": 0 },
+        "year15_cumulative_ghg": { "type": "number", "minimum": 0 },
+        "year0_pm25": { "type": "number", "minimum": 0 },
+        "year15_pm25": { "type": "number", "minimum": 0 },
+        "year15_pm25_dry_peak": { "type": "number", "minimum": 0 },
+        "year15_cumulative_uncollected_tons_km2": { "type": "number", "minimum": 0 },
+        "trajectory": {
+          "type": "array",
+          "minItems": 16,
+          "maxItems": 16,
+          "items": { "$ref": "#/definitions/trajectoryPoint" }
+        }
+      }
+    },
+    "scenarioProjectionsMap": {
+      "type": "object",
+      "required": ["low", "mid", "high"],
+      "properties": {
+        "low": { "$ref": "#/definitions/scenarioProjection" },
+        "mid": { "$ref": "#/definitions/scenarioProjection" },
+        "high": { "$ref": "#/definitions/scenarioProjection" }
+      }
+    },
     "spatialPreset": {
       "type": "object",
-      "required": ["label", "area_km2", "population", "base_waste_density_kg_km2_day", "scenario_projections"],
+      "required": [
+        "label",
+        "area_km2",
+        "population",
+        "pop_density_km2",
+        "base_waste_density_kg_km2_day",
+        "scenario_projections"
+      ],
       "properties": {
+        "label": { "type": "string" },
+        "districts": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
         "area_km2": { "type": "number", "exclusiveMinimum": 0 },
+        "population": { "type": "integer", "minimum": 1 },
+        "pop_density_km2": { "type": "number", "exclusiveMinimum": 0 },
         "base_waste_density_kg_km2_day": { "type": "number", "exclusiveMinimum": 0 },
-        "scenario_projections": {
+        "scenario_projections": { "$ref": "#/definitions/scenarioProjectionsMap" }
+      }
+    },
+    "socialImpact": {
+      "type": "object",
+      "required": [
+        "exposed_population",
+        "area_km2",
+        "years_bought_back",
+        "ghg_avoided_15yr_tons",
+        "equivalent_cars_removed_per_yr",
+        "pm25_avoided_15yr_tons",
+        "uncollected_waste_avoided_15yr_tons"
+      ],
+      "properties": {
+        "exposed_population": { "type": "integer", "minimum": 1 },
+        "area_km2": { "type": "number", "exclusiveMinimum": 0 },
+        "years_bought_back": { "type": "number", "minimum": 0 },
+        "ghg_avoided_15yr_tons": { "type": "number", "minimum": 0 },
+        "equivalent_cars_removed_per_yr": { "type": "number", "minimum": 0 },
+        "pm25_avoided_15yr_tons": { "type": "number", "minimum": 0 },
+        "uncollected_waste_avoided_15yr_tons": { "type": "number", "minimum": 0 }
+      }
+    },
+    "ciBounds": {
+      "type": "object",
+      "required": ["p025", "p50", "p975"],
+      "properties": {
+        "p025": { "type": "number", "minimum": 0 },
+        "p50": { "type": "number", "minimum": 0 },
+        "p975": { "type": "number", "minimum": 0 }
+      }
+    },
+    "mcScenarioStats": {
+      "type": "object",
+      "required": [
+        "breach_prob_5y_pct",
+        "breach_prob_10y_pct",
+        "breach_prob_15y_pct",
+        "crossing_years_among_breached",
+        "ghg_percentiles",
+        "pm25_percentiles"
+      ],
+      "properties": {
+        "breach_prob_5y_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "breach_prob_10y_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "breach_prob_15y_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "crossing_years_among_breached": { "type": "object" },
+        "ghg_percentiles": {
           "type": "object",
-          "required": ["low", "mid", "high"]
+          "required": ["p05", "p25", "p50", "p75", "p95"],
+          "properties": {
+            "p05": { "type": "array", "minItems": 16, "maxItems": 16, "items": { "type": "number", "minimum": 0 } },
+            "p25": { "type": "array", "minItems": 16, "maxItems": 16, "items": { "type": "number", "minimum": 0 } },
+            "p50": { "type": "array", "minItems": 16, "maxItems": 16, "items": { "type": "number", "minimum": 0 } },
+            "p75": { "type": "array", "minItems": 16, "maxItems": 16, "items": { "type": "number", "minimum": 0 } },
+            "p95": { "type": "array", "minItems": 16, "maxItems": 16, "items": { "type": "number", "minimum": 0 } }
+          }
+        },
+        "pm25_percentiles": {
+          "type": "object",
+          "required": ["p05", "p25", "p50", "p75", "p95"],
+          "properties": {
+            "p05": { "type": "array", "minItems": 16, "maxItems": 16, "items": { "type": "number", "minimum": 0 } },
+            "p25": { "type": "array", "minItems": 16, "maxItems": 16, "items": { "type": "number", "minimum": 0 } },
+            "p50": { "type": "array", "minItems": 16, "maxItems": 16, "items": { "type": "number", "minimum": 0 } },
+            "p75": { "type": "array", "minItems": 16, "maxItems": 16, "items": { "type": "number", "minimum": 0 } },
+            "p95": { "type": "array", "minItems": 16, "maxItems": 16, "items": { "type": "number", "minimum": 0 } }
+          }
         }
+      }
+    },
+    "mcVolatilityLevel": {
+      "type": "object",
+      "required": ["label", "params", "scenarios"],
+      "properties": {
+        "label": { "type": "string" },
+        "params": { "type": "object" },
+        "scenarios": {
+          "type": "object",
+          "required": ["low", "mid", "high"],
+          "properties": {
+            "low": { "$ref": "#/definitions/mcScenarioStats" },
+            "mid": { "$ref": "#/definitions/mcScenarioStats" },
+            "high": { "$ref": "#/definitions/mcScenarioStats" }
+          }
+        }
+      }
+    },
+    "sdeScenario": {
+      "type": "object",
+      "required": [
+        "label",
+        "lyapunov_exponent_15yr",
+        "first_passage_summary",
+        "year15_tail_distribution",
+        "entropy_growth",
+        "survival_yearly",
+        "annual_quantiles"
+      ],
+      "properties": {
+        "label": { "type": "string" },
+        "lyapunov_exponent_15yr": { "type": "number" },
+        "first_passage_summary": {
+          "type": "object",
+          "required": [
+            "n_breached",
+            "survival_yr5_pct",
+            "survival_yr10_pct",
+            "survival_yr15_pct",
+            "breach_prob_yr15_pct",
+            "crossing_yr_p10",
+            "crossing_yr_p50",
+            "crossing_yr_p90"
+          ],
+          "properties": {
+            "n_breached": { "type": "integer", "minimum": 0 },
+            "survival_yr5_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+            "survival_yr10_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+            "survival_yr15_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+            "breach_prob_yr15_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+            "crossing_yr_p10": { "type": ["number", "null"], "minimum": 0 },
+            "crossing_yr_p50": { "type": ["number", "null"], "minimum": 0 },
+            "crossing_yr_p90": { "type": ["number", "null"], "minimum": 0 }
+          }
+        },
+        "year15_tail_distribution": {
+          "type": "object",
+          "required": ["mean", "std", "p50", "var_95", "cvar_95"],
+          "properties": {
+            "mean": { "type": "number", "minimum": 0 },
+            "std": { "type": "number", "minimum": 0 },
+            "p50": { "type": "number", "minimum": 0 },
+            "var_95": { "type": "number", "minimum": 0 },
+            "cvar_95": { "type": "number", "minimum": 0 }
+          }
+        },
+        "entropy_growth": { "type": "array", "minItems": 15, "maxItems": 15 },
+        "survival_yearly": { "type": "array", "minItems": 16, "maxItems": 16 },
+        "annual_quantiles": { "type": "array", "minItems": 16, "maxItems": 16 }
+      }
+    },
+    "ipccTrajectoryPoint": {
+      "type": "object",
+      "required": [
+        "year",
+        "total_process_ghg_t_km2_yr",
+        "ch4_co2e_t_km2_yr",
+        "open_burn_co2e_t_km2_yr"
+      ],
+      "properties": {
+        "year": { "type": "integer", "minimum": 0, "maximum": 15 },
+        "total_process_ghg_t_km2_yr": { "type": "number", "minimum": 0 },
+        "ch4_co2e_t_km2_yr": { "type": "number", "minimum": 0 },
+        "open_burn_co2e_t_km2_yr": { "type": "number", "minimum": 0 }
+      }
+    },
+    "ipccScenarioResult": {
+      "type": "object",
+      "required": [
+        "year0_process_ghg",
+        "year0_ch4_co2e",
+        "year0_open_burn_co2e",
+        "year15_process_ghg",
+        "year15_ch4_co2e",
+        "year15_open_burn_co2e",
+        "year15_cumulative_process_ghg",
+        "year15_ridge_ghg",
+        "year15_ridge_fod_blend_ghg",
+        "trajectory"
+      ],
+      "properties": {
+        "year0_process_ghg": { "type": "number", "minimum": 0 },
+        "year0_ch4_co2e": { "type": "number", "minimum": 0 },
+        "year0_open_burn_co2e": { "type": "number", "minimum": 0 },
+        "year15_process_ghg": { "type": "number", "minimum": 0 },
+        "year15_ch4_co2e": { "type": "number", "minimum": 0 },
+        "year15_open_burn_co2e": { "type": "number", "minimum": 0 },
+        "year15_cumulative_process_ghg": { "type": "number", "minimum": 0 },
+        "year15_ridge_ghg": { "type": "number", "minimum": 0 },
+        "year15_ridge_fod_blend_ghg": { "type": "number", "minimum": 0 },
+        "trajectory": {
+          "type": "array",
+          "minItems": 16,
+          "maxItems": 16,
+          "items": { "$ref": "#/definitions/ipccTrajectoryPoint" }
+        }
+      }
+    },
+    "ipccSpatialView": {
+      "type": "object",
+      "required": [
+        "base_waste_density_kg_km2_day",
+        "area_km2",
+        "scenarios",
+        "process_ghg_avoided_15yr_tons",
+        "process_cars_removed_per_yr"
+      ],
+      "properties": {
+        "base_waste_density_kg_km2_day": { "type": "number", "exclusiveMinimum": 0 },
+        "area_km2": { "type": "number", "exclusiveMinimum": 0 },
+        "scenarios": {
+          "type": "object",
+          "required": ["low", "mid", "high"],
+          "properties": {
+            "low": { "$ref": "#/definitions/ipccScenarioResult" },
+            "mid": { "$ref": "#/definitions/ipccScenarioResult" },
+            "high": { "$ref": "#/definitions/ipccScenarioResult" }
+          }
+        },
+        "process_ghg_avoided_15yr_tons": { "type": "number", "minimum": 0 },
+        "process_cars_removed_per_yr": { "type": "number", "minimum": 0 }
+      }
+    },
+    "uncertaintyBandRow": {
+      "type": "object",
+      "required": [
+        "year",
+        "ridge_point",
+        "p025",
+        "p25",
+        "p50",
+        "p75",
+        "p975",
+        "pred_pi_p025",
+        "pred_pi_p975"
+      ],
+      "properties": {
+        "year": { "type": "integer", "minimum": 0, "maximum": 15 },
+        "ridge_point": { "type": "number", "minimum": 0 },
+        "p025": { "type": "number", "minimum": 0 },
+        "p25": { "type": "number", "minimum": 0 },
+        "p50": { "type": "number", "minimum": 0 },
+        "p75": { "type": "number", "minimum": 0 },
+        "p975": { "type": "number", "minimum": 0 },
+        "pred_pi_p025": { "type": "number", "minimum": 0 },
+        "pred_pi_p975": { "type": "number", "minimum": 0 }
+      }
+    },
+    "uncertaintyBandView": {
+      "type": "object",
+      "required": ["low", "mid", "high"],
+      "properties": {
+        "low": {
+          "type": "array",
+          "minItems": 16,
+          "maxItems": 16,
+          "items": { "$ref": "#/definitions/uncertaintyBandRow" }
+        },
+        "mid": {
+          "type": "array",
+          "minItems": 16,
+          "maxItems": 16,
+          "items": { "$ref": "#/definitions/uncertaintyBandRow" }
+        },
+        "high": {
+          "type": "array",
+          "minItems": 16,
+          "maxItems": 16,
+          "items": { "$ref": "#/definitions/uncertaintyBandRow" }
+        }
+      }
+    },
+    "p95CrossingScenario": {
+      "type": "object",
+      "required": ["year0_wd", "year15_wd", "crosses_p95", "first_year_above_p95"],
+      "properties": {
+        "year0_wd": { "type": "number", "exclusiveMinimum": 0 },
+        "year15_wd": { "type": "number", "exclusiveMinimum": 0 },
+        "crosses_p95": { "type": "boolean" },
+        "first_year_above_p95": { "type": ["integer", "null"], "minimum": 0, "maximum": 15 }
+      }
+    },
+    "p95CrossingView": {
+      "type": "object",
+      "required": ["low", "mid", "high"],
+      "properties": {
+        "low": { "$ref": "#/definitions/p95CrossingScenario" },
+        "mid": { "$ref": "#/definitions/p95CrossingScenario" },
+        "high": { "$ref": "#/definitions/p95CrossingScenario" }
       }
     }
   }

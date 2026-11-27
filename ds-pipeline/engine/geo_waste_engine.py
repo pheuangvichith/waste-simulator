@@ -104,6 +104,14 @@ CLIMATE_PROFILES: dict[str, ClimatePhysicsProfile] = {
 }
 
 
+def _require_finite(val: float, name: str) -> float:
+    """Convert val to float and raise ValueError if it is NaN or infinite."""
+    v = float(val)
+    if not math.isfinite(v):
+        raise ValueError(f"{name} must be a finite number, got {val!r}")
+    return v
+
+
 def classify_climate_zone(latitude: float, region_id: str = "") -> str:
     """Map latitude & World Bank region to the IPCC climate physics zone."""
     alat = abs(float(latitude))
@@ -313,12 +321,25 @@ class GeoWasteEngine:
         df_clean = pd.read_csv(proc / "clean_merged_dataset.csv")
         df_cities = pd.read_csv(raw / "wb_what_a_waste_city.csv")
         df_wb_latest = pd.read_csv(raw / "wb_open_data_latest.csv")
-        wb_meta = json.loads((raw / "wb_api_countries_meta.json").read_text(encoding="utf-8"))
-        coords = {}
-        for row in wb_meta[1]:
-            iso = row.get("id")
-            if iso and row.get("latitude") not in (None, "") and row.get("longitude") not in (None, ""):
-                coords[str(iso)] = (float(row["latitude"]), float(row["longitude"]))
+        wb_meta_path = raw / "wb_api_countries_meta.json"
+        coords_fallback_path = proc / "country_coords.json"
+        coords: dict[str, tuple[float, float]] = {}
+        if wb_meta_path.exists():
+            wb_meta = json.loads(wb_meta_path.read_text(encoding="utf-8"))
+            for row in wb_meta[1]:
+                iso = row.get("id")
+                if iso and row.get("latitude") not in (None, "") and row.get("longitude") not in (None, ""):
+                    coords[str(iso)] = (float(row["latitude"]), float(row["longitude"]))
+        elif coords_fallback_path.exists():
+            raw_coords = json.loads(coords_fallback_path.read_text(encoding="utf-8"))
+            for iso, pair in raw_coords.items():
+                if isinstance(pair, (list, tuple)) and len(pair) == 2:
+                    coords[str(iso)] = (float(pair[0]), float(pair[1]))
+        else:
+            raise FileNotFoundError(
+                f"Neither {wb_meta_path} nor offline fallback {coords_fallback_path} was found; "
+                "cannot resolve country coordinates."
+            )
         return cls(artifacts, df_clean, df_cities, df_wb_latest, coords)
 
     @staticmethod
@@ -534,12 +555,12 @@ class GeoWasteEngine:
 
     @staticmethod
     def _normalize_waste_state(state: dict[str, float]) -> dict[str, float]:
-        coll = float(np.clip(float(state.get("collection_rate", 0.0)), 0.0, 1.0))
-        od = float(np.clip(float(state.get("pct_open_dump", 0.0)), 0.0, 1.0))
-        lf = float(np.clip(float(state.get("pct_landfill", 0.0)), 0.0, 1.0))
-        ctrl = float(np.clip(float(state.get("pct_controlled", 0.0)), 0.0, 1.0))
-        wte = float(np.clip(float(state.get("pct_wte", 0.0)), 0.0, ctrl))
-        burn = float(np.clip(float(state.get("pct_open_burn", 0.0)), 0.0, 0.85))
+        coll = float(np.clip(_require_finite(state.get("collection_rate", 0.0), "collection_rate"), 0.0, 1.0))
+        od = float(np.clip(_require_finite(state.get("pct_open_dump", 0.0), "pct_open_dump"), 0.0, 1.0))
+        lf = float(np.clip(_require_finite(state.get("pct_landfill", 0.0), "pct_landfill"), 0.0, 1.0))
+        ctrl = float(np.clip(_require_finite(state.get("pct_controlled", 0.0), "pct_controlled"), 0.0, 1.0))
+        wte = float(np.clip(_require_finite(state.get("pct_wte", 0.0), "pct_wte"), 0.0, ctrl))
+        burn = float(np.clip(_require_finite(state.get("pct_open_burn", 0.0), "pct_open_burn"), 0.0, 0.85))
         s3 = od + lf + ctrl
         if s3 > 1.0:
             sc3 = 1.0 / s3
@@ -571,37 +592,52 @@ class GeoWasteEngine:
         longitude: float = 0.0,
         base_waste_density_override: float | None = None,
     ) -> LocationProfile:
-        if float(area_km2) <= 0.0:
+        lat = _require_finite(latitude, "latitude")
+        lon = _require_finite(longitude, "longitude")
+        area = _require_finite(area_km2, "area_km2")
+        pop = _require_finite(population, "population")
+        msw = _require_finite(msw_kg_per_capita_day, "msw_kg_per_capita_day")
+        org = _require_finite(organic_share, "organic_share")
+        pap = _require_finite(paper_share, "paper_share")
+        lfg = _require_finite(lfg_capture_efficiency, "lfg_capture_efficiency")
+        urb_g = _require_finite(urban_growth_rate, "urban_growth_rate")
+        cap_g = _require_finite(per_capita_growth, "per_capita_growth")
+        if not (-90.0 <= lat <= 90.0):
+            raise ValueError(f"latitude must be in [-90.0, 90.0], got {lat}")
+        if not (-180.0 <= lon <= 180.0):
+            raise ValueError(f"longitude must be in [-180.0, 180.0], got {lon}")
+        if area <= 0.0:
             raise ValueError(f"area_km2 must be positive, got {area_km2}")
-        if float(population) < 0.0 or float(msw_kg_per_capita_day) < 0.0:
+        if pop < 0.0 or msw < 0.0:
             raise ValueError("population and msw_kg_per_capita_day must be non-negative")
-        if float(urban_growth_rate) <= -1.0 or float(per_capita_growth) <= -1.0:
+        if urb_g <= -1.0 or cap_g <= -1.0:
             raise ValueError("Growth rates must exceed -1.0 (-100%)")
-        zone = climate_zone or classify_climate_zone(latitude)
+        wd_override: float | None = None
+        if base_waste_density_override is not None:
+            wd_override = _require_finite(base_waste_density_override, "base_waste_density_override")
+            if wd_override < 0.0:
+                raise ValueError(f"base_waste_density_override must be non-negative, got {wd_override}")
+        zone = climate_zone or classify_climate_zone(lat)
         if zone not in CLIMATE_PROFILES:
             raise ValueError(f"Unknown climate_zone '{zone}'. Expected one of {list(CLIMATE_PROFILES)}")
-        wd = (
-            float(base_waste_density_override)
-            if base_waste_density_override is not None
-            else (float(population) * float(msw_kg_per_capita_day)) / float(area_km2)
-        )
+        wd = wd_override if wd_override is not None else (pop * msw) / area
         return LocationProfile(
             location_id=f"custom_{name.lower().replace(' ', '_')}",
             name=name,
             iso3="CUST",
             source="User Custom Location",
-            latitude=float(latitude),
-            longitude=float(longitude),
+            latitude=lat,
+            longitude=lon,
             climate_zone=zone,
-            area_km2=float(area_km2),
-            population=int(population),
-            msw_kg_per_capita_day=float(msw_kg_per_capita_day),
+            area_km2=area,
+            population=int(pop),
+            msw_kg_per_capita_day=msw,
             base_waste_density_kg_km2_day=round(wd, 3),
-            organic_share=float(np.clip(organic_share, 0.05, 0.85)),
-            paper_share=float(np.clip(paper_share, 0.02, 0.60)),
-            lfg_capture_efficiency=float(np.clip(lfg_capture_efficiency, 0.0, 0.85)),
-            default_urban_growth_rate=float(urban_growth_rate),
-            default_per_capita_growth=float(per_capita_growth),
+            organic_share=float(np.clip(org, 0.05, 0.85)),
+            paper_share=float(np.clip(pap, 0.02, 0.60)),
+            lfg_capture_efficiency=float(np.clip(lfg, 0.0, 0.85)),
+            default_urban_growth_rate=urb_g,
+            default_per_capita_growth=cap_g,
             base_state=self._normalize_waste_state(base_state),
         )
 
@@ -641,10 +677,15 @@ class GeoWasteEngine:
             raise ValueError(f"Unknown climate_zone '{location.climate_zone}'")
         if years < 0 or ramp_years < 0:
             raise ValueError("years and ramp_years must be non-negative")
+        _require_finite(location.base_waste_density_kg_km2_day, "location.base_waste_density_kg_km2_day")
+        _require_finite(location.latitude, "location.latitude")
+        _require_finite(location.organic_share, "location.organic_share")
+        _require_finite(location.paper_share, "location.paper_share")
+        _require_finite(location.lfg_capture_efficiency, "location.lfg_capture_efficiency")
         climate = CLIMATE_PROFILES[location.climate_zone]
-        g = location.default_urban_growth_rate if growth_rate is None else float(growth_rate)
-        c = location.default_per_capita_growth if per_capita_growth is None else float(per_capita_growth)
-        hist_g = g if hist_growth_rate is None else float(hist_growth_rate)
+        g = _require_finite(location.default_urban_growth_rate if growth_rate is None else growth_rate, "growth_rate")
+        c = _require_finite(location.default_per_capita_growth if per_capita_growth is None else per_capita_growth, "per_capita_growth")
+        hist_g = _require_finite(g if hist_growth_rate is None else hist_growth_rate, "hist_growth_rate")
         if g <= -1.0 or c <= -1.0 or hist_g <= -1.0:
             raise ValueError("Growth rates must exceed -1.0 (-100%)")
         if location.location_id in {"laos_vientiane_prefecture", "laos_vientiane_urban_core"} and hist_growth_rate is None:

@@ -1,7 +1,7 @@
 # Project Progress & Baseline Checkpoint (`sic-waste-simulator`)
 
 **โปรเจกต์:** Cross-Regional Waste Density & Waste-Sector Emission Simulator (ศูนย์ SIC 2026 — *"Innovation for Better Society"*)
-**Branches / Tags:** `main` (`v0.2-ds-baseline` → `v1.0-ds-ready` → **`v1.1-science-hardened`**) | Merged cleanly from `feat/ds-v2-full-scope` & `feat/geo-climate-engine`
+**Branches / Tags:** `main` (`v0.2-ds-baseline` → `v1.0-ds-ready` → `v1.1-science-hardened` → **`v1.2-qa-certified`**) | Merged cleanly from `feat/ds-v2-full-scope` & `feat/geo-climate-engine`
 
 ---
 
@@ -13,14 +13,14 @@
 | **Phase 2: Cleaning, Modeling & 6-Axis Stress Test (v2 Full-Scope)** | **Done** | อัปเกรด K-Means (`k=3`) + Cross-Regional Benchmark + Ridge (`B_phys_5`) + Unified `t=0` + 5-Yr Policy Ramp-Up + Mass Balance + IPCC FOD Legacy Decay + Multi-Pollutant Air Layer (`PM2.5/PM10/BC/CO` + Dry-Season `2.0x`) + Dual Vientiane Spatial Views + 6-Axis Stress Test |
 | **Advanced Math: Entropy & Field-Calibrated Jump-Diffusion SDE** | **Done** | วิเคราะห์ Shannon Entropy (`126` ประเทศ), JSD Distance สู่ Best-Case, Mutual Information (bits), 55-Yr EDGAR Dynamics (`1970–2024`, PE3/Spectral/Hurst R/S) และ Merton Jump-Diffusion + OU SDE `5,000` เส้นทาง × `180` เดือน (`VaR_95`, `CVaR_95`, Survival `S(t)`, Vasicek `h(E_t)`, Lyapunov) ใน [phase2_entropy_stochastic_report.md](ds-pipeline/data/processed/phase2_entropy_stochastic_report.md) |
 | **Portable Geo-Climate Engine (`feat/geo-climate-engine`)** | **Done** | แยกโมดูล [geo_waste_engine.py](ds-pipeline/engine/geo_waste_engine.py) (`Core_5` คงที่ + 6 ตัวแปรภูมิภาค: IPCC `k`, องค์ประกอบท้องถิ่น, `LFG Capture`, `WTE` vs เผา, ฤดูกาล/หิมะ/ซีกโลก, `SP.URB.GROW`) ทดสอบ `10` เมืองโลก + `126/126` ประเทศผ่านครบ & ตรงกับเวียงจันทน์เดิม `100%` (`<= 0.005`) |
-| **Web Handoff Package (`web-simulator/`)** | **Done (Schema + Parity Verified)** | ส่งมอบ [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`18` keys + `scientific_hardening`, 95% bands) + [model_artifacts.schema.json](web-simulator/model_artifacts.schema.json) + [geo_engine_presets.json](web-simulator/src/data/geo_engine_presets.json) (`P95` flags) + [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) |
-| **Scientific Hardening & Automated Tests (`v1.1`)** | **Done** | เพิ่มโมดูล [ipcc_fod_process.py](ds-pipeline/engine/ipcc_fod_process.py), สคริปต์ [07_scientific_hardening.py](ds-pipeline/scripts/07_scientific_hardening.py) (`Area-Decoupled CV R²=0.8404`, True IPCC Tier-2, 95% Prediction Bands, `P95=1,014.5`), [MODEL_CARD.md](MODEL_CARD.md), กราฟ `13_` และชุดทดสอบอัตโนมัติใน `tests/` |
-| **Presentation Charts & Team Zip Bundle** | **Done** | กราฟ 300 DPI `12` รูป (`01_`–`12_`) + [summary_report.md](presentation-assets/summary_report.md) + [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md) + แพ็ก `.zip` (ลบบทพูดออกชั่วคราวตามคำสั่ง) |
+| **Web Handoff Package (`web-simulator/`)** | **Done (Schema + Parity Verified)** | ส่งมอบ [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`18` keys + `scientific_hardening`, `95% Param CI` + `Full Pred PI`) + [model_artifacts.schema.json](web-simulator/model_artifacts.schema.json) (Draft-07 nested) + [geo_engine_presets.json](web-simulator/src/data/geo_engine_presets.json) (`P95` flags) + [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) |
+| **Scientific Hardening & QA Certification (`v1.1–v1.2`)** | **Done** | เพิ่มโมดูล [ipcc_fod_process.py](ds-pipeline/engine/ipcc_fod_process.py) (mass-conserved + wood pool), สคริปต์ [07_scientific_hardening.py](ds-pipeline/scripts/07_scientific_hardening.py) (`Area-Decoupled CV R²=0.8401`, True IPCC Tier-2 + 16-pt trajectories, `95% Param CI` vs `Full Pred PI`, `P95=1,014.49`), [MODEL_CARD.md](MODEL_CARD.md), กราฟ `13_` และชุดทดสอบอัตโนมัติใน `tests/` |
+| **Presentation Charts & Team Zip Bundle** | **Done** | กราฟ 300 DPI `13` รูป (`01_`–`13_`) + [summary_report.md](presentation-assets/summary_report.md) + [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md) + แพ็ก `.zip` (ลบบทพูดออกชั่วคราวตามคำสั่ง) |
 | **Phase 3: Interactive Web Simulator UI** | **Delegated** | อยู่ระหว่างการพัฒนาโดยทีมเว็บของผู้ใช้งานโดยอ้างอิงจาก `WEB_HANDOFF_SPEC.md` และ `model_artifacts.json` |
 
 ---
 
-## 2. ตัวเลขฐานที่ยืนยันแล้ว (Verified v2 Metrics — `v0.3-ds-v2-full-scope`)
+## 2. ตัวเลขฐานที่ยืนยันแล้ว (Verified Metrics — `v1.2-qa-certified`)
 
 - **ชุดข้อมูลคลีน:** [clean_merged_dataset.csv](ds-pipeline/data/processed/clean_merged_dataset.csv) = **`126` ประเทศ × `42` คอลัมน์** (`81` ประเทศมี EDGAR v8.1 PM2.5 `4.C`; `98` ประเทศมี `msw_survey_year >= 2013`; `119` ประเทศมีองค์ประกอบขยะอินทรีย์)
 - **K-Means Clustering (`k=3`, `C2_4feat_core`):**
@@ -28,7 +28,7 @@
   - Cluster 0 (`Best-Case`, $n=28$): `JPN, KOR, SGP` (Median GHG = `21.231`)
   - Cluster 1 (`Transition`, $n=47$): `LAO, KHM, IND` (Median GHG = `2.754`)
   - Cluster 2 (`Critical`, $n=51$): `THA, VNM, PHL, IDN` (Median GHG = `29.398`)
-  - **Critical Tipping Point (Cluster 2 Median):** **`29.398` tons CO2e / km2 / yr** (Early Warning P25 = **`17.122`**)
+  - **Global Empirical Critical Benchmark (Cluster 2 Median):** **`29.398` tons CO2e / km2 / yr** (Early Warning P25 = **`17.122`**; ไม่ใช่จุดตัดเชิงทฤษฎีตายตัว)
   - **Cross-Regional Benchmark (`benchmarks.regional_summary`):** ครอบคลุม 7 ภูมิภาค World Bank + กลุ่ม `ASEAN_PEERS`
 - **Primary Model (`Ridge`, $\alpha=2.0$, `log1p`, 5-Fold Repeated CV 10 รอบ):**
   - `CV R² (log)` = **`0.7761 ± 0.0642`** (`Train R² = 0.8237`, `CV Med APE = 42.4%`)
@@ -41,18 +41,18 @@
 - **Vientiane 15-Year v2 Simulations (Unified `t=0`, 5-Yr Ramp-Up, Mass Balance `od+lf+ctrl <= 1.0`, Dynamic `c(t)`, IPCC FOD `t1/2 = 4y/12y`, 100-yr Spin-Up):**
   - **Vientiane Prefecture (`3,920 km²`, `997,000` pop, `162.5 kg/km²/day`):**
     - Unified `t=0`: **`24.68 t CO2e/km²/yr`**, **`137.18 kg PM2.5/km²/yr`**
-    - Year 15 Ridge (`Legacy FOD` / Tipping Year / PM2.5 / Dry Peak):
+    - Year 15 Ridge (`Legacy FOD` / Benchmark Crossing Yr / PM2.5 / Dry Peak):
       - **Low (`Policy Action`):** `30.21` (`27.65` / **`13.71y`** / `33.7` / `67.4`)
       - **Mid (`Vientiane BAU`):** `45.60` (`46.08` / **`3.94y`** / `274.9` / `549.7`)
       - **High (`Urban Stress`):** `55.28` (`58.74` / **`3.35y`** / `644.6` / `1,289.1`)
     - **Social Co-Benefits (`Low Policy` vs `BAU`, 15y):** **`+9.77 ปี` bought back**, **`570,909 t CO2e`** (`~8,274 cars/yr`), **`9,305.0 t PM2.5`**, **`1,671,998 t` uncollected waste avoided**
   - **4-District Urban Core (`348 km²`, `380,000` pop, `697.65 kg/km²/day`):**
-    - Unified `t=0`: **`84.39 t CO2e/km²/yr`** (เกิน Tipping Point ตั้งแต่ปี 0), **`588.94 kg PM2.5/km²/yr`**
+    - Unified `t=0`: **`84.39 t CO2e/km²/yr`** (เกิน Global Empirical Critical Benchmark `29.398` ตั้งแต่ปี 0), **`588.94 kg PM2.5/km²/yr`**
     - Year 15 Ridge (`Legacy FOD` / PM2.5 / Dry Peak): Low `102.88` (`94.29` / `144.8` / `289.6`), BAU `154.24` (`156.47` / `1,180.0` / `2,360.0`), High `186.58` (`199.25` / `2,767.2` / `5,534.4`)
     - **Social Co-Benefits (`Low Policy` vs `BAU`, 15y):** **`170,844 t CO2e`** (`~2,476 cars/yr`), **`3,546.5 t PM2.5`**, **`637,258 t` uncollected waste avoided**
 - **6-Axis Volatility Stress Test (`v0.8`):**
   - Simplex-Constrained Noise Sweep (30 trials/level): Ridge `CV R²` = `0.7778` (`±0%`) → `0.7766` (`±5%`) → **`0.7595` (`±20%`)** → `0.6462` (`±50%`)
-  - Bootstrap (`B=1,000`): `log_waste_density` sign `100.0%`, `pct_controlled` `99.4%`, Tipping Point 95% CI `[19.71, 41.43]`
+  - Bootstrap (`B=1,000`): `log_waste_density` sign `100.0%`, `pct_controlled` `99.4%`, Global Empirical Critical Benchmark 95% CI `[19.71, 41.43]`
   - Cluster Stability (`±20%` Simplex noise): 80% Subsample `ARI = 0.8029` | Noise `ARI = 0.7898` (`LAO 100%`, `JPN 100%`, `SGP 94%`)
   - Recent Vintage Only (`msw_survey_year >= 2013`, $N=98$): `CV R² = 0.7341`, LAO LLO error `13.01%`
   - **Out-of-Fold Temporal Drift (`5x10` Repeated CV, 2018 → 2022 → 2024):** **`R² = 0.7773 → 0.7453 → 0.7292`**
@@ -69,10 +69,10 @@
   - **Teleportation Counterfactual (Yr 15 Un-Decayed Stock / Yr 0 Decay Flux / Yr 15 Legacy GHG, 100-yr Spin-Up):** Tropical `331.0 t/km²` (`Yr0 flux 24.4 t/y`, `Yr15 Legacy 46.08`), Temperate `444.1` (`22.2 t/y`, `45.78`), Arid `536.6` (`20.3 t/y`, `45.59`), Boreal Siberia `689.1 t/km²` (`17.2 t/y`, `45.36`)
   - **10 Global Cities + Global Smoke Test:** `126/126` ประเทศรันผ่านครบ (รวม 14 ประเทศ `disposal=0` ไร้ปัญหา `-35%` cliff / `1e-9` blow-up), `Policy Yr15 <= BAU Yr15` ทุกเมือง (`Moscow 844.7 → 568.7`, `Bangkok 774.4 → 530.5`, `Hanoi 422.4 → 283.7`, `Seattle 752.8 → 584.4`, `Yokohama 394.8 → 392.7`, `Kemerovo Siberia 318.9 → 209.8`), และเวียงจันทน์คงค่าเดิม `100%` (`<= 0.005`)
 
-- **Scientific Hardening (`v1.1-science-hardened`, [phase2_scientific_hardening_report.md](ds-pipeline/data/processed/phase2_scientific_hardening_report.md)):**
-  - **Area-Decoupled & Confounder Checks (`5×10` CV):** `Total GHG ~ Total MSW + mgmt4` ได้ **`CV R² = 0.8404 ± 0.0536`** (`r = 0.9094`, ยืนยันไม่มี shared-denominator illusion), `+ Income Tiers = 0.7840`, `+ WB Regions = 0.7608`, `Mass Intensity GHG/ton ~ mgmt4 = 0.1326` (ตอกย้ำ Non-Causal Scenario Explorer + `Med APE = 42.4%`)
-  - **True IPCC Tier-2 FOD Cross-Check (`DOC, DOCf=0.5, MCF, F=0.5, 16/12, GWP=28`):** Prefecture Low `34.08 → 31.22` (ใกล้ Ridge `30.48 [24.23–36.89]`), BAU `34.08 → 64.35`, Avoided Process GHG **`1,002,814 t`** (`~14,534 cars/yr`); Urban Core Avoided **`382,201 t`**
-  - **Training Domain & Extrapolation Bounds (`N=126`):** `P95 = 1,014.49 kg/km²/day` — เวียงจันทน์ทั้ง 2 สเกล (`162.5` & `697.65`) อยู่ในเกณฑ์ `within_training_p95` ส่วนเมืองใหญ่ (`Bangkok/Hanoi/Seattle/Moscow`) ติดป้าย `high_density_extrapolation_warning`
+- **Scientific Hardening (`v1.2-qa-certified`, [phase2_scientific_hardening_report.md](ds-pipeline/data/processed/phase2_scientific_hardening_report.md)):**
+  - **Area-Decoupled & Confounder Checks (Nested `RidgeCV`, `5×10` CV):** `Total GHG ~ Total MSW + mgmt4` ได้ **`CV R² = 0.8401 ± 0.0536`** (`r = 0.9094`, ยืนยันไม่มี shared-denominator illusion), `+ Income Tiers = 0.7821` (โดย `pct_controlled = -0.2921` แต่ `collection_rate` ลดลง `59.9%` จาก `+0.2436 → +0.0977` สะท้อน cross-sectional GDP confounding), `+ WB Regions = 0.7594`, `Mass Intensity GHG/ton ~ mgmt4 = 0.1307` (ตอกย้ำ Non-Causal Scenario Explorer + `Med APE = 42.4%`)
+  - **True IPCC Tier-2 FOD Cross-Check (Mass-Conserved `DOC, DOCf=0.5, MCF, F=0.5, 16/12, GWP=28`, wood pool `DOC=0.43, k=0.035`):** Laos national check `0.7746` vs EDGAR `0.6388` (`+21.26%`, ภายใน `±30%`); Prefecture Low `33.25 → 31.01` (vs Ridge **`30.21`**, `95% Param CI [24.23–36.89]`, `Full 95% Pred PI [5.19–112.82]`), BAU `33.25 → 62.07` (vs Ridge **`45.60`**, `95% Param CI [34.69–59.38]`, `Full 95% Pred PI [8.42–169.17]`), High `33.25 → 80.82`, Avoided Process GHG **`944,171 t`** (`~13,684 cars/yr`); Urban Core Avoided **`359,853 t`** (`~5,215 cars/yr`)
+  - **Training Domain & Extrapolation Bounds (`N=126`):** `P95 = 1,014.49 kg/km²/day` (มีเพียง `7` microstates เกิน P95: `MAC, HKG, SGP, BMU, MLT, MDV, BRB`; non-microstate สูงสุดคือ `NLD 716.47`) — เวียงจันทน์ทั้ง 2 สเกล (`162.5` & `697.65`) เริ่มต้นในเกณฑ์ `within_training_p95` แต่ **Urban Core ข้าม P95 ที่ Year 9 ใน BAU (`1,397.82`) และ Year 6 ใน Urban Stress (`1,841.93`)** (Policy คงต่ำกว่าที่ `1,011.88`) ส่วนเมืองใหญ่ (`Bangkok/Hanoi/Seattle/Moscow`) ติดป้าย `high_density_extrapolation_warning`
 
 ---
 
