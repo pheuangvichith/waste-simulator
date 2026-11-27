@@ -17,6 +17,8 @@ ds-pipeline/data/raw/wb_api_*.json
 ds-pipeline/data/raw/wb_what_a_waste_country_codebook.csv
 ds-pipeline/data/raw/wb_open_data_panel.csv
 
-# OS / editor noise
+# OS / editor noise & generated team handoff zip/dir (reproducible via 04_export_handoff_bundle.py)
 .DS_Store
 *.part
+handoff-bundle/
+sic-waste-simulator-handoff.zip

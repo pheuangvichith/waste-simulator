@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""
+Step 04: Reproducible Team Handoff Bundle Packager
+Packages all presentation scripts, charts, web handoff artifacts, clean/Excel-ready CSV datasets,
+and technical reports into `handoff-bundle/` and `sic-waste-simulator-handoff.zip`.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import zipfile
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+DS_PROCESSED = ROOT_DIR / "ds-pipeline" / "data" / "processed"
+PRES_DIR = ROOT_DIR / "presentation-assets"
+WEB_DIR = ROOT_DIR / "web-simulator"
+BUNDLE_DIR = ROOT_DIR / "handoff-bundle"
+ZIP_PATH = ROOT_DIR / "sic-waste-simulator-handoff.zip"
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def copy_verified(src: Path, dst: Path) -> Path:
+    if not src.exists():
+        raise FileNotFoundError(f"Required source file missing: {src}")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dst)
+    if sha256_file(src) != sha256_file(dst):
+        raise RuntimeError(f"Checksum mismatch after copy: {src} -> {dst}")
+    return dst
+
+
+def write_team_readme(dst: Path) -> None:
+    content = """# คู่มือส่งมอบงานทีม (`sic-waste-simulator-handoff`)
+
+**โปรเจกต์:** Cross-Regional Waste Density & Waste-Sector Emission Simulator *(SIC Center 2026 — "Innovation for Better Society")*  
+**กำหนดการสำคัญ:** ส่งสไลด์ **04/12/2026** | คัดเลือก **09/12/2026** (10 นาที + Q&A 5 นาที) | รอบชิง **12/12/2026**
+
+---
+
+## 1. ใครต้องเปิดโฟลเดอร์ไหน?
+
+### A. เพื่อนที่รับหน้าที่ทำสไลด์ & พรีเซนต์ → เปิดโฟลเดอร์ `presentation/`
+- [`01_presentation_script_10slides.md`](presentation/01_presentation_script_10slides.md) — **บทพูด + ข้อความใส่สไลด์ครบทั้ง 10 หน้า** (คุมเวลา 10:00 นาที) + โพยตอบคำถาม Q&A 7 ข้อ
+- [`02_summary_report_numbers.md`](presentation/02_summary_report_numbers.md) — ตารางตัวเลขจริงทั้งหมด (เทียบโมเดล, กลุ่มประเทศ, เวียงจันทน์ 2 สเกล, Monte Carlo, Social Co-Benefits)
+- [`03_story_and_methodology_plain.md`](presentation/03_story_and_methodology_plain.md) — สรุปหัวข้อ & ขบวนการ 5 ก้าวแบบภาษาคนทั่วไป (ไว้อ่านเข้าใจภาพรวมใน 2 นาที)
+- `charts/01_*.png` ถึง `charts/09_*.png` — รูปกราฟความละเอียดสูง **300 DPI ครบ 9 รูป** (พร้อมวางลง PowerPoint / Canva ได้เลย)
+
+### B. เพื่อนที่รับหน้าที่ทำหน้าเว็บ → เปิดโฟลเดอร์ `web-handoff/`
+- [`model_artifacts.json`](web-handoff/model_artifacts.json) — ไฟล์ข้อมูลกลางหนึ่งเดียว (`16` keys: ค่าสัมประสิทธิ์ Ridge, 126 ประเทศ, 7 ภูมิภาค + ASEAN, เส้นจำลอง 2 สเกล, Social Co-Benefits, Monte Carlo & Tornado)
+- [`WEB_HANDOFF_SPEC.md`](web-handoff/WEB_HANDOFF_SPEC.md) — คู่มือสคีมา + โค้ดสูตรคำนวณฝั่ง Client (`JS/TS`) + **ตาราง Parity Test Fixtures** สำหรับเช็กว่าเลขบนเว็บตรงกับ Python (`<= 0.01`) และคำแนะนำให้เว็บทำงานแบบ **Offline 100%**
+
+### C. ข้อมูลดิบคลีน & ตารางสำหรับเปิดใน Excel → เปิดโฟลเดอร์ `datasets/`
+- `clean_merged_dataset.csv` — ข้อมูลจริง `126` ประเทศ × `42` คอลัมน์ (World Bank + EDGAR)
+- `vientiane_15yr_scenarios.csv` — ตารางเส้นเวลา 15 ปีของเวียงจันทน์ทั้ง **นครหลวง (`3,920 km²`)** และ **แกนเมือง 4 เขต (`348 km²`)** ครบทั้ง 3 สถานการณ์ (`96` แถว)
+- `cross_regional_benchmarks.csv` — ตารางเปรียบเทียบ **7 ภูมิภาค World Bank + ASEAN** (`8` แถว)
+- `laos_and_peers_benchmark.csv` — ข้อมูลเปรียบเทียบ **ลาว + 9 ประเทศคู่เทียบ** (`LAO, THA, VNM, KHM, IDN, PHL, IND, JPN, KOR, SGP`)
+- `social_co_benefits_summary.csv` — ตารางสรุปผลประโยชน์ต่อสังคม 15 ปี (`Policy Action` vs `BAU`)
+- `vientiane_reference.json` และ `stress_test_results.json` — ข้อมูลอ้างอิงฉบับเต็ม
+
+### D. เอกสารวิชาการ & แผนโปรเจกต์ → เปิดโฟลเดอร์ `reports/`
+- `phase1_data_gate_report.md`, `phase2_modeling_report.md`, `phase2_stress_test_report.md`, `PROJECT_PLAN.md`, `PROGRESS.md`
+
+---
+
+## 2. กฎเหล็กตอนประกอบสไลด์กับหน้าเว็บ
+1. **ห้ามแก้ไขตัวเลขด้วยมือ:** ตัวเลขบนสไลด์และหน้าเว็บต้องดึงจาก `02_summary_report_numbers.md` / `model_artifacts.json` เพื่อให้ตรงกัน 100%
+2. **Offline Ready:** เว็บ Simulator ต้องเปิดใช้งานได้แม้ไม่มีอินเทอร์เน็ตในวันแข่งขัน
+3. **เปิดเผยข้อจำกัดอย่างซื่อสัตย์:** ระบุชัดเจนว่าโมเดลตัดน้ำเสีย (`4.D`) ออก และใช้สมการฟิสิกส์ IPCC สำหรับ `PM2.5` (สอบเทียบลาวพลาด `1.68%`)
+"""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(content, encoding="utf-8")
+
+
+def export_excel_csvs(artifacts: dict[str, Any], datasets_dir: Path) -> dict[str, int]:
+    counts: dict[str, int] = {}
+
+    # 1. vientiane_15yr_scenarios.csv (96 rows = 2 views x 3 scenarios x 16 years)
+    traj_rows: list[dict[str, Any]] = []
+    for view_key in ["prefecture", "urban_core"]:
+        vp = artifacts["vientiane_spatial_presets"][view_key]
+        for sc_key in ["low", "mid", "high"]:
+            sp = vp["scenario_projections"][sc_key]
+            sc_label = artifacts["scenarios_presets"][sc_key]["label"]
+            for pt in sp["trajectory"]:
+                traj_rows.append(
+                    {
+                        "spatial_view": view_key,
+                        "spatial_label": vp["label"],
+                        "area_km2": vp["area_km2"],
+                        "population_base": vp["population"],
+                        "scenario": sc_key,
+                        "scenario_label": sc_label,
+                        "years_to_tipping_point_ridge": sp["years_to_tipping_point"],
+                        "years_to_tipping_point_legacy": sp["years_to_tipping_point_legacy"],
+                        **pt,
+                    }
+                )
+    df_traj = pd.DataFrame(traj_rows)
+    df_traj.to_csv(datasets_dir / "vientiane_15yr_scenarios.csv", index=False, encoding="utf-8-sig")
+    counts["vientiane_15yr_scenarios.csv"] = len(df_traj)
+
+    # 2. cross_regional_benchmarks.csv (8 rows)
+    df_reg = pd.DataFrame(artifacts["benchmarks"]["regional_summary"])
+    df_reg.to_csv(datasets_dir / "cross_regional_benchmarks.csv", index=False, encoding="utf-8-sig")
+    counts["cross_regional_benchmarks.csv"] = len(df_reg)
+
+    # 3. laos_and_peers_benchmark.csv (10 peer countries)
+    cluster_map = {c["id"]: c["short_label"] for c in artifacts["benchmarks"]["clusters"]}
+    peers = []
+    for c in artifacts["benchmarks"]["countries"]:
+        if c.get("is_peer"):
+            peers.append({"cluster_label": cluster_map.get(c["cluster_id"], ""), **c})
+    df_peers = pd.DataFrame(peers).sort_values(["cluster_id", "actual_emission"])
+    df_peers.to_csv(datasets_dir / "laos_and_peers_benchmark.csv", index=False, encoding="utf-8-sig")
+    counts["laos_and_peers_benchmark.csv"] = len(df_peers)
+
+    # 4. social_co_benefits_summary.csv (2 rows)
+    soc_rows = [
+        {"spatial_view": k, **v}
+        for k, v in artifacts["social_impact_comparison"].items()
+    ]
+    df_soc = pd.DataFrame(soc_rows)
+    df_soc.to_csv(datasets_dir / "social_co_benefits_summary.csv", index=False, encoding="utf-8-sig")
+    counts["social_co_benefits_summary.csv"] = len(df_soc)
+
+    return counts
+
+
+def main() -> None:
+    if BUNDLE_DIR.exists():
+        shutil.rmtree(BUNDLE_DIR)
+    BUNDLE_DIR.mkdir(parents=True, exist_ok=True)
+    if ZIP_PATH.exists():
+        ZIP_PATH.unlink()
+
+    pres_out = BUNDLE_DIR / "presentation"
+    charts_out = pres_out / "charts"
+    web_out = BUNDLE_DIR / "web-handoff"
+    data_out = BUNDLE_DIR / "datasets"
+    rep_out = BUNDLE_DIR / "reports"
+    for d in [charts_out, web_out, data_out, rep_out]:
+        d.mkdir(parents=True, exist_ok=True)
+
+    # Root team guide
+    write_team_readme(BUNDLE_DIR / "00_README_FOR_TEAM.md")
+
+    # Presentation docs & 9 PNG charts
+    copy_verified(PRES_DIR / "presentation_script_10slides.md", pres_out / "01_presentation_script_10slides.md")
+    copy_verified(PRES_DIR / "summary_report.md", pres_out / "02_summary_report_numbers.md")
+    copy_verified(PRES_DIR / "story_and_methodology_plain.md", pres_out / "03_story_and_methodology_plain.md")
+
+    chart_files = sorted(PRES_DIR.glob("0[1-9]_*.png"))
+    assert len(chart_files) == 9, f"Expected 9 presentation PNGs, found {len(chart_files)}"
+    for ch in chart_files:
+        copy_verified(ch, charts_out / ch.name)
+
+    # Web handoff
+    src_artifacts = WEB_DIR / "src" / "data" / "model_artifacts.json"
+    copy_verified(src_artifacts, web_out / "model_artifacts.json")
+    copy_verified(WEB_DIR / "WEB_HANDOFF_SPEC.md", web_out / "WEB_HANDOFF_SPEC.md")
+
+    # Datasets (raw clean + Excel CSVs)
+    copy_verified(DS_PROCESSED / "clean_merged_dataset.csv", data_out / "clean_merged_dataset.csv")
+    copy_verified(DS_PROCESSED / "vientiane_reference.json", data_out / "vientiane_reference.json")
+    copy_verified(DS_PROCESSED / "stress_test_results.json", data_out / "stress_test_results.json")
+
+    artifacts = json.loads(src_artifacts.read_text(encoding="utf-8"))
+    csv_counts = export_excel_csvs(artifacts, data_out)
+
+    # Technical reports & project docs
+    for fname in ["phase1_data_gate_report.md", "phase2_modeling_report.md", "phase2_stress_test_report.md"]:
+        copy_verified(DS_PROCESSED / fname, rep_out / fname)
+    copy_verified(ROOT_DIR / "PROJECT_PLAN.md", rep_out / "PROJECT_PLAN.md")
+    copy_verified(ROOT_DIR / "PROGRESS.md", rep_out / "PROGRESS.md")
+
+    # Build ZIP archive
+    all_files = sorted(p for p in BUNDLE_DIR.rglob("*") if p.is_file())
+    with zipfile.ZipFile(ZIP_PATH, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for p in all_files:
+            arcname = f"sic-waste-simulator-handoff/{p.relative_to(BUNDLE_DIR)}"
+            zf.write(p, arcname=arcname)
+
+    # Verify ZIP contents & invariants
+    with zipfile.ZipFile(ZIP_PATH, "r") as zf:
+        bad = zf.testzip()
+        assert bad is None, f"Corrupted zip entry: {bad}"
+        names = set(zf.namelist())
+
+    required_in_zip = [
+        "sic-waste-simulator-handoff/00_README_FOR_TEAM.md",
+        "sic-waste-simulator-handoff/presentation/01_presentation_script_10slides.md",
+        "sic-waste-simulator-handoff/presentation/02_summary_report_numbers.md",
+        "sic-waste-simulator-handoff/presentation/03_story_and_methodology_plain.md",
+        "sic-waste-simulator-handoff/web-handoff/model_artifacts.json",
+        "sic-waste-simulator-handoff/web-handoff/WEB_HANDOFF_SPEC.md",
+        "sic-waste-simulator-handoff/datasets/clean_merged_dataset.csv",
+        "sic-waste-simulator-handoff/datasets/vientiane_15yr_scenarios.csv",
+        "sic-waste-simulator-handoff/datasets/cross_regional_benchmarks.csv",
+        "sic-waste-simulator-handoff/datasets/laos_and_peers_benchmark.csv",
+        "sic-waste-simulator-handoff/datasets/social_co_benefits_summary.csv",
+        "sic-waste-simulator-handoff/datasets/vientiane_reference.json",
+        "sic-waste-simulator-handoff/datasets/stress_test_results.json",
+        *[f"sic-waste-simulator-handoff/presentation/charts/{ch.name}" for ch in chart_files],
+    ]
+    missing = [r for r in required_in_zip if r not in names]
+    assert not missing, f"Missing from ZIP: {missing}"
+    assert csv_counts["vientiane_15yr_scenarios.csv"] == 96, csv_counts
+    assert csv_counts["cross_regional_benchmarks.csv"] == 8, csv_counts
+    assert csv_counts["laos_and_peers_benchmark.csv"] == 10, csv_counts
+    assert csv_counts["social_co_benefits_summary.csv"] == 2, csv_counts
+
+    print(f"[OK] Built handoff bundle: {BUNDLE_DIR} ({len(all_files)} files)")
+    print(f"[OK] Built ZIP archive:    {ZIP_PATH} ({ZIP_PATH.stat().st_size:,} bytes)")
+    print("\nCSV Row Counts:")
+    for k, v in csv_counts.items():
+        print(f"  - {k}: {v} rows")
+    print("\nPackaged Manifest:")
+    for p in all_files:
+        print(f"  - {p.relative_to(BUNDLE_DIR)} ({p.stat().st_size:,} bytes)")
+
+
+if __name__ == "__main__":
+    main()

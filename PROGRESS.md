@@ -1,7 +1,7 @@
 # Project Progress & Baseline Checkpoint (`sic-waste-simulator`)
 
 **โปรเจกต์:** Cross-Regional Waste Density & Waste-Sector Emission Simulator (ศูนย์ SIC 2026 — *"Innovation for Better Society"*)
-**Branches / Tags:** `main` (`v0.2-ds-baseline`) | `feat/ds-v2-full-scope` (`v0.3-ds-v2-full-scope`, `v0.4-ds-handoff-ready`)
+**Branches / Tags:** `main` (`v0.2-ds-baseline`) | `feat/ds-v2-full-scope` (`v0.3-ds-v2-full-scope`, `v0.4-ds-handoff-ready`, `v0.5-team-handoff-package`)
 
 ---
 
@@ -12,7 +12,7 @@
 | **Phase 1: Data Acquisition & Scale Gate** | **Done** | ดึงข้อมูลจริง 100% จาก World Bank (*What a Waste 2.0* + Open Data API 2015–2024) และ EDGAR 2025 AR5 GHG / CH4 + v8.1 AP PM2.5 (`4.C`) พร้อมรายงาน [phase1_data_gate_report.md](ds-pipeline/data/processed/phase1_data_gate_report.md) |
 | **Phase 2: Cleaning, Modeling & 6-Axis Stress Test (v2 Full-Scope)** | **Done** | อัปเกรด K-Means (`k=3`) + Cross-Regional Benchmark + Ridge (`B_phys_5`) + Unified `t=0` + 5-Yr Policy Ramp-Up + Mass Balance + IPCC FOD Legacy Decay + Multi-Pollutant Air Layer (`PM2.5/PM10/BC/CO` + Dry-Season `2.0x`) + Dual Vientiane Spatial Views + 6-Axis Stress Test |
 | **Web Handoff Package (`web-simulator/`)** | **Done (Ready for Web Dev)** | ส่งมอบ [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`16` keys) + คู่มือสมการ/สคีมา/Parity Test Fixtures ใน [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) (ทีมเว็บนำไปพัฒนา UI ต่อได้ทันที) |
-| **Presentation Assets & Slide Summary** | **Done** | กราฟ 300 DPI 9 รูป (`01_`–`09_`) + พิมพ์เขียวสไลด์ 10 หน้า & คู่มือตอบคำถามกรรมการใน [summary_report.md](presentation-assets/summary_report.md) |
+| **Presentation Script, Charts & Team Zip Bundle** | **Done** | กราฟ 300 DPI 9 รูป (`01_`–`09_`) + บทพูดสไลด์ 10 หน้า [presentation_script_10slides.md](presentation-assets/presentation_script_10slides.md) + [summary_report.md](presentation-assets/summary_report.md) + แพ็กเกจส่งเพื่อน (`handoff-bundle/` & `sic-waste-simulator-handoff.zip`) ผ่าน [04_export_handoff_bundle.py](ds-pipeline/scripts/04_export_handoff_bundle.py) |
 | **Phase 3: Interactive Web Simulator UI** | **Delegated** | อยู่ระหว่างการพัฒนาโดยทีมเว็บของผู้ใช้งานโดยอ้างอิงจาก `WEB_HANDOFF_SPEC.md` และ `model_artifacts.json` |
 
 ---
@@ -58,7 +58,8 @@
 
 ## 3. โครงสร้างไฟล์หลักที่มีอยู่ตอนนี้
 
-- **Plan & Scripts:** [PROJECT_PLAN.md](PROJECT_PLAN.md), `ds-pipeline/requirements.txt`, `ds-pipeline/scripts/00_fetch_raw_data.py`, `ds-pipeline/scripts/01_data_gate_audit.py`, `ds-pipeline/scripts/01_prepare_data.py`, `ds-pipeline/scripts/02_train_and_export.py`, `ds-pipeline/scripts/03_stress_test_volatility.py`
+- **Plan & Scripts:** [PROJECT_PLAN.md](PROJECT_PLAN.md), `ds-pipeline/requirements.txt`, `ds-pipeline/scripts/00_fetch_raw_data.py`, `ds-pipeline/scripts/01_data_gate_audit.py`, `ds-pipeline/scripts/01_prepare_data.py`, `ds-pipeline/scripts/02_train_and_export.py`, `ds-pipeline/scripts/03_stress_test_volatility.py`, [04_export_handoff_bundle.py](ds-pipeline/scripts/04_export_handoff_bundle.py)
 - **Processed Outputs & Reports:** `ds-pipeline/data/processed/clean_merged_dataset.csv`, `vientiane_reference.json`, `stress_test_results.json`, `phase1_data_gate_report.md`, `phase2_modeling_report.md`, `phase2_stress_test_report.md`
 - **Web Handoff:** [model_artifacts.json](web-simulator/src/data/model_artifacts.json) (`16` keys, `v2-full-scope` + `stress_test_summary`), [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md)
-- **Presentation Assets (`presentation-assets/`):** `01_eda_waste_vs_emissions.png` ถึง `09_cross_regional_and_social_impact.png` (9 ไฟล์ 300 DPI) + [summary_report.md](presentation-assets/summary_report.md) + [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md)
+- **Presentation Assets (`presentation-assets/`):** `01_eda_waste_vs_emissions.png` ถึง `09_cross_regional_and_social_impact.png` (9 ไฟล์ 300 DPI) + [presentation_script_10slides.md](presentation-assets/presentation_script_10slides.md) + [summary_report.md](presentation-assets/summary_report.md) + [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md)
+- **Team Handoff Export (reproducible via `04_`):** `handoff-bundle/` และ `sic-waste-simulator-handoff.zip`
