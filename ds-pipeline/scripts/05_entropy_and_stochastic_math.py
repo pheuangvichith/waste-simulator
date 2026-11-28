@@ -47,8 +47,8 @@ ASSETS_DIR = ROOT_DIR / "presentation-assets" / "charts"
 REPORTS_DIR = ROOT_DIR / "docs" / "reports"
 WEB_ARTIFACTS_PATH = ROOT_DIR / "web-simulator" / "src" / "data" / "model_artifacts.json"
 
-EDGAR_XLSX = RAW_DIR / "edgar_ar5_ghg" / "EDGAR_AR5_GHG_1970_2024.xlsx"
-WB_PANEL_CSV = RAW_DIR / "wb_open_data_panel.csv"
+EDGAR_XLSX = RAW_DIR / "edgar_jrc" / "edgar_ar5_ghg" / "EDGAR_AR5_GHG_1970_2024.xlsx"
+WB_PANEL_CSV = RAW_DIR / "worldbank_open_data" / "wb_open_data_panel.csv"
 CLEAN_CSV = PROCESSED_DIR / "clean_merged_dataset.csv"
 VIENTIANE_JSON = PROCESSED_DIR / "vientiane_reference.json"
 

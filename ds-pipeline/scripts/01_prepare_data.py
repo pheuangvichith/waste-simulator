@@ -214,24 +214,24 @@ def require_raw_files(paths: list[Path]) -> None:
 
 def main() -> None:
     require_raw_files([
-        RAW_DIR / "wb_what_a_waste_country_codebook.csv",
-        RAW_DIR / "edgar_ar5_ghg/EDGAR_AR5_GHG_1970_2024.xlsx",
-        RAW_DIR / "edgar_ch4/EDGAR_CH4_1970_2024.xlsx",
-        RAW_DIR / "edgar_pm25_v81/EDGAR_PM2.5_1970_2022.xlsx",
+        RAW_DIR / "worldbank_what_a_waste/wb_what_a_waste_country_codebook.csv",
+        RAW_DIR / "edgar_jrc/edgar_ar5_ghg/EDGAR_AR5_GHG_1970_2024.xlsx",
+        RAW_DIR / "edgar_jrc/edgar_ch4/EDGAR_CH4_1970_2024.xlsx",
+        RAW_DIR / "edgar_jrc/edgar_pm25_v81/EDGAR_PM2.5_1970_2022.xlsx",
     ])
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Load World Bank datasets
-    waw_country = pd.read_csv(RAW_DIR / "wb_what_a_waste_country.csv")
+    waw_country = pd.read_csv(RAW_DIR / "worldbank_what_a_waste/wb_what_a_waste_country.csv")
     waw_country["iso3c"] = waw_country["iso3c"].astype(str).str.strip().str.upper()
 
-    waw_city = pd.read_csv(RAW_DIR / "wb_what_a_waste_city.csv")
+    waw_city = pd.read_csv(RAW_DIR / "worldbank_what_a_waste/wb_what_a_waste_city.csv")
     waw_city["iso3c"] = waw_city["iso3c"].astype(str).str.strip().str.upper()
 
-    wb_open = pd.read_csv(RAW_DIR / "wb_open_data_latest.csv")
+    wb_open = pd.read_csv(RAW_DIR / "worldbank_open_data/wb_open_data_latest.csv")
     wb_open["iso3c"] = wb_open["iso3c"].astype(str).str.strip().str.upper()
 
-    cb = pd.read_csv(RAW_DIR / "wb_what_a_waste_country_codebook.csv", low_memory=False)
+    cb = pd.read_csv(RAW_DIR / "worldbank_what_a_waste/wb_what_a_waste_country_codebook.csv", low_memory=False)
     cb["iso3c"] = cb["iso3c"].astype(str).str.strip().str.upper()
     cb_msw = (
         cb[cb["measurement"].astype(str).str.strip() == "total_msw_total_msw_generated_tons_year"]
@@ -248,9 +248,9 @@ def main() -> None:
 
     # 2. Load and aggregate EDGAR datasets (Gg -> metric tons via * 1000)
     print("[READ] EDGAR AR5 GHG, CH4, and v8.1 PM2.5 ...")
-    df_ar5 = read_edgar_ipcc_sheet(RAW_DIR / "edgar_ar5_ghg/EDGAR_AR5_GHG_1970_2024.xlsx")
-    df_ch4 = read_edgar_ipcc_sheet(RAW_DIR / "edgar_ch4/EDGAR_CH4_1970_2024.xlsx")
-    df_pm25 = read_edgar_ipcc_sheet(RAW_DIR / "edgar_pm25_v81/EDGAR_PM2.5_1970_2022.xlsx")
+    df_ar5 = read_edgar_ipcc_sheet(RAW_DIR / "edgar_jrc/edgar_ar5_ghg/EDGAR_AR5_GHG_1970_2024.xlsx")
+    df_ch4 = read_edgar_ipcc_sheet(RAW_DIR / "edgar_jrc/edgar_ch4/EDGAR_CH4_1970_2024.xlsx")
+    df_pm25 = read_edgar_ipcc_sheet(RAW_DIR / "edgar_jrc/edgar_pm25_v81/EDGAR_PM2.5_1970_2022.xlsx")
 
     ghg_years = [2017, 2018, 2019, 2022, 2024]
     pm_years = [2017, 2018, 2019, 2022]

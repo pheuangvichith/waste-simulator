@@ -1,0 +1,9 @@
+﻿region_id,label,n_countries,median_waste_density,mean_collection_rate,mean_pct_controlled,mean_pct_unmanaged,mean_pct_open_burn,median_solid_ghg,median_pm25_4c
+MEA,Middle East & North Africa,13,67.14,0.8417,0.0889,0.4474,0.1122,21.603,0.243
+ECS,Europe & Central Asia,38,113.84,0.9138,0.4955,0.1622,0.0363,17.25,0.047
+LCN,Latin America & Caribbean,31,70.48,0.8252,0.0519,0.3651,0.0833,16.854,0.547
+EAS,East Asia & Pacific,22,89.4,0.7049,0.2677,0.4666,0.1516,15.604,9.222
+NAC,North America,3,79.44,0.9967,0.5429,0.0,0.0001,14.285,0.003
+SAS,South Asia,6,142.09,0.6595,0.0939,0.6148,0.2089,12.193,623.568
+SSF,Sub-Saharan Africa,13,18.96,0.4745,0.0715,0.7372,0.3294,2.055,0.153
+ASEAN_PEERS,ASEAN Countries (in Dataset),9,95.14,0.6489,0.2433,0.5239,0.1963,16.97,9.222

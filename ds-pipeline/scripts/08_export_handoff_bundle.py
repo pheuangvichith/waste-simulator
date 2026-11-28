@@ -19,6 +19,7 @@ import pandas as pd
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DS_PROCESSED = ROOT_DIR / "ds-pipeline" / "data" / "processed"
+DS_EXPORTS = ROOT_DIR / "ds-pipeline" / "data" / "exports"
 PRES_DIR = ROOT_DIR / "presentation-assets"
 CHARTS_DIR = PRES_DIR / "charts"
 DOCS_DIR = ROOT_DIR / "docs"
@@ -247,6 +248,8 @@ def main() -> None:
     copy_verified(DS_PROCESSED / "scientific_hardening_results.json", data_out / "scientific_hardening_results.json")
 
     artifacts = json.loads(src_artifacts.read_text(encoding="utf-8"))
+    DS_EXPORTS.mkdir(parents=True, exist_ok=True)
+    export_excel_csvs(artifacts, DS_EXPORTS)
     csv_counts = export_excel_csvs(artifacts, data_out)
 
     # Technical reports & project docs
@@ -287,6 +290,8 @@ def main() -> None:
             ("[geo_waste_engine.py](../ds-pipeline/engine/geo_waste_engine.py)", "`geo_waste_engine.py`"),
             ("[ipcc_fod_process.py](../ds-pipeline/engine/ipcc_fod_process.py)", "`ipcc_fod_process.py`"),
             ("[07_scientific_hardening.py](../ds-pipeline/scripts/07_scientific_hardening.py)", "`07_scientific_hardening.py`"),
+            ("[data/README.md](../ds-pipeline/data/README.md)", "`ds-pipeline/data/README.md`"),
+            ("[MANIFEST.json](../ds-pipeline/data/raw/MANIFEST.json)", "`ds-pipeline/data/raw/MANIFEST.json`"),
         ],
     )
 

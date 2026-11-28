@@ -50,7 +50,11 @@ class TestDataGateAndManifest(unittest.TestCase):
         entries = manifest["files"]
         self.assertGreaterEqual(len(entries), 10)
         # Tracked World Bank CSVs must exist even on clean GitHub clone
-        for must_exist in ["wb_what_a_waste_country.csv", "wb_what_a_waste_city.csv"]:
+        for must_exist in [
+            "worldbank_what_a_waste/wb_what_a_waste_country.csv",
+            "worldbank_what_a_waste/wb_what_a_waste_city.csv",
+            "worldbank_open_data/wb_open_data_latest.csv",
+        ]:
             self.assertTrue((RAW_DIR / must_exist).exists(), f"Missing tracked WB file: {must_exist}")
 
         verified_count = 0
@@ -83,10 +87,10 @@ class TestDataGateAndManifest(unittest.TestCase):
                 mod.extract_zip(zip_path, extract_dir)
             self.assertFalse((tmp_root / "evil_escape.txt").exists())
 
-            pinned = {"wb_what_a_waste_country.csv": "a" * 64}
+            pinned = {"worldbank_what_a_waste/wb_what_a_waste_country.csv": "a" * 64}
             with self.assertRaises(RuntimeError):
                 mod.verify_against_pinned_manifest(
-                    {"file": "wb_what_a_waste_country.csv", "sha256": "b" * 64},
+                    {"file": "worldbank_what_a_waste/wb_what_a_waste_country.csv", "sha256": "b" * 64},
                     pinned,
                 )
 

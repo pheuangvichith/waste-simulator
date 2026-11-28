@@ -79,8 +79,12 @@
 ## 3. โครงสร้างไฟล์หลักที่มีอยู่ตอนนี้
 
 - **Plan, Model Card, Engine & Scripts:** [PROJECT_PLAN.md](PROJECT_PLAN.md), [MODEL_CARD.md](../MODEL_CARD.md), [geo_waste_engine.py](../ds-pipeline/engine/geo_waste_engine.py), [ipcc_fod_process.py](../ds-pipeline/engine/ipcc_fod_process.py), `ds-pipeline/scripts/00_`..`08_export_handoff_bundle.py`, `Makefile`
+- **Data Layout (Separated by Source & Stage — [data/README.md](../ds-pipeline/data/README.md)):**
+  - `ds-pipeline/data/raw/worldbank_what_a_waste/` (`wb_what_a_waste_country.csv`, `wb_what_a_waste_city.csv`), `worldbank_open_data/` (`wb_open_data_latest.csv`), `edgar_jrc/` (`EDGAR_*.zip`/`.xlsx`, gitignored) + [MANIFEST.json](../ds-pipeline/data/raw/MANIFEST.json)
+  - `ds-pipeline/data/processed/` (`clean_merged_dataset.csv` `126×42` + 6 JSON outputs)
+  - `ds-pipeline/data/exports/` (`vientiane_15yr_scenarios.csv`, `cross_regional_benchmarks.csv`, `laos_and_peers_benchmark.csv`, `social_co_benefits_summary.csv`)
 - **Google Colab Notebooks (`v1.6-colab-ready`):** `notebooks/` = **`8`** multi-cell Google Colab / Jupyter notebooks (`00_fetch_raw_data`, `01a_data_gate_audit`, `01b_prepare_data`, `02_train_and_export`, `03_stress_test_volatility`, `05_entropy_and_stochastic_math`, `06_run_geo_climate_engine`, `07_scientific_hardening`) พร้อม badge Open in Colab — `02/03/06/07` รัน Offline ได้ทันทีหลัง `git clone`, ส่วน `01a/01b/05` ต้องดึง raw WB/EDGAR ผ่าน `00_` ก่อน
-- **Processed Outputs & Reports:** `clean_merged_dataset.csv`, `vientiane_reference.json`, `stress_test_results.json`, `entropy_stochastic_results.json`, `geo_climate_engine_results.json`, `scientific_hardening_results.json` (`ds-pipeline/data/processed/`) และ `docs/reports/phase1_..phase2_*.md`
+- **Technical Reports:** `docs/reports/phase1_..phase2_*.md`
 - **Web Handoff & Schema:** [model_artifacts.json](../web-simulator/src/data/model_artifacts.json) (`18` keys), [model_artifacts.schema.json](../web-simulator/model_artifacts.schema.json), [geo_engine_presets.json](../web-simulator/src/data/geo_engine_presets.json) (`10` เมืองโลก + `P95` bounds), [WEB_HANDOFF_SPEC.md](../web-simulator/WEB_HANDOFF_SPEC.md)
 - **Presentation Assets & Tests:** `presentation-assets/charts/01_`–`13_scientific_hardening_ipcc_and_decoupling.png` (`13` ไฟล์ 300 DPI) + [summary_report.md](../presentation-assets/summary_report.md) + [story_and_methodology_plain.md](../presentation-assets/story_and_methodology_plain.md) + `tests/` (`unittest` อัตโนมัติ)
 - **Team Handoff Export (reproducible via `08_export_handoff_bundle.py` / `make bundle`):** `handoff-bundle/` และ `sic-waste-simulator-handoff.zip`

@@ -19,16 +19,19 @@ import pandas as pd
 import requests
 
 RAW_DIR = Path(__file__).resolve().parent.parent / "data" / "raw"
+WAW_DIR = RAW_DIR / "worldbank_what_a_waste"
+WB_API_DIR = RAW_DIR / "worldbank_open_data"
+EDGAR_DIR = RAW_DIR / "edgar_jrc"
 MANIFEST_PATH = RAW_DIR / "MANIFEST.json"
 
 WB_FILES = {
-    "wb_what_a_waste_country.csv": (
+    "worldbank_what_a_waste/wb_what_a_waste_country.csv": (
         "https://datacatalogfiles.worldbank.org/ddh-published/0039597/DR0049199/country_level_data.csv"
     ),
-    "wb_what_a_waste_city.csv": (
+    "worldbank_what_a_waste/wb_what_a_waste_city.csv": (
         "https://datacatalogfiles.worldbank.org/ddh-published/0039597/DR0049200/city_level_data_0_0.csv"
     ),
-    "wb_what_a_waste_country_codebook.csv": (
+    "worldbank_what_a_waste/wb_what_a_waste_country_codebook.csv": (
         "https://datacatalogfiles.worldbank.org/ddh-published/0039597/DR0049201/country_level_codebook.csv"
     ),
 }
@@ -74,14 +77,19 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _manifest_rel(path: Path) -> str:
+    return path.relative_to(RAW_DIR).as_posix() if RAW_DIR in path.parents else path.name
+
+
 def download_file(
     session: requests.Session, url: str, dest: Path, force: bool = False
 ) -> dict[str, Any]:
     dest.parent.mkdir(parents=True, exist_ok=True)
+    rel = _manifest_rel(dest)
     if dest.exists() and dest.stat().st_size > 0 and not force:
-        print(f"[SKIP] {dest.name} already exists ({dest.stat().st_size:,} bytes)")
+        print(f"[SKIP] {rel} already exists ({dest.stat().st_size:,} bytes)")
         return {
-            "file": dest.name,
+            "file": rel,
             "url": url,
             "status": "cached",
             "http_status": None,
@@ -90,7 +98,7 @@ def download_file(
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         }
 
-    print(f"[GET]  {url} -> {dest.name}")
+    print(f"[GET]  {url} -> {rel}")
     resp = session.get(url, stream=True, timeout=120)
     resp.raise_for_status()
     tmp = dest.with_suffix(dest.suffix + ".part")
@@ -102,9 +110,9 @@ def download_file(
     size = dest.stat().st_size
     if size == 0:
         raise RuntimeError(f"Downloaded empty file: {dest}")
-    print(f"[OK]   {dest.name} ({size:,} bytes, HTTP {resp.status_code})")
+    print(f"[OK]   {rel} ({size:,} bytes, HTTP {resp.status_code})")
     return {
-        "file": dest.name,
+        "file": rel,
         "url": url,
         "status": "downloaded",
         "http_status": resp.status_code,
@@ -162,13 +170,15 @@ def extract_zip(zip_path: Path, extract_dir: Path, force: bool = False) -> list[
 def fetch_wb_country_metadata(
     session: requests.Session, force: bool = False
 ) -> tuple[set[str], dict[str, Any]]:
-    meta_path = RAW_DIR / "wb_api_countries_meta.json"
+    WB_API_DIR.mkdir(parents=True, exist_ok=True)
+    meta_path = WB_API_DIR / "wb_api_countries_meta.json"
+    rel = _manifest_rel(meta_path)
     url = "https://api.worldbank.org/v2/country?format=json&per_page=500"
     if meta_path.exists() and meta_path.stat().st_size > 0 and not force:
         with meta_path.open("r", encoding="utf-8") as f:
             payload = json.load(f)
         manifest_entry = {
-            "file": meta_path.name,
+            "file": rel,
             "url": url,
             "status": "cached",
             "http_status": None,
@@ -177,13 +187,13 @@ def fetch_wb_country_metadata(
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         }
     else:
-        print(f"[GET]  {url} -> {meta_path.name}")
+        print(f"[GET]  {url} -> {rel}")
         resp = session.get(url, timeout=60)
         resp.raise_for_status()
         payload = resp.json()
         meta_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         manifest_entry = {
-            "file": meta_path.name,
+            "file": rel,
             "url": url,
             "status": "downloaded",
             "http_status": resp.status_code,
@@ -206,20 +216,22 @@ def fetch_wb_country_metadata(
 def fetch_wb_indicator(
     session: requests.Session, code: str, force: bool = False
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    dest = RAW_DIR / f"wb_api_{code}.json"
+    WB_API_DIR.mkdir(parents=True, exist_ok=True)
+    dest = WB_API_DIR / f"wb_api_{code}.json"
+    rel = _manifest_rel(dest)
     base_url = (
         f"https://api.worldbank.org/v2/country/all/indicator/{code}"
         "?format=json&per_page=20000&date=2015:2024"
     )
     if dest.exists() and dest.stat().st_size > 0 and not force:
-        print(f"[SKIP] {dest.name} already exists ({dest.stat().st_size:,} bytes)")
+        print(f"[SKIP] {rel} already exists ({dest.stat().st_size:,} bytes)")
         all_pages = json.loads(dest.read_text(encoding="utf-8"))
         records = []
         for page_payload in all_pages:
             if isinstance(page_payload, list) and len(page_payload) > 1 and page_payload[1]:
                 records.extend(page_payload[1])
         return records, {
-            "file": dest.name,
+            "file": rel,
             "url": base_url,
             "status": "cached",
             "http_status": None,
@@ -249,9 +261,9 @@ def fetch_wb_indicator(
         page += 1
 
     dest.write_text(json.dumps(all_pages, ensure_ascii=False), encoding="utf-8")
-    print(f"[OK]   {dest.name} ({len(records):,} raw records across {page} page(s))")
+    print(f"[OK]   {rel} ({len(records):,} raw records across {page} page(s))")
     return records, {
-        "file": dest.name,
+        "file": rel,
         "url": base_url,
         "status": "downloaded",
         "http_status": last_status,
@@ -265,7 +277,7 @@ def build_wb_open_data_tables(
     valid_iso3: set[str], all_records: dict[str, list[dict[str, Any]]]
 ) -> None:
     # Also allow any iso3c present in What a Waste country CSV (in case of territories like ABW/MAC/etc.)
-    waw_country_path = RAW_DIR / "wb_what_a_waste_country.csv"
+    waw_country_path = WAW_DIR / "wb_what_a_waste_country.csv"
     waw_iso3: set[str] = set()
     if waw_country_path.exists():
         with waw_country_path.open("r", encoding="utf-8-sig") as f:
@@ -303,8 +315,9 @@ def build_wb_open_data_tables(
                 }
             )
 
+    WB_API_DIR.mkdir(parents=True, exist_ok=True)
     panel_df = pd.DataFrame(panel_rows).sort_values(["iso3c", "indicator", "year"])
-    panel_path = RAW_DIR / "wb_open_data_panel.csv"
+    panel_path = WB_API_DIR / "wb_open_data_panel.csv"
     panel_df.to_csv(panel_path, index=False)
     print(f"[SAVE] {panel_path.name} ({len(panel_df):,} rows, {panel_df['iso3c'].nunique()} countries)")
 
@@ -353,9 +366,9 @@ def build_wb_open_data_tables(
         summary_rows.append(row_out)
 
     latest_df = pd.DataFrame(summary_rows)
-    latest_path = RAW_DIR / "wb_open_data_latest.csv"
+    latest_path = WB_API_DIR / "wb_open_data_latest.csv"
     latest_df.to_csv(latest_path, index=False)
-    print(f"[SAVE] {latest_path.name} ({len(latest_df)} countries, {len(latest_df.columns)} cols)")
+    print(f"[SAVE] {_manifest_rel(latest_path)} ({len(latest_df)} countries, {len(latest_df.columns)} cols)")
 
 
 def main() -> None:
@@ -364,6 +377,9 @@ def main() -> None:
     args = parser.parse_args()
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
+    WAW_DIR.mkdir(parents=True, exist_ok=True)
+    WB_API_DIR.mkdir(parents=True, exist_ok=True)
+    EDGAR_DIR.mkdir(parents=True, exist_ok=True)
     pinned_hashes = {} if args.force else load_pinned_manifest_hashes(MANIFEST_PATH)
     session = requests.Session()
     session.headers.update({"User-Agent": "sic-waste-simulator/1.0 (academic-research)"})
@@ -374,8 +390,8 @@ def main() -> None:
     }
 
     # 1. World Bank What a Waste 2.0
-    for filename, url in WB_FILES.items():
-        entry = download_file(session, url, RAW_DIR / filename, force=args.force)
+    for rel_path, url in WB_FILES.items():
+        entry = download_file(session, url, RAW_DIR / rel_path, force=args.force)
         verify_against_pinned_manifest(entry, pinned_hashes, force=args.force)
         manifest["files"].append(entry)
 
@@ -393,11 +409,11 @@ def main() -> None:
 
     # 3. EDGAR 2025
     for filename, cfg in EDGAR_FILES.items():
-        dest = RAW_DIR / filename
+        dest = EDGAR_DIR / filename
         entry = download_file(session, cfg["url"], dest, force=args.force)
         verify_against_pinned_manifest(entry, pinned_hashes, force=args.force)
         if cfg["extract_dir"]:
-            extracted = extract_zip(dest, RAW_DIR / cfg["extract_dir"], force=args.force)
+            extracted = extract_zip(dest, EDGAR_DIR / cfg["extract_dir"], force=args.force)
             entry["extracted_files"] = extracted
         manifest["files"].append(entry)
 

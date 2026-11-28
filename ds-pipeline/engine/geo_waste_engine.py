@@ -326,9 +326,9 @@ class GeoWasteEngine:
         proc = root / "ds-pipeline" / "data" / "processed"
         artifacts = json.loads((root / "web-simulator" / "src" / "data" / "model_artifacts.json").read_text(encoding="utf-8"))
         df_clean = pd.read_csv(proc / "clean_merged_dataset.csv")
-        df_cities = pd.read_csv(raw / "wb_what_a_waste_city.csv")
-        df_wb_latest = pd.read_csv(raw / "wb_open_data_latest.csv")
-        wb_meta_path = raw / "wb_api_countries_meta.json"
+        df_cities = pd.read_csv(raw / "worldbank_what_a_waste" / "wb_what_a_waste_city.csv")
+        df_wb_latest = pd.read_csv(raw / "worldbank_open_data" / "wb_open_data_latest.csv")
+        wb_meta_path = raw / "worldbank_open_data" / "wb_api_countries_meta.json"
         coords_fallback_path = proc / "country_coords.json"
         coords: dict[str, tuple[float, float]] = {}
         if wb_meta_path.exists():

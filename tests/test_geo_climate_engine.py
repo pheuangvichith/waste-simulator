@@ -127,9 +127,9 @@ class TestGeoClimateEngine(unittest.TestCase):
     def test_offline_fallback_without_wb_api_meta(self) -> None:
         tracked_raw_files = [
             "MANIFEST.json",
-            "wb_open_data_latest.csv",
-            "wb_what_a_waste_city.csv",
-            "wb_what_a_waste_country.csv",
+            "worldbank_open_data/wb_open_data_latest.csv",
+            "worldbank_what_a_waste/wb_what_a_waste_city.csv",
+            "worldbank_what_a_waste/wb_what_a_waste_country.csv",
         ]
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp_root = Path(tmpdir)
@@ -138,10 +138,12 @@ class TestGeoClimateEngine(unittest.TestCase):
             raw_dir = data_dir / "raw"
             raw_dir.mkdir(parents=True, exist_ok=True)
             (data_dir / "processed").symlink_to(ROOT / "ds-pipeline" / "data" / "processed", target_is_directory=True)
-            for fname in tracked_raw_files:
-                (raw_dir / fname).symlink_to(ROOT / "ds-pipeline" / "data" / "raw" / fname)
+            for rel_path in tracked_raw_files:
+                dst = raw_dir / rel_path
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.symlink_to(ROOT / "ds-pipeline" / "data" / "raw" / rel_path)
 
-            self.assertFalse((raw_dir / "wb_api_countries_meta.json").exists())
+            self.assertFalse((raw_dir / "worldbank_open_data" / "wb_api_countries_meta.json").exists())
             offline_engine = GeoWasteEngine.from_workspace(tmp_root)
             self.assertEqual(offline_engine.from_country("LAO"), self.engine.from_country("LAO"))
             self.assertEqual(

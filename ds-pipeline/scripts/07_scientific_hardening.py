@@ -63,7 +63,7 @@ REPORTS_DIR = PROJECT_DIR / "docs" / "reports"
 WEB_ARTIFACTS_PATH = PROJECT_DIR / "web-simulator" / "src" / "data" / "model_artifacts.json"
 GEO_PRESETS_PATH = PROJECT_DIR / "web-simulator" / "src" / "data" / "geo_engine_presets.json"
 CLEAN_CSV = PROCESSED_DIR / "clean_merged_dataset.csv"
-RAW_WAW_COUNTRY_CSV = RAW_DIR / "wb_what_a_waste_country.csv"
+RAW_WAW_COUNTRY_CSV = RAW_DIR / "worldbank_what_a_waste" / "wb_what_a_waste_country.csv"
 STRESS_JSON = PROCESSED_DIR / "stress_test_results.json"
 
 RANDOM_STATE = 42

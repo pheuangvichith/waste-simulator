@@ -261,45 +261,45 @@ def require_raw_files(paths: list[Path]) -> None:
 
 def main() -> None:
     require_raw_files([
-        RAW_DIR / "EDGAR_2025_GHG_booklet_2025.xlsx",
-        RAW_DIR / "edgar_ar5_ghg/EDGAR_AR5_GHG_1970_2024.xlsx",
-        RAW_DIR / "edgar_ch4/EDGAR_CH4_1970_2024.xlsx",
-        RAW_DIR / "edgar_pm25/EDGAR_PM2.5_1970_2024.xlsx",
-        RAW_DIR / "edgar_pm25_v81/EDGAR_PM2.5_1970_2022.xlsx",
+        RAW_DIR / "edgar_jrc/EDGAR_2025_GHG_booklet_2025.xlsx",
+        RAW_DIR / "edgar_jrc/edgar_ar5_ghg/EDGAR_AR5_GHG_1970_2024.xlsx",
+        RAW_DIR / "edgar_jrc/edgar_ch4/EDGAR_CH4_1970_2024.xlsx",
+        RAW_DIR / "edgar_jrc/edgar_pm25/EDGAR_PM2.5_1970_2024.xlsx",
+        RAW_DIR / "edgar_jrc/edgar_pm25_v81/EDGAR_PM2.5_1970_2022.xlsx",
     ])
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Load World Bank files
-    waw_country = pd.read_csv(RAW_DIR / "wb_what_a_waste_country.csv")
+    waw_country = pd.read_csv(RAW_DIR / "worldbank_what_a_waste/wb_what_a_waste_country.csv")
     waw_country["iso3c"] = waw_country["iso3c"].astype(str).str.strip().str.upper()
 
-    waw_city = pd.read_csv(RAW_DIR / "wb_what_a_waste_city.csv")
+    waw_city = pd.read_csv(RAW_DIR / "worldbank_what_a_waste/wb_what_a_waste_city.csv")
     waw_city["iso3c"] = waw_city["iso3c"].astype(str).str.strip().str.upper()
 
-    wb_open = pd.read_csv(RAW_DIR / "wb_open_data_latest.csv")
+    wb_open = pd.read_csv(RAW_DIR / "worldbank_open_data/wb_open_data_latest.csv")
     wb_open["iso3c"] = wb_open["iso3c"].astype(str).str.strip().str.upper()
 
     # 2. Inspect EDGAR files
     print("[READ] EDGAR_2025_GHG_booklet_2025.xlsx ...")
     booklet_info = inspect_edgar_workbook(
-        RAW_DIR / "EDGAR_2025_GHG_booklet_2025.xlsx", "GHG_by_sector_and_country"
+        RAW_DIR / "edgar_jrc/EDGAR_2025_GHG_booklet_2025.xlsx", "GHG_by_sector_and_country"
     )
     print("[READ] EDGAR_AR5_GHG_1970_2024.xlsx ...")
     ar5_info = inspect_edgar_workbook(
-        RAW_DIR / "edgar_ar5_ghg/EDGAR_AR5_GHG_1970_2024.xlsx", "IPCC 2006"
+        RAW_DIR / "edgar_jrc/edgar_ar5_ghg/EDGAR_AR5_GHG_1970_2024.xlsx", "IPCC 2006"
     )
     print("[READ] EDGAR_CH4_1970_2024.xlsx ...")
     ch4_info = inspect_edgar_workbook(
-        RAW_DIR / "edgar_ch4/EDGAR_CH4_1970_2024.xlsx", "IPCC 2006"
+        RAW_DIR / "edgar_jrc/edgar_ch4/EDGAR_CH4_1970_2024.xlsx", "IPCC 2006"
     )
     print("[READ] EDGAR_PM2.5_1970_2024.xlsx (GHG2025 release check) ...")
     pm25_ghg25_info = inspect_edgar_workbook(
-        RAW_DIR / "edgar_pm25/EDGAR_PM2.5_1970_2024.xlsx", "IPCC 2006"
+        RAW_DIR / "edgar_jrc/edgar_pm25/EDGAR_PM2.5_1970_2024.xlsx", "IPCC 2006"
     )
     print("[READ] EDGAR_PM2.5_1970_2022.xlsx (v8.1 Air Pollutants) ...")
     pm25_v81_info = inspect_edgar_workbook(
-        RAW_DIR / "edgar_pm25_v81/EDGAR_PM2.5_1970_2022.xlsx", "IPCC 2006"
+        RAW_DIR / "edgar_jrc/edgar_pm25_v81/EDGAR_PM2.5_1970_2022.xlsx", "IPCC 2006"
     )
 
     edgar_country = extract_edgar_country_metrics(
