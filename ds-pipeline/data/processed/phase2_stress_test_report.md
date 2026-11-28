@@ -1,13 +1,13 @@
 # Phase 2 Full-Scale Volatility & Robustness Stress-Test Report
-Generated (UTC): 2026-11-27T15:22:20.818877+00:00 | Runtime: `368.05s`
+Generated (UTC): 2026-11-28T00:12:45.191658+00:00 | Runtime: `374.16s`
 
 ## Executive Scorecard
 - **Axis 1 (Measurement Noise Sweep 0%–50%):** Ridge CV R2 = `0.7778` (0% noise) -> **`0.7595` (20% noise)** -> `0.6462` (50% extreme noise). Verdict: **PASS**
-- **Axis 2 (1,000 Bootstrap Replicates):** Tipping Point 95% CI = `[19.71, 41.43]` (P50 `29.4`); `log_waste_density` & `pct_controlled` sign stability = `100.0%` / `99.4%`. Verdict: **PASS**
+- **Axis 2 (1,000 Bootstrap Replicates):** Empirical Critical Benchmark 95% CI = `[19.71, 41.43]` (P50 `29.4`); `log_waste_density` & `pct_controlled` sign stability = `100.0%` / `99.4%`. Verdict: **PASS**
 - **Axis 3 (K-Means Cluster Stability):** 80% Subsample ARI = **`0.8029`**; at 20% noise ARI = `0.7898` (LAO retention `100.0%`, JPN `100.0%`, SGP `94.0%`). Verdict: **PASS**
 - **Axis 4 (Structural & Cross-Regional LORO):** Leave-EAS-Out blind LAO prediction = `0.5951` vs actual `0.6388` (error `6.84%`).
 - **Axis 5 (Temporal Drift OOF 2018->2024):** R2 across 2018/2022/2024 = `0.7773` / `0.7453` / `0.7292` (LAO LLO err `1.6%` -> `22.07%`). Verdict: **PASS**
-- **Axis 6 (Vientiane 2,000-Path Monte Carlo, Moderate Volatility):** 15-Year Tipping Point Breach Prob (`>= 29.40`): Low (Policy Action) = **`60.1%`**, Median (BAU) = **`95.0%`**, High (Urban Stress) = **`98.6%`**.
+- **Axis 6 (Vientiane 2,000-Path Monte Carlo, Moderate Volatility):** 15-Year Empirical Critical Benchmark Breach Prob (`>= 29.40`): Low (Policy Action) = **`60.1%`**, Median (BAU) = **`95.0%`**, High (Urban Stress) = **`98.6%`**.
 
 ## Axis 1: Measurement Noise Sweep (0% – 50%)
 
@@ -50,7 +50,7 @@ Generated (UTC): 2026-11-27T15:22:20.818877+00:00 | Runtime: `368.05s`
 
 - **Laos Prediction 95% CI:** `{'p025': 0.2225, 'p50': 0.63, 'p975': 1.0961}` (Actual = `0.6388`)
 - **Vientiane BAU Yr0 / Yr15 95% CI:** Yr0 `{'p025': 19.04, 'p50': 24.94, 'p975': 31.64}` | Yr15 `{'p025': 34.69, 'p50': 45.94, 'p975': 59.38}`
-- **Critical Tipping Point 95% CI:** `{'p025': 19.71, 'p50': 29.4, 'p975': 41.43}` | Early Warning 95% CI: `{'p025': 15.64, 'p50': 17.12, 'p975': 22.86}`
+- **Empirical Critical Benchmark 95% CI:** `{'p025': 19.71, 'p50': 29.4, 'p975': 41.43}` | Early Warning 95% CI: `{'p025': 15.64, 'p50': 17.12, 'p975': 22.86}`
 
 ## Axis 3: K-Means Cluster Stability
 
@@ -64,6 +64,8 @@ Generated (UTC): 2026-11-27T15:22:20.818877+00:00 | Runtime: `368.05s`
 | ±30% | 0.6764 | [0.372, 0.845] | 0.3204 | 100.0% | 72.0% | 58.0% | 64.0% | 100.0% | 84.0% |
 
 ## Axis 4: Structural Regimes, Leave-One-Region-Out & Peer LOCO
+
+*(Note: Axis 4 uses fixed `alpha=2.0` (`0.7776`) for fast structural regime comparisons vs nested `RidgeCV` (`0.7761`) in `02_` & `07_`.)*
 
 | Structural Regime | N | CV R2 (log) | Std | CV Med APE (%) | LAO LLO Pred | LAO Err (%) |
 |---|---:|---:|---:|---:|---:|---:|

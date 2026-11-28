@@ -1,4 +1,4 @@
-# SIC Center 2026 — Master Presentation & Verified Numerical Report (`v1.2-qa-certified`)
+# SIC Center 2026 — Master Presentation & Verified Numerical Report (`v1.3-stage-ready`)
 
 **Project Title:** *Cross-Regional Waste Density & Waste-Sector Emission Simulator* (**Empirical Scenario Explorer & Critical Benchmark**)
 **Competition:** SIC Center 2026 — Theme: *"Innovation for Better Society"* (Faculty of Natural Sciences / Parkson Finals)
@@ -105,3 +105,8 @@
    - **A:** ที่จุดตั้งต้น (`t=0`) ทั้ง 2 สเกลอยู่ในช่วงข้อมูลฝึก (`<= P95 = 1,014.49 kg/km²/day`) นครหลวงเวียงจันทน์ทั้งจังหวัดมีพื้นที่ป่า/เกษตรกว้างมาก ทำให้ความหนาแน่นเฉลี่ยดูเหมือนยังไม่เกินเกณฑ์ (`24.68 t/km²/yr`) แต่เมื่อลงสเกลมาดู **แกนเมือง 4 เขต (`348 km²`, `380,000` คน)** ความหนาแน่นพุ่งเป็น `4.3` เท่า (`697.65 kg/km²/day`) และปล่อยก๊าซอยู่ที่ **`84.39 t/km²/yr`** (สูงกว่า Global Empirical Critical Benchmark `29.4 [19.7–41.4]` ตั้งแต่ปีที่ 0) พิสูจน์ว่าต้องเร่งแก้จุดวิกฤตในเขตเมืองชั้นในทันที — โดย **Urban Core ภายใต้ Policy Action (`1,011.88`) ยังอยู่ในขอบเขต P95 ตลอด 15 ปี ส่วน BAU ข้าม P95 ที่ Year 9 (`1,397.82`) และ Urban Stress ข้าม P95 ที่ Year 6 (`1,841.93`)** ซึ่งระบบติดป้ายเตือน Extrapolation ไว้ชัดเจน และแม้ทำ Policy Action แล้ว Monte Carlo บน Prefecture ยังพบโอกาสชน benchmark ภายใน 15 ปีที่ `60.1%` (ลดลงจาก `95.0%` ของ BAU คือช่วยซื้อเวลาและลดภาระมหาศาล แต่ต้องทำต่อเนื่องระยะยาว)
 6. **Q: ถ้านำเสนอหน้างานที่คณะวิทย์ฯ หรือห้าง Parkson แล้วอินเทอร์เน็ตล่ม เว็บยังรันได้ไหม?**
    - **A:** รันได้ **100%** ครับ เพราะสมการคณิตศาสตร์และค่าสัมประสิทธิ์ทั้งหมดอยู่ในไฟล์ `model_artifacts.json` (`18` keys + `model_artifacts.schema.json`) ฝั่ง Client ไม่มีการเรียก Backend API ภายนอกเลยระหว่างการคำนวณ
+7. **Q: ทำไมช่วงความไม่แน่นอนในโปรเจกต์มี 3 ค่าที่กว้างไม่เท่ากัน (BAU ปี 15: Param CI `[34.69–59.38]`, SDE `VaR95 = 53.83`, Full Pred PI `[8.42–169.17]`)?**
+   - **A:** ทั้ง 3 ช่วงวัดความไม่แน่นอนคนละคำถามกันครับ:
+     - **Bootstrap 95% Param CI (`[34.69–59.38]`):** ความไม่แน่นอนเชิงพารามิเตอร์ (epistemic uncertainty) ของเส้นค่ามัธยฐานแบบมีเงื่อนไข จากการสุ่มตัวอย่างซ้ำ (resampling) `126` ประเทศ (`B = 1,000`)
+     - **Merton SDE `VaR95` (`53.83`) / Monte Carlo Fan:** ความผันผวนของเส้นทางเดินไปข้างหน้า 15 ปีรอบจุดเริ่มต้น `t=0` ที่ทราบค่าของเวียงจันทน์ (รวมแรงกระแทกจากการเติบโต นโยบาย และ jump shocks)
+     - **Full 95% Cross-Country Pred PI (`[8.42–169.17]`):** ช่วงพยากรณ์แบบ out-of-sample สำหรับประเทศใหม่ที่ไม่ทราบจุดตั้งต้น `t=0` โดยบวกความคลาดเคลื่อนเชิงประจักษ์ OOF residual (`std = 0.7102`, `Med APE 42.4%`) ดังนั้นการเทียบ **Policy vs BAU** บนเมืองเดียวกันเป็นการเทียบ **การเปลี่ยนวิถีภายในเมืองเดิม (within-city trajectory shifts)** ไม่ใช่การทำนายค่าจุดเดียวของประเทศที่ไม่เคยเห็นครับ

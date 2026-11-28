@@ -805,7 +805,7 @@ def make_charts(
         pm_dry = [p["pm25_dry_season_rate_kg_km2_yr"] for p in traj]
 
         cross_tip = sc["years_to_tipping_point"]
-        lbl_ghg = st["label"] + (f" (Tip: {cross_tip:.1f}y)" if cross_tip is not None else " (Below Tipping)")
+        lbl_ghg = st["label"] + (f" (Cross: {cross_tip:.1f}y)" if cross_tip is not None else " (Below Benchmark)")
         ax_ghg.plot(yrs, ghg_vals, marker="o", markersize=4, linewidth=2.4, color=st["color"], label=lbl_ghg)
         ax_ghg.plot(yrs, ghg_leg, linestyle="--", linewidth=1.5, color=st["color"], alpha=0.75)
 
@@ -813,7 +813,7 @@ def make_charts(
         ax_pm.plot(yrs, pm_dry, linestyle=":", linewidth=1.6, color=st["color"], alpha=0.85, label=f"{st['label']} (Dry-Season Peak)" if key == "high" else None)
 
     ax_ghg.axvspan(0, 5, color="#e2e8f0", alpha=0.45, label="5-Year Policy Ramp-Up Window")
-    ax_ghg.axhline(tipping_ghg, color="#991b1b", linestyle="--", linewidth=2.0, label=f"Critical Tipping Point ({tipping_ghg:.1f})")
+    ax_ghg.axhline(tipping_ghg, color="#991b1b", linestyle="--", linewidth=2.0, label=f"Empirical Critical Benchmark ({tipping_ghg:.1f})")
     ax_ghg.axhline(early_warning_ghg, color="#b45309", linestyle=":", linewidth=1.5, label=f"Early Warning P25 ({early_warning_ghg:.1f})")
     ax_ghg.set_xlabel("Projection Horizon (Years from Unified Baseline t=0)")
     ax_ghg.set_ylabel("Solid Waste GHG (tons CO2e / km2 / yr)")
@@ -840,7 +840,7 @@ def make_charts(
     y_r = np.arange(len(reg_df))
     bar_cols = ["#1d4ed8" if r == "ASEAN_PEERS" else ("#ef4444" if g >= tipping_ghg else "#64748b") for r, g in zip(reg_df["region_id"], reg_df["median_solid_ghg"])]
     axes[0].barh(reg_df["label"], reg_df["median_solid_ghg"], color=bar_cols, edgecolor="black", linewidth=0.5)
-    axes[0].axvline(tipping_ghg, color="#991b1b", linestyle="--", linewidth=1.6, label=f"Critical Tipping ({tipping_ghg:.1f})")
+    axes[0].axvline(tipping_ghg, color="#991b1b", linestyle="--", linewidth=1.6, label=f"Empirical Critical Benchmark ({tipping_ghg:.1f})")
     axes[0].set_xlabel("Median Solid Waste GHG (tons CO2e / km2 / yr)")
     axes[0].set_title("Cross-Regional Benchmarking (World Bank Regions + ASEAN)", fontweight="bold")
     for i_r, (_, rr) in enumerate(reg_df.iterrows()):
@@ -1256,7 +1256,7 @@ def main() -> None:
         "- **Unified `t=0` + 5-Yr Ramp-Up + FOD Legacy Decay:** Uses Vientiane's real composition (`64%` organic, `7%` paper) with `t1/2 = 4y / 12y`, `100-yr` steady-state spin-up, and dynamic `c(t)`.\n",
         "## 2. K-Means Clustering (`k=3`) & Cross-Regional Benchmarks",
         f"- Silhouette (`k=3`): `{cluster_res['silhouette_k3']:.4f}` | PCA 2D Variance: `{sum(cluster_res['pca_explained_variance'])*100:.1f}%`",
-        f"- Critical Tipping Point: **`{tipping_ghg:.3f} t CO2e/km2/yr`** (Cluster 2 Median) | Early Warning: **`{early_warning_ghg:.3f}`** (Cluster 2 P25)\n",
+        f"- Global Empirical Critical Benchmark: **`{tipping_ghg:.3f} t CO2e/km2/yr`** (Cluster 2 Median) | Early Warning: **`{early_warning_ghg:.3f}`** (Cluster 2 P25)\n",
         "| Region | N | Med Waste Dens | Mean Coll | Mean Controlled | Mean Open Burn | Med Solid GHG |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
@@ -1286,7 +1286,7 @@ def main() -> None:
         ("Vientiane 4-District Urban Core (348 km2, 380k pop)", urban_core_proj, social_core),
     ]:
         report_lines.append(f"### {title_sp}")
-        report_lines.append("| Scenario | Yr0 -> Yr15 GHG (Ridge) | Yr15 GHG (Legacy) | Tipping Yr | Yr15 Cum GHG | Yr0 -> Yr15 PM2.5 | Yr15 Dry Peak PM2.5 | Yr15 W_cum (t/km2) |")
+        report_lines.append("| Scenario | Yr0 -> Yr15 GHG (Ridge) | Yr15 GHG (Legacy) | Benchmark Yr | Yr15 Cum GHG | Yr0 -> Yr15 PM2.5 | Yr15 Dry Peak PM2.5 | Yr15 W_cum (t/km2) |")
         report_lines.append("|---|---:|---:|---:|---:|---:|---:|---:|")
         for skey in ["low", "mid", "high"]:
             sp = proj_sp[skey]

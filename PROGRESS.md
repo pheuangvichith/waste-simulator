@@ -1,7 +1,7 @@
 # Project Progress & Baseline Checkpoint (`sic-waste-simulator`)
 
 **โปรเจกต์:** Cross-Regional Waste Density & Waste-Sector Emission Simulator (ศูนย์ SIC 2026 — *"Innovation for Better Society"*)
-**Branches / Tags:** `main` (`v0.2-ds-baseline` → `v1.0-ds-ready` → `v1.1-science-hardened` → **`v1.2-qa-certified`**) | Merged cleanly from `feat/ds-v2-full-scope` & `feat/geo-climate-engine`
+**Branches / Tags:** `main` (`v0.2-ds-baseline` → `v1.0-ds-ready` → `v1.1-science-hardened` → `v1.2-qa-certified` → **`v1.3-stage-ready`**) | Merged cleanly from `feat/ds-v2-full-scope` & `feat/geo-climate-engine`
 
 ---
 
@@ -20,7 +20,7 @@
 
 ---
 
-## 2. ตัวเลขฐานที่ยืนยันแล้ว (Verified Metrics — `v1.2-qa-certified`)
+## 2. ตัวเลขฐานที่ยืนยันแล้ว (Verified Metrics — `v1.3-stage-ready`)
 
 - **ชุดข้อมูลคลีน:** [clean_merged_dataset.csv](ds-pipeline/data/processed/clean_merged_dataset.csv) = **`126` ประเทศ × `42` คอลัมน์** (`81` ประเทศมี EDGAR v8.1 PM2.5 `4.C`; `98` ประเทศมี `msw_survey_year >= 2013`; `119` ประเทศมีองค์ประกอบขยะอินทรีย์)
 - **K-Means Clustering (`k=3`, `C2_4feat_core`):**

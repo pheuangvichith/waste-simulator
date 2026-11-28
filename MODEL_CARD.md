@@ -1,4 +1,4 @@
-# Data & Model Card: Cross-Regional Waste Density & Waste-Sector Emission Simulator (`v1.2-qa-certified`)
+# Data & Model Card: Cross-Regional Waste Density & Waste-Sector Emission Simulator (`v1.3-stage-ready`)
 
 ## 1. Model Identity & Purpose
 - **System Name:** Cross-Regional Waste Density & Waste-Sector Emission Simulator
@@ -37,6 +37,11 @@
 | **Out-of-Fold Temporal Drift (`5×10`, `2018 → 2022 → 2024`)** | `0.7773 → 0.7453 → 0.7292` | Stable multi-year out-of-fold ranking generalization across `N = 126`. |
 | **Uncertainty Decomposition (`Prefecture` Yr 15: `95% Param CI` vs `Full 95% Pred PI`)** | BAU `45.60` (`[34.69–59.38]` vs `[8.42–169.17]`) | `95% Param CI` reflects conditional-median parameter uncertainty (`B=1,000`); `Full 95% Pred PI` adds `1,260` nested `RidgeCV` OOF `log1p` residuals (`std = 0.7102`). Policy Yr 15: Ridge `30.21`, Param CI `[24.23–36.89]`, Full Pred PI `[5.19–112.82]`. |
 | **True IPCC Tier-2 Process Cross-Check (Mass-Conserved)** | Laos `0.7746` vs `0.6388` (`+21.26%`); Pref Low `33.25 → 31.01` / BAU `→ 62.07` | Laos national wood+food+yard+paper check agrees within `±30%` of EDGAR; Prefecture process FOD confirms Policy stabilization (`31.01` vs Ridge `30.21`) and steeper BAU growth (`62.07` vs Ridge `45.60`), avoiding `944,171 t CO2e` (`~13,684 cars/yr`; Urban Core `359,853 t`). |
+
+### Distinguishing the 3 Uncertainty Intervals (`Prefecture` BAU Yr 15)
+- **Bootstrap 95% Param CI (`[34.69–59.38]`):** Epistemic uncertainty of the conditional median regression curve from resampling `126` countries (`B = 1,000`).
+- **Merton SDE `VaR95` (`53.83`) / Monte Carlo Fan:** 15-year forward trajectory volatility around Vientiane's known `t=0` baseline (growth, policy, and jump shocks).
+- **Full 95% Cross-Country Pred PI (`[8.42–169.17]`):** Out-of-sample predictive spread for an unseen country without knowing its `t=0` baseline (adds empirical OOF `log1p` residual `std = 0.7102`, `Med APE 42.4%`); Policy vs BAU comparisons evaluate **within-city trajectory shifts** rather than raw unseen-country point predictions.
 
 ---
 

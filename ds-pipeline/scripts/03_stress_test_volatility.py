@@ -947,7 +947,7 @@ def make_stress_charts(
                 linewidth=2.2,
                 label=f"{slbl} (P(Tip<=15y)={sc_mc['breach_prob_15y_pct']:.0f}%)",
             )
-        ax.axhline(tipping_ghg, color="#991b1b", linestyle="--", linewidth=1.8, label=f"Tipping Point ({tipping_ghg:.1f})")
+        ax.axhline(tipping_ghg, color="#991b1b", linestyle="--", linewidth=1.8, label=f"Empirical Critical Benchmark ({tipping_ghg:.1f})")
         ax.set_xlabel("Years from Baseline")
         ax.set_ylabel("Solid Waste GHG (t CO2e/km2/yr)")
         ax.set_title(f"Monte Carlo (2,000 Paths): {reg['label']}", fontweight="bold")
@@ -1078,11 +1078,11 @@ def main() -> None:
     mc_med = axis6["regimes"]["med_vol"]["scenarios"]
     lines.extend([
         f"- **Axis 1 (Measurement Noise Sweep 0%–50%):** Ridge CV R2 = `{next(r for r in axis1['records'] if r['model']=='Ridge' and r['noise_pct']==0)['cv_r2_mean']}` (0% noise) -> **`{ridge_20['cv_r2_mean']}` (20% noise)** -> `{ridge_50['cv_r2_mean']}` (50% extreme noise). Verdict: **PASS**",
-        f"- **Axis 2 (1,000 Bootstrap Replicates):** Tipping Point 95% CI = `[{axis2_clean['tipping_point_ci95']['p025']}, {axis2_clean['tipping_point_ci95']['p975']}]` (P50 `{axis2_clean['tipping_point_ci95']['p50']}`); `log_waste_density` & `pct_controlled` sign stability = `{axis2_clean['coefficients'][0]['sign_stability_pct']}%` / `{axis2_clean['coefficients'][3]['sign_stability_pct']}%`. Verdict: **PASS**",
+        f"- **Axis 2 (1,000 Bootstrap Replicates):** Empirical Critical Benchmark 95% CI = `[{axis2_clean['tipping_point_ci95']['p025']}, {axis2_clean['tipping_point_ci95']['p975']}]` (P50 `{axis2_clean['tipping_point_ci95']['p50']}`); `log_waste_density` & `pct_controlled` sign stability = `{axis2_clean['coefficients'][0]['sign_stability_pct']}%` / `{axis2_clean['coefficients'][3]['sign_stability_pct']}%`. Verdict: **PASS**",
         f"- **Axis 3 (K-Means Cluster Stability):** 80% Subsample ARI = **`{axis3['subsample_80pct']['ari_mean']}`**; at 20% noise ARI = `{ari_20['ari_mean']}` (LAO retention `{ari_20['peer_retention_pct']['LAO']}%`, JPN `{ari_20['peer_retention_pct']['JPN']}%`, SGP `{ari_20['peer_retention_pct']['SGP']}%`). Verdict: **{'PASS' if axis3['subsample_80pct']['ari_mean'] >= 0.70 else 'CAUTION'}**",
         f"- **Axis 4 (Structural & Cross-Regional LORO):** Leave-EAS-Out blind LAO prediction = `{axis4['eas_holdout_lao_blind']['predicted_without_eas']}` vs actual `{axis4['eas_holdout_lao_blind']['actual']}` (error `{axis4['eas_holdout_lao_blind']['pct_error']}%`).",
         f"- **Axis 5 (Temporal Drift OOF 2018->2024):** R2 across 2018/2022/2024 = `{axis5['years'][0]['r2_log']}` / `{axis5['years'][1]['r2_log']}` / `{axis5['years'][2]['r2_log']}` (LAO LLO err `{axis5['years'][0]['lao_pct_error']}%` -> `{axis5['years'][2]['lao_pct_error']}%`). Verdict: **PASS**",
-        f"- **Axis 6 (Vientiane 2,000-Path Monte Carlo, Moderate Volatility):** 15-Year Tipping Point Breach Prob (`>= {tipping_ghg:.2f}`): Low (Policy Action) = **`{mc_med['low']['breach_prob_15y_pct']}%`**, Median (BAU) = **`{mc_med['mid']['breach_prob_15y_pct']}%`**, High (Urban Stress) = **`{mc_med['high']['breach_prob_15y_pct']}%`**.\n",
+        f"- **Axis 6 (Vientiane 2,000-Path Monte Carlo, Moderate Volatility):** 15-Year Empirical Critical Benchmark Breach Prob (`>= {tipping_ghg:.2f}`): Low (Policy Action) = **`{mc_med['low']['breach_prob_15y_pct']}%`**, Median (BAU) = **`{mc_med['mid']['breach_prob_15y_pct']}%`**, High (Urban Stress) = **`{mc_med['high']['breach_prob_15y_pct']}%`**.\n",
     ])
 
     lines.append("## Axis 1: Measurement Noise Sweep (0% – 50%)\n")
@@ -1099,7 +1099,7 @@ def main() -> None:
         lines.append(f"| {c['label']} | {c['baseline_coef']:+.4f} | {c['boot_p50']:+.4f} | [{c['boot_p025']:+.4f}, {c['boot_p975']:+.4f}] | {c['sign_stability_pct']:.1f}% |")
     lines.append(f"\n- **Laos Prediction 95% CI:** `{axis2_clean['laos_pred_ci95']}` (Actual = `{df.loc[df['iso3c']=='LAO','solid_waste_ghg_t_km2_yr'].iloc[0]:.4f}`)")
     lines.append(f"- **Vientiane BAU Yr0 / Yr15 95% CI:** Yr0 `{axis2_clean['vientiane_bau_yr0_ci95']}` | Yr15 `{axis2_clean['vientiane_bau_yr15_ci95']}`")
-    lines.append(f"- **Critical Tipping Point 95% CI:** `{axis2_clean['tipping_point_ci95']}` | Early Warning 95% CI: `{axis2_clean['early_warning_ci95']}`\n")
+    lines.append(f"- **Empirical Critical Benchmark 95% CI:** `{axis2_clean['tipping_point_ci95']}` | Early Warning 95% CI: `{axis2_clean['early_warning_ci95']}`\n")
 
     lines.append("## Axis 3: K-Means Cluster Stability\n")
     lines.append(f"- **80% Subsampling (100 trials):** ARI = `{axis3['subsample_80pct']['ari_mean']:.4f}` (P05–P95: `[{axis3['subsample_80pct']['ari_p05']:.4f}, {axis3['subsample_80pct']['ari_p95']:.4f}]`), Silhouette = `{axis3['subsample_80pct']['silhouette_mean']:.4f}`\n")
@@ -1110,6 +1110,10 @@ def main() -> None:
         lines.append(f"| ±{r['noise_pct']}% | {r['ari_mean']:.4f} | [{r['ari_p05']:.3f}, {r['ari_p95']:.3f}] | {r['silhouette_mean']:.4f} | {pr['LAO']}% | {pr['THA']}% | {pr['VNM']}% | {pr['IND']}% | {pr['JPN']}% | {pr['SGP']}% |")
 
     lines.append("\n## Axis 4: Structural Regimes, Leave-One-Region-Out & Peer LOCO\n")
+    full_ax4_r2 = axis4["structural_regimes"][0]["cv_r2"]
+    lines.append(
+        f"*(Note: Axis 4 uses fixed `alpha={ridge_alpha:.1f}` (`{full_ax4_r2:.4f}`) for fast structural regime comparisons vs nested `RidgeCV` (`0.7761`) in `02_` & `07_`.)*\n"
+    )
     lines.append("| Structural Regime | N | CV R2 (log) | Std | CV Med APE (%) | LAO LLO Pred | LAO Err (%) |")
     lines.append("|---|---:|---:|---:|---:|---:|---:|")
     for r in axis4["structural_regimes"]:

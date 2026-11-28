@@ -1029,7 +1029,7 @@ def make_charts(
         ax_s.plot(yrs_a, p50, color=col, linewidth=2.4, label=f"{lbl} P50 (VaR95={p95[-1]:.1f})")
         for p_arr in cache["sample_paths"][skey][:5]:
             ax_s.plot(yrs_a, p_arr, color=col, linewidth=0.65, alpha=0.35)
-    ax_s.axhline(tip, color="#991b1b", linestyle="--", linewidth=1.9, label=f"Critical Tipping ({tip:.2f})")
+    ax_s.axhline(tip, color="#991b1b", linestyle="--", linewidth=1.9, label=f"Empirical Critical Benchmark ({tip:.2f})")
     ax_s.set_xlabel("Projection Horizon (Years)")
     ax_s.set_ylabel("Solid Waste GHG (t CO2e/km2/yr)")
     ax_s.set_title("A. Merton Jump-Diffusion + OU SDE Paths (N=5,000 Paths)", fontweight="bold")
@@ -1061,7 +1061,7 @@ def make_charts(
     ax_f.axhline(50.0, color="#64748b", linestyle=":", linewidth=1.2)
     ax_f.set_ylim(-3, 105)
     ax_f.set_xlabel("Projection Horizon (Years)")
-    ax_f.set_ylabel("Survival Probability S(t) Below Tipping Point (%)")
+    ax_f.set_ylabel("Survival Probability S(t) Below Critical Benchmark (%)")
     ax_f.set_title("C. Continuous-Time First-Passage Survival Function S(t)", fontweight="bold")
     ax_f.legend(loc="lower left", fontsize=8, frameon=True)
 
@@ -1078,7 +1078,7 @@ def make_charts(
         ax_t.plot(x_grid, pdf, linewidth=2.2, color=col, label=f"{lbl}: VaR95={td['var_95']:.1f}, CVaR95={td['cvar_95']:.1f}")
         ax_t.fill_between(x_grid, 0, pdf, where=(x_grid >= td["var_95"]), color=col, alpha=0.25)
         ax_t.axvline(td["var_95"], color=col, linestyle="--", linewidth=1.1, alpha=0.8)
-    ax_t.axvline(tip, color="#991b1b", linestyle="-.", linewidth=1.6, label=f"Critical Tipping ({tip:.2f})")
+    ax_t.axvline(tip, color="#991b1b", linestyle="-.", linewidth=1.6, label=f"Empirical Critical Benchmark ({tip:.2f})")
     ax_t.set_xlabel("Year 15 Solid Waste GHG (t CO2e/km2/yr)")
     ax_t.set_ylabel("Probability Density (Shaded = Worst 5% Tail)")
     ax_t.set_title("D. Year 15 Emission PDF & Quantitative Tail Risk (VaR95 / CVaR95)", fontweight="bold")

@@ -502,7 +502,7 @@ def make_chart12(
     ax_c.barh(y_c - 0.18, df_c["bau_yr15_ghg_lfg"], height=0.35, color="#ef4444", alpha=0.88, label="Year 15 Local BAU (LFG-Adj.)")
     ax_c.barh(y_c + 0.18, df_c["pol_yr15_ghg_lfg"], height=0.35, color="#10b981", alpha=0.90, label="Year 15 Circular Policy")
     tip = float(engine.tipping_point)
-    ax_c.axvline(tip, color="#991b1b", linestyle="--", linewidth=1.6, label=f"Global Critical Tipping ({tip:.1f})")
+    ax_c.axvline(tip, color="#991b1b", linestyle="--", linewidth=1.6, label=f"Empirical Critical Benchmark ({tip:.1f})")
     ax_c.set_yticks(y_c)
     ax_c.set_yticklabels(short_names, fontsize=8.2)
     for idx_r, (_, rc) in enumerate(df_c.iterrows()):

@@ -1,5 +1,5 @@
 # Phase 2 Modeling & Validation Report (v2 Full-Scope, Real Data Only)
-Generated (UTC): 2026-11-27T15:15:41.654323+00:00
+Generated (UTC): 2026-11-28T00:06:28.501785+00:00
 
 ## 1. Dataset Scope & v2 Enhancements
 - Clean dataset: `ds-pipeline/data/processed/clean_merged_dataset.csv` (`N = 126` countries x `42` cols; `N = 81` with EDGAR v8.1 PM2.5 `4.C`)
@@ -9,7 +9,7 @@ Generated (UTC): 2026-11-27T15:15:41.654323+00:00
 
 ## 2. K-Means Clustering (`k=3`) & Cross-Regional Benchmarks
 - Silhouette (`k=3`): `0.3277` | PCA 2D Variance: `85.0%`
-- Critical Tipping Point: **`29.398 t CO2e/km2/yr`** (Cluster 2 Median) | Early Warning: **`17.122`** (Cluster 2 P25)
+- Global Empirical Critical Benchmark: **`29.398 t CO2e/km2/yr`** (Cluster 2 Median) | Early Warning: **`17.122`** (Cluster 2 P25)
 
 | Region | N | Med Waste Dens | Mean Coll | Mean Controlled | Mean Open Burn | Med Solid GHG |
 |---|---:|---:|---:|---:|---:|---:|
@@ -37,7 +37,7 @@ Generated (UTC): 2026-11-27T15:15:41.654323+00:00
 ## 4. Vientiane 15-Year v2 Scenarios (Unified t=0, 5y Ramp-Up, Legacy + Multi-Pollutant)
 
 ### Vientiane Prefecture (3,920 km2, 997k pop)
-| Scenario | Yr0 -> Yr15 GHG (Ridge) | Yr15 GHG (Legacy) | Tipping Yr | Yr15 Cum GHG | Yr0 -> Yr15 PM2.5 | Yr15 Dry Peak PM2.5 | Yr15 W_cum (t/km2) |
+| Scenario | Yr0 -> Yr15 GHG (Ridge) | Yr15 GHG (Legacy) | Benchmark Yr | Yr15 Cum GHG | Yr0 -> Yr15 PM2.5 | Yr15 Dry Peak PM2.5 | Yr15 W_cum (t/km2) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Low (Policy Action) | 24.68 -> 30.21 | 27.65 | 13.71 | 404.9 | 137.2 -> 33.7 | 67.4 | 240.6 |
 | Median (Vientiane BAU) | 24.68 -> 45.60 | 46.08 | 3.94 | 550.5 | 137.2 -> 274.9 | 549.7 | 667.2 |
@@ -45,7 +45,7 @@ Generated (UTC): 2026-11-27T15:15:41.654323+00:00
 - **Social Co-Benefits (Policy vs BAU, 15y):** `{'exposed_population': 997000, 'area_km2': 3920.0, 'years_bought_back': 9.77, 'ghg_avoided_15yr_tons': 570909.0, 'equivalent_cars_removed_per_yr': 8274.0, 'pm25_avoided_15yr_tons': 9305.0, 'uncollected_waste_avoided_15yr_tons': 1671998.0}`
 
 ### Vientiane 4-District Urban Core (348 km2, 380k pop)
-| Scenario | Yr0 -> Yr15 GHG (Ridge) | Yr15 GHG (Legacy) | Tipping Yr | Yr15 Cum GHG | Yr0 -> Yr15 PM2.5 | Yr15 Dry Peak PM2.5 | Yr15 W_cum (t/km2) |
+| Scenario | Yr0 -> Yr15 GHG (Ridge) | Yr15 GHG (Legacy) | Benchmark Yr | Yr15 Cum GHG | Yr0 -> Yr15 PM2.5 | Yr15 Dry Peak PM2.5 | Yr15 W_cum (t/km2) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Low (Policy Action) | 84.39 -> 102.88 | 94.29 | 0.0 | 1383.1 | 588.9 -> 144.8 | 289.6 | 1033.1 |
 | Median (Vientiane BAU) | 84.39 -> 154.24 | 156.47 | 0.0 | 1874.1 | 588.9 -> 1180.0 | 2360.0 | 2864.3 |
