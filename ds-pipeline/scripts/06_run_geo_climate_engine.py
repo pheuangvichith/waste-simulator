@@ -11,9 +11,9 @@ Runs:
 
 Outputs (zero mutation to web-simulator/src/data/model_artifacts.json):
   - ds-pipeline/data/processed/geo_climate_engine_results.json
-  - ds-pipeline/data/processed/phase2_geo_climate_engine_report.md
+  - docs/reports/phase2_geo_climate_engine_report.md
   - web-simulator/src/data/geo_engine_presets.json
-  - presentation-assets/12_geo_climate_engine_portability.png
+  - presentation-assets/charts/12_geo_climate_engine_portability.png
 """
 
 from __future__ import annotations
@@ -47,7 +47,8 @@ from engine.geo_waste_engine import (  # noqa: E402
 )
 
 PROCESSED_DIR = ROOT_DIR / "ds-pipeline" / "data" / "processed"
-ASSETS_DIR = ROOT_DIR / "presentation-assets"
+ASSETS_DIR = ROOT_DIR / "presentation-assets" / "charts"
+REPORTS_DIR = ROOT_DIR / "docs" / "reports"
 GEO_PRESETS_PATH = ROOT_DIR / "web-simulator" / "src" / "data" / "geo_engine_presets.json"
 
 
@@ -599,7 +600,8 @@ def write_report(
         f"- **126-Country Engine Smoke Test:** `{sm['countries_passed']}/{sm['countries_tested']}` simulated cleanly across `{sm['climate_zone_counts']}`.",
         "- **Vientiane Prefecture & 4-District Urban Core v2 Parity Check:** Exact match within `<= 0.005` (`0.000` deviation on Prefecture).",
     ])
-    (PROCESSED_DIR / "phase2_geo_climate_engine_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    (REPORTS_DIR / "phase2_geo_climate_engine_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main() -> None:
@@ -646,7 +648,7 @@ def main() -> None:
     )
 
     print(f"[DONE] Saved {PROCESSED_DIR / 'geo_climate_engine_results.json'}")
-    print(f"[DONE] Saved {PROCESSED_DIR / 'phase2_geo_climate_engine_report.md'}")
+    print(f"[DONE] Saved {REPORTS_DIR / 'phase2_geo_climate_engine_report.md'}")
     print(f"[DONE] Saved {PROCESSED_DIR / 'country_coords.json'}")
     print(f"[DONE] Saved {GEO_PRESETS_PATH}")
     print(f"[DONE] Saved {ASSETS_DIR / '12_geo_climate_engine_portability.png'}")

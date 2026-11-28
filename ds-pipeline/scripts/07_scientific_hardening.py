@@ -21,8 +21,8 @@ Addresses rigorous scientific & statistical review criteria:
 
 Outputs:
   - ds-pipeline/data/processed/scientific_hardening_results.json
-  - ds-pipeline/data/processed/phase2_scientific_hardening_report.md
-  - presentation-assets/13_scientific_hardening_ipcc_and_decoupling.png (300 DPI)
+  - docs/reports/phase2_scientific_hardening_report.md
+  - presentation-assets/charts/13_scientific_hardening_ipcc_and_decoupling.png (300 DPI)
   - web-simulator/src/data/model_artifacts.json (updates ONLY key #18 'scientific_hardening')
   - web-simulator/src/data/geo_engine_presets.json (updates extrapolation_bounds & per-city status)
 """
@@ -58,7 +58,8 @@ from engine.ipcc_fod_process import IPCCProcessConfig, simulate_ipcc_tier2_fod
 
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
 RAW_DIR = BASE_DIR / "data" / "raw"
-ASSETS_DIR = PROJECT_DIR / "presentation-assets"
+ASSETS_DIR = PROJECT_DIR / "presentation-assets" / "charts"
+REPORTS_DIR = PROJECT_DIR / "docs" / "reports"
 WEB_ARTIFACTS_PATH = PROJECT_DIR / "web-simulator" / "src" / "data" / "model_artifacts.json"
 GEO_PRESETS_PATH = PROJECT_DIR / "web-simulator" / "src" / "data" / "geo_engine_presets.json"
 CLEAN_CSV = PROCESSED_DIR / "clean_merged_dataset.csv"
@@ -870,7 +871,8 @@ def write_report(
                 f"{'YES' if cr['crosses_p95'] else 'No'} | `{fy}` |"
             )
 
-    (PROCESSED_DIR / "phase2_scientific_hardening_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    (REPORTS_DIR / "phase2_scientific_hardening_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main() -> None:
@@ -942,7 +944,7 @@ def main() -> None:
     GEO_PRESETS_PATH.write_text(json.dumps(sanitize_for_json(updated_geo), indent=2, allow_nan=False), encoding="utf-8")
 
     print(f"[DONE] Saved {out_json}")
-    print(f"[DONE] Saved {PROCESSED_DIR / 'phase2_scientific_hardening_report.md'}")
+    print(f"[DONE] Saved {REPORTS_DIR / 'phase2_scientific_hardening_report.md'}")
     print(f"[DONE] Saved {ASSETS_DIR / '13_scientific_hardening_ipcc_and_decoupling.png'}")
     print(f"[DONE] Attached 'scientific_hardening' (key #18) to {WEB_ARTIFACTS_PATH} ({WEB_ARTIFACTS_PATH.stat().st_size:,} bytes)")
     print(f"[DONE] Annotated extrapolation bounds on {GEO_PRESETS_PATH} ({GEO_PRESETS_PATH.stat().st_size:,} bytes)")

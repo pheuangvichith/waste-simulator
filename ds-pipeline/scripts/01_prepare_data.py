@@ -206,7 +206,7 @@ def require_raw_files(paths: list[Path]) -> None:
         print(
             f"Missing gitignored raw archive(s): {missing_str}. "
             "Run 'python ds-pipeline/scripts/00_fetch_raw_data.py' first to download raw datasets "
-            "(or run tests / scripts 02, 03, 06, 07, 04 directly offline).",
+            "(or run tests / scripts 02, 03, 06, 07, 08 directly offline).",
             file=sys.stderr,
         )
         raise SystemExit(2)

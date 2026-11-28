@@ -11,9 +11,9 @@ Grounds all mathematical parameters strictly in real data:
 
 Outputs:
   - ds-pipeline/data/processed/entropy_stochastic_results.json
-  - ds-pipeline/data/processed/phase2_entropy_stochastic_report.md
-  - presentation-assets/10_entropy_and_information_theory.png
-  - presentation-assets/11_stochastic_sde_entropy_and_tail_risk.png
+  - docs/reports/phase2_entropy_stochastic_report.md
+  - presentation-assets/charts/10_entropy_and_information_theory.png
+  - presentation-assets/charts/11_stochastic_sde_entropy_and_tail_risk.png
   - Attaches "entropy_and_stochastic_analysis" key to web-simulator/src/data/model_artifacts.json
     while preserving all 16 pre-existing top-level keys identically.
 """
@@ -43,7 +43,8 @@ RANDOM_STATE = 42
 ROOT_DIR = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT_DIR / "ds-pipeline" / "data" / "raw"
 PROCESSED_DIR = ROOT_DIR / "ds-pipeline" / "data" / "processed"
-ASSETS_DIR = ROOT_DIR / "presentation-assets"
+ASSETS_DIR = ROOT_DIR / "presentation-assets" / "charts"
+REPORTS_DIR = ROOT_DIR / "docs" / "reports"
 WEB_ARTIFACTS_PATH = ROOT_DIR / "web-simulator" / "src" / "data" / "model_artifacts.json"
 
 EDGAR_XLSX = RAW_DIR / "edgar_ar5_ghg" / "EDGAR_AR5_GHG_1970_2024.xlsx"
@@ -1157,7 +1158,8 @@ def write_report(pillar1: dict[str, Any], pillar2: dict[str, Any], pillar3: dict
             f"{cross_str} | {td['p50']} | {td['var_95']} | {td['cvar_95']} | {eg[0]['vasicek_entropy_bits']}->{eg[-1]['vasicek_entropy_bits']}b |"
         )
 
-    (PROCESSED_DIR / "phase2_entropy_stochastic_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    (REPORTS_DIR / "phase2_entropy_stochastic_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def require_raw_files(paths: list[Path]) -> None:
@@ -1242,7 +1244,7 @@ def main() -> None:
     WEB_ARTIFACTS_PATH.write_text(json.dumps(artifacts, indent=2, allow_nan=False), encoding="utf-8")
 
     print(f"[DONE] Saved {out_json_path}")
-    print(f"[DONE] Saved {PROCESSED_DIR / 'phase2_entropy_stochastic_report.md'}")
+    print(f"[DONE] Saved {REPORTS_DIR / 'phase2_entropy_stochastic_report.md'}")
     print(f"[DONE] Saved 10_ & 11_ charts in {ASSETS_DIR}")
     print(f"[DONE] Safely attached 'entropy_and_stochastic_analysis' to {WEB_ARTIFACTS_PATH}")
 

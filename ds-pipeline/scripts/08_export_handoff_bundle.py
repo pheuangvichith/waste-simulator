@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Step 04: Reproducible Team Handoff Bundle Packager
+Step 08: Reproducible Team Handoff Bundle Packager
 Packages all presentation charts, web handoff artifacts, clean/Excel-ready CSV datasets,
 and technical reports into `handoff-bundle/` and `sic-waste-simulator-handoff.zip`.
 """
@@ -20,6 +20,9 @@ import pandas as pd
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DS_PROCESSED = ROOT_DIR / "ds-pipeline" / "data" / "processed"
 PRES_DIR = ROOT_DIR / "presentation-assets"
+CHARTS_DIR = PRES_DIR / "charts"
+DOCS_DIR = ROOT_DIR / "docs"
+REPORTS_DIR = DOCS_DIR / "reports"
 WEB_DIR = ROOT_DIR / "web-simulator"
 BUNDLE_DIR = ROOT_DIR / "handoff-bundle"
 ZIP_PATH = ROOT_DIR / "sic-waste-simulator-handoff.zip"
@@ -211,7 +214,7 @@ def main() -> None:
         PRES_DIR / "summary_report.md",
         pres_out / "01_summary_report_numbers.md",
         replacements=[],
-        regex_replacements=[(r"\(([0-9]{2}_[^)]+\.png)\)", r"(charts/\1)")],
+        regex_replacements=[(r"\((?!charts/)([0-9]{2}_[^)]+\.png)\)", r"(charts/\1)")],
     )
     copy_markdown_rewritten(
         PRES_DIR / "story_and_methodology_plain.md",
@@ -223,7 +226,7 @@ def main() -> None:
         ],
     )
 
-    chart_files = sorted(PRES_DIR.glob("[0-9][0-9]_*.png"))
+    chart_files = sorted(CHARTS_DIR.glob("[0-9][0-9]_*.png"))
     assert len(chart_files) == 13, f"Expected 13 presentation PNGs, found {len(chart_files)}"
     for ch in chart_files:
         copy_verified(ch, charts_out / ch.name)
@@ -255,8 +258,8 @@ def main() -> None:
         "phase2_geo_climate_engine_report.md",
         "phase2_scientific_hardening_report.md",
     ]:
-        copy_verified(DS_PROCESSED / fname, rep_out / fname)
-    copy_verified(ROOT_DIR / "PROJECT_PLAN.md", rep_out / "PROJECT_PLAN.md")
+        copy_verified(REPORTS_DIR / fname, rep_out / fname)
+    copy_verified(DOCS_DIR / "PROJECT_PLAN.md", rep_out / "PROJECT_PLAN.md")
     copy_markdown_rewritten(
         ROOT_DIR / "MODEL_CARD.md",
         rep_out / "MODEL_CARD.md",
@@ -266,26 +269,24 @@ def main() -> None:
         ],
     )
     copy_markdown_rewritten(
-        ROOT_DIR / "PROGRESS.md",
+        DOCS_DIR / "PROGRESS.md",
         rep_out / "PROGRESS.md",
         replacements=[
-            ("(ds-pipeline/data/processed/phase1_data_gate_report.md)", "(phase1_data_gate_report.md)"),
-            ("(ds-pipeline/data/processed/phase2_entropy_stochastic_report.md)", "(phase2_entropy_stochastic_report.md)"),
-            ("(ds-pipeline/data/processed/phase2_geo_climate_engine_report.md)", "(phase2_geo_climate_engine_report.md)"),
-            ("(ds-pipeline/data/processed/phase2_scientific_hardening_report.md)", "(phase2_scientific_hardening_report.md)"),
-            ("(ds-pipeline/data/processed/clean_merged_dataset.csv)", "(../datasets/clean_merged_dataset.csv)"),
-            ("(web-simulator/src/data/model_artifacts.json)", "(../web-handoff/model_artifacts.json)"),
-            ("(web-simulator/model_artifacts.schema.json)", "(../web-handoff/model_artifacts.schema.json)"),
-            ("(web-simulator/src/data/geo_engine_presets.json)", "(../web-handoff/geo_engine_presets.json)"),
-            ("(web-simulator/WEB_HANDOFF_SPEC.md)", "(../web-handoff/WEB_HANDOFF_SPEC.md)"),
-            ("(presentation-assets/summary_report.md)", "(../presentation/01_summary_report_numbers.md)"),
-            ("(presentation-assets/story_and_methodology_plain.md)", "(../presentation/02_story_and_methodology_plain.md)"),
-            ("(MODEL_CARD.md)", "(MODEL_CARD.md)"),
-            ("[geo_waste_engine.py](ds-pipeline/engine/geo_waste_engine.py)", "`geo_waste_engine.py`"),
-            ("[ipcc_fod_process.py](ds-pipeline/engine/ipcc_fod_process.py)", "`ipcc_fod_process.py`"),
-            ("[06_run_geo_climate_engine.py](ds-pipeline/scripts/06_run_geo_climate_engine.py)", "`06_run_geo_climate_engine.py`"),
-            ("[07_scientific_hardening.py](ds-pipeline/scripts/07_scientific_hardening.py)", "`07_scientific_hardening.py`"),
-            ("[tests/](tests/test_models_and_ipcc_physics.py)", "`tests/`"),
+            ("(reports/phase1_data_gate_report.md)", "(phase1_data_gate_report.md)"),
+            ("(reports/phase2_entropy_stochastic_report.md)", "(phase2_entropy_stochastic_report.md)"),
+            ("(reports/phase2_geo_climate_engine_report.md)", "(phase2_geo_climate_engine_report.md)"),
+            ("(reports/phase2_scientific_hardening_report.md)", "(phase2_scientific_hardening_report.md)"),
+            ("(../ds-pipeline/data/processed/clean_merged_dataset.csv)", "(../datasets/clean_merged_dataset.csv)"),
+            ("(../web-simulator/src/data/model_artifacts.json)", "(../web-handoff/model_artifacts.json)"),
+            ("(../web-simulator/model_artifacts.schema.json)", "(../web-handoff/model_artifacts.schema.json)"),
+            ("(../web-simulator/src/data/geo_engine_presets.json)", "(../web-handoff/geo_engine_presets.json)"),
+            ("(../web-simulator/WEB_HANDOFF_SPEC.md)", "(../web-handoff/WEB_HANDOFF_SPEC.md)"),
+            ("(../presentation-assets/summary_report.md)", "(../presentation/01_summary_report_numbers.md)"),
+            ("(../presentation-assets/story_and_methodology_plain.md)", "(../presentation/02_story_and_methodology_plain.md)"),
+            ("(../MODEL_CARD.md)", "(MODEL_CARD.md)"),
+            ("[geo_waste_engine.py](../ds-pipeline/engine/geo_waste_engine.py)", "`geo_waste_engine.py`"),
+            ("[ipcc_fod_process.py](../ds-pipeline/engine/ipcc_fod_process.py)", "`ipcc_fod_process.py`"),
+            ("[07_scientific_hardening.py](../ds-pipeline/scripts/07_scientific_hardening.py)", "`07_scientific_hardening.py`"),
         ],
     )
 

@@ -5,7 +5,7 @@
 
 ---
 
-## Key Verified Results (`v1.4-audit-clean`)
+## Key Verified Results (`v1.5-clean-structure`)
 
 - **100% Real Open-Data Inputs + Documented Proxies (`126` Countries × `42` Columns):** Built from **World Bank *What a Waste 2.0*** + **WB Open Data API (2015–2024)** + **EU JRC EDGAR 2025 AR5 GHG (`1970–2024`) & v8.1 Air Pollutant PM2.5 (`1970–2022`)**, alongside explicitly documented engineering proxies (`pct_open_burn`, `2.0×` dry-season multiplier). Strictly isolates Solid Waste (`IPCC 4.A + 4.B + 4.C`) by stripping out **`4.D Wastewater`** (**78.18%** of Laos waste-sector GHG in 2018; **77.1%** 2017–2019 mean).
 - **Global Empirical Critical Benchmark (`K-Means k=3`):** Establishes **`29.40 t CO₂e/km²/yr` [95% CI: 19.71–41.43]** (Cluster 2 median, `n=51`) and Early Warning **`17.12`** (P25), with 80% subsample stability `ARI = 0.8029` across `Best-Case` (`JPN, KOR, SGP`), `Transition` (`LAO, KHM, IND`), and `Critical` (`THA, VNM, PHL, IDN`) clusters + 7 WB regions. Interpreted as an empirical benchmark rather than a hard non-linear planetary threshold.
@@ -26,8 +26,8 @@
 
 ## Visual Highlights
 
-![Vientiane 15-Year v2 Simulation](presentation-assets/05_vientiane_3level_projection.png)
-![Scientific Hardening: Area-Decoupling and IPCC Tier-2 Physics](presentation-assets/13_scientific_hardening_ipcc_and_decoupling.png)
+![Vientiane 15-Year v2 Simulation](presentation-assets/charts/05_vientiane_3level_projection.png)
+![Scientific Hardening: Area-Decoupling and IPCC Tier-2 Physics](presentation-assets/charts/13_scientific_hardening_ipcc_and_decoupling.png)
 
 ---
 
@@ -35,11 +35,12 @@
 
 | Path | Role | Link |
 |---|---|---|
-| `ds-pipeline/` | Data acquisition, audit gate, modeling, stress tests, IPCC Tier-2 FOD & geo-climate engine | [02_train_and_export.py](ds-pipeline/scripts/02_train_and_export.py) · [07_scientific_hardening.py](ds-pipeline/scripts/07_scientific_hardening.py) · [ipcc_fod_process.py](ds-pipeline/engine/ipcc_fod_process.py) |
+| `ds-pipeline/` | Data acquisition, audit gate, modeling, stress tests, IPCC Tier-2 FOD & geo-climate engine | [02_train_and_export.py](ds-pipeline/scripts/02_train_and_export.py) · [07_scientific_hardening.py](ds-pipeline/scripts/07_scientific_hardening.py) · [08_export_handoff_bundle.py](ds-pipeline/scripts/08_export_handoff_bundle.py) · [ipcc_fod_process.py](ds-pipeline/engine/ipcc_fod_process.py) |
 | `web-simulator/` | 100% client-side offline data contract, Draft-07 JSON Schema & JS math spec (`18` keys) | [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) · [model_artifacts.schema.json](web-simulator/model_artifacts.schema.json) · [model_artifacts.json](web-simulator/src/data/model_artifacts.json) |
-| `presentation-assets/` | 13 high-resolution (`300 DPI`) PNG charts & verified numerical pitch reference | [summary_report.md](presentation-assets/summary_report.md) · [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md) |
+| `presentation-assets/` | 13 high-resolution (`300 DPI`) PNG charts (`charts/`) & verified numerical pitch reference | [`charts/`](presentation-assets/charts/) · [summary_report.md](presentation-assets/summary_report.md) · [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md) |
+| `docs/` | Master plan, progress checkpoint & 6 technical phase reports (`reports/`) | [PROJECT_PLAN.md](docs/PROJECT_PLAN.md) · [PROGRESS.md](docs/PROGRESS.md) · [`reports/`](docs/reports/) · [MODEL_CARD.md](MODEL_CARD.md) |
 | `tests/` | Automated data manifest SHA-256, JSON schema, IPCC FOD, geo-engine & Node JS parity tests | [tests/](tests/test_models_and_ipcc_physics.py) |
-| Root Docs | Model Card, Master specification & project checkpoint | [MODEL_CARD.md](MODEL_CARD.md) · [PROJECT_PLAN.md](PROJECT_PLAN.md) · [PROGRESS.md](PROGRESS.md) |
+| `Makefile` | Portable reproducible CLI targets (`test`, `run-offline`, `run-all`, `bundle`, `clean`) | [Makefile](Makefile) |
 
 ---
 
@@ -54,17 +55,26 @@ python3 -m venv ds-pipeline/.venv
 # Portable requirements (Python 3.11-3.14); or use ds-pipeline/requirements-lock-py314.txt for exact Python 3.14.10 pins
 ds-pipeline/.venv/bin/pip install -r ds-pipeline/requirements.txt
 
-PY=ds-pipeline/.venv/bin/python
-
 # Run full automated verification suite immediately offline (requires Node.js on PATH for JS-Python parity test)
-$PY -m unittest discover -s tests -v
+make test
 
 # Re-run modeling, stress tests, geo-climate engine, scientific hardening & team bundle from tracked clean data
+make run-offline
+
+# Or build only the reproducible team handoff directory & zip (ds-pipeline/scripts/08_export_handoff_bundle.py)
+make bundle
+```
+
+Equivalent explicit Python invocations (`PY=ds-pipeline/.venv/bin/python`):
+
+```bash
+PY=ds-pipeline/.venv/bin/python
+$PY -m unittest discover -s tests -v
 $PY ds-pipeline/scripts/02_train_and_export.py
 $PY ds-pipeline/scripts/03_stress_test_volatility.py
 $PY ds-pipeline/scripts/06_run_geo_climate_engine.py
 $PY ds-pipeline/scripts/07_scientific_hardening.py
-$PY ds-pipeline/scripts/04_export_handoff_bundle.py
+$PY ds-pipeline/scripts/08_export_handoff_bundle.py
 ```
 
 ### 2. Full Raw Data Rebuild from World Bank & EU EDGAR *(~300 MB download)*
@@ -72,6 +82,10 @@ $PY ds-pipeline/scripts/04_export_handoff_bundle.py
 Required only when regenerating [`clean_merged_dataset.csv`](ds-pipeline/data/processed/clean_merged_dataset.csv) or [`10_` / `11_` Entropy & SDE](ds-pipeline/scripts/05_entropy_and_stochastic_math.py) directly from raw archives (`01_data_gate_audit.py`, `01_prepare_data.py`, and `05_entropy_and_stochastic_math.py` exit cleanly with code `2` and instructions if raw archives are not yet downloaded):
 
 ```bash
+# End-to-end rebuild (00_fetch_raw_data.py through 08_export_handoff_bundle.py)
+make run-all
+
+# Or run individual raw acquisition / audit / prep / entropy steps:
 PY=ds-pipeline/.venv/bin/python
 $PY ds-pipeline/scripts/00_fetch_raw_data.py
 $PY ds-pipeline/scripts/01_data_gate_audit.py

@@ -7,7 +7,7 @@ Phase 2 - Step 02 (v2 Full-Scope Upgrade):
   - Blueprint §3.2 Uncollected & Cumulative Waste (W_net, W_cum) + IPCC FOD Legacy Decay
   - Multi-Pollutant Open-Burning Air Pollution Layer (PM2.5, PM10, BC, CO + Dry-Season Peak)
   - Dual Vientiane Spatial Views (Prefecture 3,920 km2 vs 4-District Urban Core 348 km2) + Social Co-Benefits
-  - Exports presentation PNGs (01..05, 09), phase2_modeling_report.md, and model_artifacts.json
+  - Exports presentation PNGs (01..05, 09) to presentation-assets/charts/, docs/reports/phase2_modeling_report.md, and model_artifacts.json
 """
 
 from __future__ import annotations
@@ -58,7 +58,8 @@ K_SLOW = math.log(2.0) / HALF_LIFE_SLOW_YRS
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_DIR = BASE_DIR.parent
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
-ASSETS_DIR = PROJECT_DIR / "presentation-assets"
+ASSETS_DIR = PROJECT_DIR / "presentation-assets" / "charts"
+REPORTS_DIR = PROJECT_DIR / "docs" / "reports"
 WEB_DATA_DIR = PROJECT_DIR / "web-simulator" / "src" / "data"
 
 PRIMARY_FEATURES = [
@@ -903,6 +904,7 @@ def make_charts(
 def main() -> None:
     WEB_DATA_DIR.mkdir(parents=True, exist_ok=True)
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_csv(PROCESSED_DIR / "clean_merged_dataset.csv")
     n_clean_cols = int(df.shape[1])
@@ -1262,8 +1264,16 @@ def main() -> None:
         },
     }
 
-    artifacts_clean = sanitize_for_json(artifacts)
     out_json = WEB_DATA_DIR / "model_artifacts.json"
+    # Preserve downstream extension keys (e.g., entropy_and_stochastic_analysis from raw-only Step 05)
+    # when re-running offline steps (make run-offline) while 03/07 overwrite their own keys cleanly.
+    if out_json.exists():
+        prev_artifacts = json.loads(out_json.read_text(encoding="utf-8"))
+        for ext_key in ("stress_test_summary", "entropy_and_stochastic_analysis", "scientific_hardening"):
+            if ext_key in prev_artifacts:
+                artifacts[ext_key] = prev_artifacts[ext_key]
+
+    artifacts_clean = sanitize_for_json(artifacts)
     out_json.write_text(
         json.dumps(artifacts_clean, indent=2, ensure_ascii=False, allow_nan=False),
         encoding="utf-8",
@@ -1320,7 +1330,8 @@ def main() -> None:
             )
         report_lines.append(f"- **Social Co-Benefits (Policy vs BAU, 15y):** `{soc_sp}`\n")
 
-    rep_path = PROCESSED_DIR / "phase2_modeling_report.md"
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    rep_path = REPORTS_DIR / "phase2_modeling_report.md"
     rep_path.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
     print(f"[SAVE] {rep_path}")
 

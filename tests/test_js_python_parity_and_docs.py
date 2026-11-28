@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -175,23 +176,15 @@ if (checkedSocialMetrics !== 8) {
         self.assertFalse((ROOT / "LICENSE").exists(), "LICENSE must not exist before competition concludes")
         personal_re = re.compile(r"/(?:home|Users)/[a-zA-Z0-9._-]+/")
 
-        scan_roots = [
-            *(p for p in ROOT.glob("*.md")),
-            *(ROOT / "presentation-assets").rglob("*.md"),
-            *(ROOT / "web-simulator").rglob("*.md"),
-            *(ROOT / "ds-pipeline" / "data" / "processed").rglob("*.md"),
-        ]
-        bundle_dir = ROOT / "handoff-bundle"
-        if bundle_dir.exists():
-            scan_roots.extend(bundle_dir.rglob("*.md"))
+        doc_paths_set: set[Path] = set()
+        skip_dirs = {".venv", "node_modules", ".git", "__pycache__"}
+        for dirpath, dirnames, filenames in os.walk(ROOT):
+            dirnames[:] = [d for d in dirnames if d not in skip_dirs]
+            for fn in filenames:
+                if fn.endswith(".md"):
+                    doc_paths_set.add(Path(dirpath) / fn)
 
-        doc_paths = sorted(
-            {
-                p
-                for p in scan_roots
-                if p.is_file() and ".venv" not in p.parts and "node_modules" not in p.parts
-            }
-        )
+        doc_paths = sorted(doc_paths_set)
         self.assertGreaterEqual(len(doc_paths), 12)
 
         for p in doc_paths:
@@ -209,7 +202,7 @@ if (checkedSocialMetrics !== 8) {
                 self.assertTrue(resolved.exists(), f"Broken link in {rel}: {target}")
 
     def test_exported_excel_csvs_integrity(self) -> None:
-        script_path = ROOT / "ds-pipeline" / "scripts" / "04_export_handoff_bundle.py"
+        script_path = ROOT / "ds-pipeline" / "scripts" / "08_export_handoff_bundle.py"
         spec = importlib.util.spec_from_file_location("export_handoff_bundle", script_path)
         self.assertIsNotNone(spec)
         self.assertIsNotNone(spec.loader)

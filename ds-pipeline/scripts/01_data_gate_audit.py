@@ -4,7 +4,7 @@ Phase 1 - Step 01: Automated Data Gate Audit.
 Inspects real downloaded World Bank and EDGAR datasets, checks join survival,
 missingness (raw vs structural zeros for compositional waste treatment data),
 Laos + benchmark peer coverage, and city-level feasibility.
-Outputs: ds-pipeline/data/processed/phase1_data_gate_report.md
+Outputs: docs/reports/phase1_data_gate_report.md
 """
 
 from __future__ import annotations
@@ -19,9 +19,11 @@ import openpyxl
 import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+PROJECT_DIR = BASE_DIR.parent
 RAW_DIR = BASE_DIR / "data" / "raw"
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
-REPORT_PATH = PROCESSED_DIR / "phase1_data_gate_report.md"
+REPORTS_DIR = PROJECT_DIR / "docs" / "reports"
+REPORT_PATH = REPORTS_DIR / "phase1_data_gate_report.md"
 
 PEER_ISO3 = ["LAO", "THA", "VNM", "KHM", "IDN", "PHL", "IND", "JPN", "KOR", "SGP"]
 TARGET_CITIES = [
@@ -251,7 +253,7 @@ def require_raw_files(paths: list[Path]) -> None:
         print(
             f"Missing gitignored raw archive(s): {missing_str}. "
             "Run 'python ds-pipeline/scripts/00_fetch_raw_data.py' first to download raw datasets "
-            "(or run tests / scripts 02, 03, 06, 07, 04 directly offline).",
+            "(or run tests / scripts 02, 03, 06, 07, 08 directly offline).",
             file=sys.stderr,
         )
         raise SystemExit(2)
@@ -266,6 +268,7 @@ def main() -> None:
         RAW_DIR / "edgar_pm25_v81/EDGAR_PM2.5_1970_2022.xlsx",
     ])
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Load World Bank files
     waw_country = pd.read_csv(RAW_DIR / "wb_what_a_waste_country.csv")

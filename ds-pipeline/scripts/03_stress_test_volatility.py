@@ -11,11 +11,11 @@ Tests our real World Bank + EDGAR pipeline (clean_merged_dataset.csv, N=126) acr
 
 Outputs:
   - ds-pipeline/data/processed/stress_test_results.json
-  - ds-pipeline/data/processed/phase2_stress_test_report.md
+  - docs/reports/phase2_stress_test_report.md
   - web-simulator/src/data/model_artifacts.json (adds "stress_test_summary" preserving all existing keys)
-  - presentation-assets/06_stress_test_noise_bootstrap.png
-  - presentation-assets/07_stress_test_cluster_and_generalization.png
-  - presentation-assets/08_stress_test_vientiane_montecarlo_fan.png
+  - presentation-assets/charts/06_stress_test_noise_bootstrap.png
+  - presentation-assets/charts/07_stress_test_cluster_and_generalization.png
+  - presentation-assets/charts/08_stress_test_vientiane_montecarlo_fan.png
 """
 
 from __future__ import annotations
@@ -47,7 +47,8 @@ EF_PM25_OPEN_BURN = 0.0098  # 9.8 kg PM2.5 / ton burned waste
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_DIR = BASE_DIR.parent
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
-ASSETS_DIR = PROJECT_DIR / "presentation-assets"
+ASSETS_DIR = PROJECT_DIR / "presentation-assets" / "charts"
+REPORTS_DIR = PROJECT_DIR / "docs" / "reports"
 WEB_ARTIFACTS_PATH = PROJECT_DIR / "web-simulator" / "src" / "data" / "model_artifacts.json"
 
 PRIMARY_FEATURES = [
@@ -1157,7 +1158,8 @@ def main() -> None:
     for r in axis6["tornado_sensitivity"]:
         lines.append(f"| {r['label']} | {r['nominal']} | {r['ghg_swing30']:.2f} t/km2/yr | {r['pm25_swing30']:.2f} kg/km2/yr |")
 
-    rep_path = PROCESSED_DIR / "phase2_stress_test_report.md"
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    rep_path = REPORTS_DIR / "phase2_stress_test_report.md"
     rep_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     print(f"\n[DONE] Stress tests finished in {full_results['runtime_seconds']}s")
