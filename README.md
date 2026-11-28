@@ -5,7 +5,7 @@
 
 ---
 
-## Key Verified Results (`v1.5-clean-structure`)
+## Key Verified Results (`v1.6-colab-ready`)
 
 - **100% Real Open-Data Inputs + Documented Proxies (`126` Countries × `42` Columns):** Built from **World Bank *What a Waste 2.0*** + **WB Open Data API (2015–2024)** + **EU JRC EDGAR 2025 AR5 GHG (`1970–2024`) & v8.1 Air Pollutant PM2.5 (`1970–2022`)**, alongside explicitly documented engineering proxies (`pct_open_burn`, `2.0×` dry-season multiplier). Strictly isolates Solid Waste (`IPCC 4.A + 4.B + 4.C`) by stripping out **`4.D Wastewater`** (**78.18%** of Laos waste-sector GHG in 2018; **77.1%** 2017–2019 mean).
 - **Global Empirical Critical Benchmark (`K-Means k=3`):** Establishes **`29.40 t CO₂e/km²/yr` [95% CI: 19.71–41.43]** (Cluster 2 median, `n=51`) and Early Warning **`17.12`** (P25), with 80% subsample stability `ARI = 0.8029` across `Best-Case` (`JPN, KOR, SGP`), `Transition` (`LAO, KHM, IND`), and `Critical` (`THA, VNM, PHL, IDN`) clusters + 7 WB regions. Interpreted as an empirical benchmark rather than a hard non-linear planetary threshold.
@@ -31,11 +31,36 @@
 
 ---
 
+## Google Colab Notebooks (Run Step-by-Step in Browser)
+
+The [`notebooks/`](notebooks/) folder has 8 Google Colab notebooks. Each one splits a pipeline script into titled Markdown and Code cells, and they also run locally in Jupyter. When opened in Colab, the setup cell clones this repository, installs any missing packages, and shows charts inline. Formulas, seeds (`RANDOM_STATE=42`) and output paths are the same as in the matching `ds-pipeline/scripts/*.py`.
+
+**Offline: these 4 run right away after `git clone` / in Colab, using only the tracked clean data:**
+
+| Notebook | Pipeline Step | Colab |
+|---|---|---|
+| [02_train_and_export.ipynb](notebooks/02_train_and_export.ipynb) | K-Means benchmark, Ridge model shootout, FOD Vientiane projections, charts `01`–`05`, `09` & `model_artifacts.json` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/pheuangvichith/waste-simulator/blob/main/notebooks/02_train_and_export.ipynb) |
+| [03_stress_test_volatility.ipynb](notebooks/03_stress_test_volatility.ipynb) | 6-axis volatility stress test, bootstrap CI, Monte Carlo fan, charts `06`–`08` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/pheuangvichith/waste-simulator/blob/main/notebooks/03_stress_test_volatility.ipynb) |
+| [06_run_geo_climate_engine.ipynb](notebooks/06_run_geo_climate_engine.ipynb) | Geo-climate engine experiments, 10 global cities, interactive custom-city sandbox, chart `12` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/pheuangvichith/waste-simulator/blob/main/notebooks/06_run_geo_climate_engine.ipynb) |
+| [07_scientific_hardening.ipynb](notebooks/07_scientific_hardening.ipynb) | Area-decoupled audit, mass-conserved IPCC Tier-2 FOD, Param CI vs Pred PI, P95 bounds, chart `13` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/pheuangvichith/waste-simulator/blob/main/notebooks/07_scientific_hardening.ipynb) |
+
+**Raw data needed: run `00` first to fetch the World Bank / EU EDGAR archives (~300 MB), then `01a` → `01b` → `05`:**
+
+| Notebook | Pipeline Step | Colab |
+|---|---|---|
+| [00_fetch_raw_data.ipynb](notebooks/00_fetch_raw_data.ipynb) | Download & SHA-256 verify the raw WB / EDGAR archives | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/pheuangvichith/waste-simulator/blob/main/notebooks/00_fetch_raw_data.ipynb) |
+| [01a_data_gate_audit.ipynb](notebooks/01a_data_gate_audit.ipynb) | Phase 1 data & scale gate audit | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/pheuangvichith/waste-simulator/blob/main/notebooks/01a_data_gate_audit.ipynb) |
+| [01b_prepare_data.ipynb](notebooks/01b_prepare_data.ipynb) | Cleaning & merging into `clean_merged_dataset.csv` (`126 × 42`) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/pheuangvichith/waste-simulator/blob/main/notebooks/01b_prepare_data.ipynb) |
+| [05_entropy_and_stochastic_math.ipynb](notebooks/05_entropy_and_stochastic_math.ipynb) | Shannon entropy / MI, 55-yr EDGAR dynamics, Merton jump-diffusion + OU SDE, charts `10`–`11` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/pheuangvichith/waste-simulator/blob/main/notebooks/05_entropy_and_stochastic_math.ipynb) |
+
+---
+
 ## Repository Structure & Team Handoff
 
 | Path | Role | Link |
 |---|---|---|
 | `ds-pipeline/` | Data acquisition, audit gate, modeling, stress tests, IPCC Tier-2 FOD & geo-climate engine | [02_train_and_export.py](ds-pipeline/scripts/02_train_and_export.py) · [07_scientific_hardening.py](ds-pipeline/scripts/07_scientific_hardening.py) · [08_export_handoff_bundle.py](ds-pipeline/scripts/08_export_handoff_bundle.py) · [ipcc_fod_process.py](ds-pipeline/engine/ipcc_fod_process.py) |
+| `notebooks/` | 8 multi-cell Google Colab / Jupyter notebooks (`00_`–`07_`) with Open in Colab badges, mirroring the pipeline scripts step by step | [`notebooks/`](notebooks/) · [02_train_and_export.ipynb](notebooks/02_train_and_export.ipynb) · [06_run_geo_climate_engine.ipynb](notebooks/06_run_geo_climate_engine.ipynb) |
 | `web-simulator/` | 100% client-side offline data contract, Draft-07 JSON Schema & JS math spec (`18` keys) | [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) · [model_artifacts.schema.json](web-simulator/model_artifacts.schema.json) · [model_artifacts.json](web-simulator/src/data/model_artifacts.json) |
 | `presentation-assets/` | 13 high-resolution (`300 DPI`) PNG charts (`charts/`) & verified numerical pitch reference | [`charts/`](presentation-assets/charts/) · [summary_report.md](presentation-assets/summary_report.md) · [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md) |
 | `docs/` | Master plan, progress checkpoint & 6 technical phase reports (`reports/`) | [PROJECT_PLAN.md](docs/PROJECT_PLAN.md) · [PROGRESS.md](docs/PROGRESS.md) · [`reports/`](docs/reports/) · [MODEL_CARD.md](MODEL_CARD.md) |

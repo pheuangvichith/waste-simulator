@@ -1,3 +1,4 @@
+import ast
 import importlib.util
 import json
 import os
@@ -255,6 +256,55 @@ if (checkedSocialMetrics !== 8) {
                 notes_by_view["urban_core"],
                 "Pre-breached at Year 0 (84.39 >= 29.40 t CO2e/km2/yr)",
             )
+
+    def test_colab_notebooks_valid_and_clean(self) -> None:
+        nb_dir = ROOT / "notebooks"
+        expected = [
+            "00_fetch_raw_data.ipynb",
+            "01a_data_gate_audit.ipynb",
+            "01b_prepare_data.ipynb",
+            "02_train_and_export.ipynb",
+            "03_stress_test_volatility.ipynb",
+            "05_entropy_and_stochastic_math.ipynb",
+            "06_run_geo_climate_engine.ipynb",
+            "07_scientific_hardening.ipynb",
+        ]
+        self.assertTrue(nb_dir.is_dir(), "notebooks/ directory is missing")
+        self.assertEqual(sorted(p.name for p in nb_dir.glob("*.ipynb")), expected)
+        personal_re = re.compile(r"/(?:home|Users)/[a-zA-Z0-9._-]+/")
+        colab_prefix = "https://colab.research.google.com/github/pheuangvichith/waste-simulator/blob/main/notebooks/"
+
+        for name in expected:
+            path = nb_dir / name
+            raw = path.read_text(encoding="utf-8")
+            with self.subTest(notebook=name):
+                nb = json.loads(raw)
+                self.assertEqual(nb.get("nbformat"), 4, f"{name}: nbformat must be 4")
+                cells = nb.get("cells", [])
+                code_cells = [c for c in cells if c.get("cell_type") == "code"]
+                self.assertGreaterEqual(len(cells), 7, f"{name}: expected >= 7 cells")
+                self.assertGreaterEqual(len(code_cells), 4, f"{name}: expected >= 4 code cells")
+                self.assertNotIn("__file__", raw, f"{name}: must not reference __file__")
+                self.assertFalse(personal_re.search(raw), f"{name}: personal home path leaked")
+                self.assertIn(colab_prefix + name, raw, f"{name}: missing exact Open in Colab URL")
+                self.assertNotRegex(
+                    raw,
+                    re.escape(colab_prefix) + r"(?!" + re.escape(name) + r")[A-Za-z0-9_]+\.ipynb",
+                    f"{name}: Open in Colab URL points to a different notebook",
+                )
+
+                for idx, cell in enumerate(code_cells):
+                    src = cell.get("source", "")
+                    src = "".join(src) if isinstance(src, list) else src
+                    # Replace IPython shell/magic lines with indentation-preserving `pass`
+                    py_lines = [
+                        (ln[: len(ln) - len(ln.lstrip())] + "pass") if ln.lstrip().startswith(("!", "%")) else ln
+                        for ln in src.splitlines()
+                    ]
+                    try:
+                        ast.parse("\n".join(py_lines))
+                    except SyntaxError as exc:
+                        self.fail(f"{name}: code cell #{idx} has a syntax error: {exc}")
 
 
 if __name__ == "__main__":
