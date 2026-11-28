@@ -33,7 +33,7 @@
 
 ## Google Colab Notebooks (Run Step-by-Step in Browser)
 
-The [`notebooks/`](notebooks/) folder has 8 Google Colab notebooks. Each one splits a pipeline script into titled Markdown and Code cells, and they also run locally in Jupyter. When opened in Colab, the setup cell clones this repository, installs any missing packages, and shows charts inline. Formulas, seeds (`RANDOM_STATE=42`) and output paths are the same as in the matching `ds-pipeline/scripts/*.py`.
+The [`notebooks/`](notebooks/) folder has 8 Google Colab notebooks. Each one splits a pipeline script into titled Markdown and Code cells, and they also run locally in Jupyter. When opened in Colab (either via **Open in Colab** or from **Google Drive**), the setup cell checks your local / Google Drive workspace first (`USE_GOOGLE_DRIVE = True`), or clones from GitHub and auto-fetches missing raw files if needed. Formulas, seeds (`RANDOM_STATE=42`) and output paths are the same as in the matching `ds-pipeline/scripts/*.py`.
 
 **Offline: these 4 run right away after `git clone` / in Colab, using only the tracked clean data:**
 

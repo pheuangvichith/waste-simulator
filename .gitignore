@@ -17,8 +17,9 @@ ds-pipeline/data/raw/edgar_jrc/*.zip
 ds-pipeline/data/raw/edgar_jrc/*.xlsx
 ds-pipeline/data/raw/edgar_jrc/edgar_*/
 
-# OS / editor noise & generated team handoff zip/dir (reproducible via 08_export_handoff_bundle.py)
+# OS / editor noise & generated team handoff / Drive zip/dir (reproducible via Makefile)
 .DS_Store
 *.part
 handoff-bundle/
 sic-waste-simulator-handoff.zip
+*-drive.zip

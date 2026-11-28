@@ -1,7 +1,7 @@
 PY := $(if $(wildcard ds-pipeline/.venv/bin/python),ds-pipeline/.venv/bin/python,python3)
 
 .DEFAULT_GOAL := help
-.PHONY: help test run-offline run-all bundle clean
+.PHONY: help test run-offline run-all bundle drive-zip clean
 
 help:
 	@echo "Available targets:"
@@ -9,7 +9,8 @@ help:
 	@echo "  make run-offline  Re-run offline modeling, stress tests, geo-engine, hardening & bundle"
 	@echo "  make run-all      Full rebuild from World Bank / EU EDGAR raw data through bundle"
 	@echo "  make bundle       Build handoff-bundle/ and sic-waste-simulator-handoff.zip"
-	@echo "  make clean        Remove generated gitignored handoff-bundle/ and .zip archive"
+	@echo "  make drive-zip    Build clean waste-simulator-drive.zip (~55MB, excludes .venv/.git) for Google Drive"
+	@echo "  make clean        Remove generated gitignored handoff-bundle/ and .zip archives"
 
 test:
 	$(PY) -m unittest discover -s tests -v
@@ -35,5 +36,9 @@ run-all:
 bundle:
 	$(PY) ds-pipeline/scripts/08_export_handoff_bundle.py
 
+drive-zip:
+	@rm -f waste-simulator-drive.zip
+	@$(PY) -c 'import os, zipfile; from pathlib import Path; root=Path("."); excl={".git",".venv","node_modules","__pycache__","handoff-bundle",".ipynb_checkpoints","dist",".vite"}; zf=zipfile.ZipFile("waste-simulator-drive.zip","w",zipfile.ZIP_DEFLATED,compresslevel=6); [zf.write(p, Path("waste-simulator")/p) for p in sorted(root.rglob("*")) if p.is_file() and not (set(p.parts)&excl) and not p.name.endswith((".zip",".pyc",".pyo",".part",".DS_Store")) or (p.is_file() and p.parts[:4]==("ds-pipeline","data","raw","edgar_jrc") and p.suffix==".zip")]; zf.close(); print("[OK] Built waste-simulator-drive.zip:", Path("waste-simulator-drive.zip").stat().st_size, "bytes")'
+
 clean:
-	rm -rf handoff-bundle sic-waste-simulator-handoff.zip
+	rm -rf handoff-bundle sic-waste-simulator-handoff.zip waste-simulator-drive.zip
