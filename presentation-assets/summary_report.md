@@ -1,4 +1,4 @@
-# SIC Center 2026 — Master Presentation & Verified Numerical Report (`v1.3-stage-ready`)
+# SIC Center 2026 — Master Presentation & Verified Numerical Report (`v1.4-audit-clean`)
 
 **Project Title:** *Cross-Regional Waste Density & Waste-Sector Emission Simulator* (**Empirical Scenario Explorer & Critical Benchmark**)
 **Competition:** SIC Center 2026 — Theme: *"Innovation for Better Society"* (Faculty of Natural Sciences / Parkson Finals)

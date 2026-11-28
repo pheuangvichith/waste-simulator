@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "ds-pipeline") not in sys.path:
     sys.path.insert(0, str(ROOT / "ds-pipeline"))
 
-from engine.geo_waste_engine import CLIMATE_PROFILES, GeoWasteEngine
+from engine.geo_waste_engine import CLIMATE_PROFILES, GeoWasteEngine, compute_monthly_seasonal_weights
 
 
 class TestGeoClimateEngine(unittest.TestCase):
@@ -88,12 +88,41 @@ class TestGeoClimateEngine(unittest.TestCase):
             self.engine.from_custom("bad_lon", 18.0, 100.0, 1000, 0.5, {"collection_rate": 0.5}, longitude=-200.0)
         with self.assertRaises(ValueError):
             self.engine.from_custom("nan_state", 18.0, 100.0, 1000, 0.5, {"pct_open_dump": float("nan")})
+        with self.assertRaises(ValueError):
+            self.engine.from_custom("bool_pop", 18.0, 100.0, True, 0.5, {"collection_rate": 0.5})
+        with self.assertRaises(ValueError):
+            self.engine.from_custom("float_pop", 18.0, 100.0, 10.5, 0.5, {"collection_rate": 0.5})
+        with self.assertRaises(ValueError):
+            self.engine.from_custom("neg_pop", 18.0, 100.0, -5, 0.5, {"collection_rate": 0.5})
 
         vte = self.engine.from_preset("laos_vientiane_prefecture")
         with self.assertRaises(ValueError):
             self.engine.simulate(vte, target_state={"pct_landfill": float("inf")})
         with self.assertRaises(ValueError):
             self.engine.simulate(vte, growth_rate=float("nan"))
+        with self.assertRaises(ValueError):
+            self.engine.simulate(vte, years=True)
+        with self.assertRaises(ValueError):
+            self.engine.simulate(vte, years=3.7)
+        with self.assertRaises(ValueError):
+            self.engine.simulate(vte, ramp_years=True)
+
+    def test_hemisphere_flip_and_boreal_snow_seasonality(self) -> None:
+        trop_nh = compute_monthly_seasonal_weights(CLIMATE_PROFILES["tropical_wet"], 18.0)
+        trop_sh = compute_monthly_seasonal_weights(CLIMATE_PROFILES["tropical_wet"], -18.0)
+        self.assertEqual(len(trop_nh), 12)
+        self.assertEqual(len(trop_sh), 12)
+        self.assertEqual(trop_nh.index(max(trop_nh)) + 1, 3)
+        self.assertEqual(trop_sh.index(max(trop_sh)) + 1, 9)
+        self.assertEqual(trop_sh, trop_nh[6:] + trop_nh[:6])
+        self.assertAlmostEqual(sum(trop_nh) / 12.0, 1.0, places=5)
+        self.assertAlmostEqual(sum(trop_sh) / 12.0, 1.0, places=5)
+
+        boreal = compute_monthly_seasonal_weights(CLIMATE_PROFILES["boreal_subarctic"], 60.0)
+        self.assertEqual(len(boreal), 12)
+        self.assertAlmostEqual(sum(boreal) / 12.0, 1.0, places=4)
+        self.assertLess(min(boreal), 0.25)
+        self.assertGreater(max(boreal), 1.7)
 
     def test_offline_fallback_without_wb_api_meta(self) -> None:
         tracked_raw_files = [

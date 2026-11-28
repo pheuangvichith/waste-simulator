@@ -5,7 +5,7 @@
 
 ---
 
-## Key Verified Results (`v1.3-stage-ready`)
+## Key Verified Results (`v1.4-audit-clean`)
 
 - **100% Real Open-Data Inputs + Documented Proxies (`126` Countries × `42` Columns):** Built from **World Bank *What a Waste 2.0*** + **WB Open Data API (2015–2024)** + **EU JRC EDGAR 2025 AR5 GHG (`1970–2024`) & v8.1 Air Pollutant PM2.5 (`1970–2022`)**, alongside explicitly documented engineering proxies (`pct_open_burn`, `2.0×` dry-season multiplier). Strictly isolates Solid Waste (`IPCC 4.A + 4.B + 4.C`) by stripping out **`4.D Wastewater`** (**78.18%** of Laos waste-sector GHG in 2018; **77.1%** 2017–2019 mean).
 - **Global Empirical Critical Benchmark (`K-Means k=3`):** Establishes **`29.40 t CO₂e/km²/yr` [95% CI: 19.71–41.43]** (Cluster 2 median, `n=51`) and Early Warning **`17.12`** (P25), with 80% subsample stability `ARI = 0.8029` across `Best-Case` (`JPN, KOR, SGP`), `Transition` (`LAO, KHM, IND`), and `Critical` (`THA, VNM, PHL, IDN`) clusters + 7 WB regions. Interpreted as an empirical benchmark rather than a hard non-linear planetary threshold.
@@ -45,7 +45,9 @@
 
 ## Reproducing the Pipeline & Automated Tests
 
-Large raw downloaded `.xlsx` / `.zip` archives are excluded from Git via [`.gitignore`](.gitignore) and fetched reproducibly from public World Bank / EU EDGAR sources with SHA-256 verification:
+Large raw downloaded `.xlsx` / `.zip` archives are excluded from Git via [`.gitignore`](.gitignore) and fetched reproducibly from public World Bank / EU EDGAR sources with SHA-256 verification.
+
+### 1. Instant Offline Verification & Core Re-Run *(works immediately after `git clone`, no large raw downloads needed)*
 
 ```bash
 python3 -m venv ds-pipeline/.venv
@@ -53,18 +55,28 @@ python3 -m venv ds-pipeline/.venv
 ds-pipeline/.venv/bin/pip install -r ds-pipeline/requirements.txt
 
 PY=ds-pipeline/.venv/bin/python
-$PY ds-pipeline/scripts/00_fetch_raw_data.py
-$PY ds-pipeline/scripts/01_data_gate_audit.py
-$PY ds-pipeline/scripts/01_prepare_data.py
+
+# Run full automated verification suite immediately offline (requires Node.js on PATH for JS-Python parity test)
+$PY -m unittest discover -s tests -v
+
+# Re-run modeling, stress tests, geo-climate engine, scientific hardening & team bundle from tracked clean data
 $PY ds-pipeline/scripts/02_train_and_export.py
 $PY ds-pipeline/scripts/03_stress_test_volatility.py
-$PY ds-pipeline/scripts/05_entropy_and_stochastic_math.py
 $PY ds-pipeline/scripts/06_run_geo_climate_engine.py
 $PY ds-pipeline/scripts/07_scientific_hardening.py
 $PY ds-pipeline/scripts/04_export_handoff_bundle.py
+```
 
-# Run full automated verification suite (requires Node.js on PATH for JS-Python parity test)
-$PY -m unittest discover -s tests -v
+### 2. Full Raw Data Rebuild from World Bank & EU EDGAR *(~300 MB download)*
+
+Required only when regenerating [`clean_merged_dataset.csv`](ds-pipeline/data/processed/clean_merged_dataset.csv) or [`10_` / `11_` Entropy & SDE](ds-pipeline/scripts/05_entropy_and_stochastic_math.py) directly from raw archives (`01_data_gate_audit.py`, `01_prepare_data.py`, and `05_entropy_and_stochastic_math.py` exit cleanly with code `2` and instructions if raw archives are not yet downloaded):
+
+```bash
+PY=ds-pipeline/.venv/bin/python
+$PY ds-pipeline/scripts/00_fetch_raw_data.py
+$PY ds-pipeline/scripts/01_data_gate_audit.py
+$PY ds-pipeline/scripts/01_prepare_data.py
+$PY ds-pipeline/scripts/05_entropy_and_stochastic_math.py
 ```
 
 ---

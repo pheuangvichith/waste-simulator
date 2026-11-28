@@ -690,9 +690,34 @@ def make_charts(
         csub = df[df["cluster_id"] == cid]
         ax.scatter(csub["pca_x"], csub["pca_y"], c=cmeta["color"], label=f"{cmeta['short_label']} (n={cmeta['count']})", alpha=0.75, s=55, edgecolors="white", linewidth=0.6)
         ax.scatter(cmeta["pca_x"], cmeta["pca_y"], c=cmeta["color"], marker="X", s=220, edgecolors="black", linewidth=1.2, zorder=5)
+    pca_offsets = {
+        "LAO": (-16, 16),
+        "KHM": (-14, -18),
+        "IND": (-42, 4),
+        "IDN": (6, 9),
+        "VNM": (18, 8),
+        "PHL": (-4, -26),
+        "THA": (38, 6),
+        "JPN": (8, 12),
+        "KOR": (8, -10),
+        "SGP": (-18, 12),
+    }
     for _, row in df[df["iso3c"].isin(PEER_ISO3)].iterrows():
-        is_lao = row["iso3c"] == "LAO"
-        ax.annotate(row["iso3c"], (row["pca_x"], row["pca_y"]), textcoords="offset points", xytext=(6, 4), fontsize=9 if is_lao else 8.5, fontweight="bold", color="#1d4ed8" if is_lao else "#111827")
+        iso = row["iso3c"]
+        is_lao = iso == "LAO"
+        dx, dy = pca_offsets.get(iso, (6, 4))
+        arrow = dict(arrowstyle="-", color="#94a3b8", lw=0.7) if (abs(dx) > 10 or abs(dy) > 10) else None
+        ax.annotate(
+            iso,
+            (row["pca_x"], row["pca_y"]),
+            textcoords="offset points",
+            xytext=(dx, dy),
+            fontsize=9 if is_lao else 8.5,
+            fontweight="bold",
+            color="#1d4ed8" if is_lao else "#111827",
+            arrowprops=arrow,
+            zorder=6,
+        )
     ev = cluster_res["pca_explained_variance"]
     ax.set_xlabel(f"PCA 1 ({ev[0]*100:.1f}% variance)")
     ax.set_ylabel(f"PCA 2 ({ev[1]*100:.1f}% variance)")
@@ -723,12 +748,12 @@ def make_charts(
     fig, axes = plt.subplots(1, 2, figsize=(14, 6), dpi=300)
     comp_df = pd.DataFrame(primary_res["comparison"])
     bars = axes[0].bar(comp_df["name"], comp_df["cv_r2"], yerr=comp_df["cv_r2_std"], capsize=4, color=["#64748b", "#2563eb", "#0ea5e9", "#8b5cf6"], edgecolor="black", linewidth=0.6)
-    axes[0].set_ylim(0, 1.05)
+    axes[0].set_ylim(0, 1.08)
     axes[0].set_ylabel("5-Fold Repeated CV R2 (log1p scale)")
     axes[0].set_title(f"Model Comparison on Solid Waste GHG (N={primary_res['n_samples']})", fontweight="bold")
     axes[0].tick_params(axis="x", rotation=15)
-    for bar, val in zip(bars, comp_df["cv_r2"]):
-        axes[0].text(bar.get_x() + bar.get_width() / 2, val + 0.03, f"{val:.3f}", ha="center", fontsize=9.5, fontweight="bold")
+    for bar, val, std in zip(bars, comp_df["cv_r2"], comp_df["cv_r2_std"]):
+        axes[0].text(bar.get_x() + bar.get_width() / 2, val + std + 0.025, f"{val:.3f}", ha="center", fontsize=9.5, fontweight="bold")
 
     ax_sc = axes[1]
     y_act = df["solid_waste_ghg_t_km2_yr"].to_numpy()
@@ -738,7 +763,7 @@ def make_charts(
     lao_row = df[df["iso3c"] == "LAO"].iloc[0]
     lao_llo = primary_res["laos_validation"]["predicted_leave_laos_out"]
     lao_err = primary_res["laos_validation"]["pct_error"]
-    ax_sc.scatter([lao_row["solid_waste_ghg_t_km2_yr"]], [lao_llo], c="#ef4444", s=180, marker="*", zorder=6, label=f"Laos LLO (Act={lao_row['solid_waste_ghg_t_km2_yr']:.3f}, Pred={lao_llo:.3f}, Err={lao_err:.1f}%)")
+    ax_sc.scatter([lao_row["solid_waste_ghg_t_km2_yr"]], [lao_llo], c="#ef4444", s=180, marker="*", zorder=6, label=f"Laos LLO (Act={lao_row['solid_waste_ghg_t_km2_yr']:.3f}, Pred={lao_llo:.3f}, Err={lao_err:.2f}%)")
     lo_lim = max(0.05, float(min(y_act[pos_mask].min(), y_oof[pos_mask].min())) * 0.7)
     hi_lim = float(max(y_act[pos_mask].max(), y_oof[pos_mask].max())) * 1.4
     ax_sc.plot([lo_lim, hi_lim], [lo_lim, hi_lim], "k--", linewidth=1.2, label="1:1 Ideal Line")

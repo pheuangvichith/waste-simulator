@@ -112,6 +112,13 @@ def _require_finite(val: float, name: str) -> float:
     return v
 
 
+def _require_nonneg_int(val: Any, name: str) -> int:
+    """Validate that val is a non-negative integer (rejecting bool and floats)."""
+    if isinstance(val, bool) or not isinstance(val, (int, np.integer)) or int(val) < 0:
+        raise ValueError(f"{name} must be a non-negative integer, got {val!r}")
+    return int(val)
+
+
 def classify_climate_zone(latitude: float, region_id: str = "") -> str:
     """Map latitude & World Bank region to the IPCC climate physics zone."""
     alat = abs(float(latitude))
@@ -595,7 +602,7 @@ class GeoWasteEngine:
         lat = _require_finite(latitude, "latitude")
         lon = _require_finite(longitude, "longitude")
         area = _require_finite(area_km2, "area_km2")
-        pop = _require_finite(population, "population")
+        pop = _require_nonneg_int(population, "population")
         msw = _require_finite(msw_kg_per_capita_day, "msw_kg_per_capita_day")
         org = _require_finite(organic_share, "organic_share")
         pap = _require_finite(paper_share, "paper_share")
@@ -608,8 +615,8 @@ class GeoWasteEngine:
             raise ValueError(f"longitude must be in [-180.0, 180.0], got {lon}")
         if area <= 0.0:
             raise ValueError(f"area_km2 must be positive, got {area_km2}")
-        if pop < 0.0 or msw < 0.0:
-            raise ValueError("population and msw_kg_per_capita_day must be non-negative")
+        if msw < 0.0:
+            raise ValueError("msw_kg_per_capita_day must be non-negative")
         if urb_g <= -1.0 or cap_g <= -1.0:
             raise ValueError("Growth rates must exceed -1.0 (-100%)")
         wd_override: float | None = None
@@ -675,8 +682,8 @@ class GeoWasteEngine:
     ) -> SimulationResult:
         if location.climate_zone not in CLIMATE_PROFILES:
             raise ValueError(f"Unknown climate_zone '{location.climate_zone}'")
-        if years < 0 or ramp_years < 0:
-            raise ValueError("years and ramp_years must be non-negative")
+        years = _require_nonneg_int(years, "years")
+        ramp_years = _require_nonneg_int(ramp_years, "ramp_years")
         _require_finite(location.base_waste_density_kg_km2_day, "location.base_waste_density_kg_km2_day")
         _require_finite(location.latitude, "location.latitude")
         _require_finite(location.organic_share, "location.organic_share")

@@ -1,4 +1,4 @@
-# Data & Model Card: Cross-Regional Waste Density & Waste-Sector Emission Simulator (`v1.3-stage-ready`)
+# Data & Model Card: Cross-Regional Waste Density & Waste-Sector Emission Simulator (`v1.4-audit-clean`)
 
 ## 1. Model Identity & Purpose
 - **System Name:** Cross-Regional Waste Density & Waste-Sector Emission Simulator

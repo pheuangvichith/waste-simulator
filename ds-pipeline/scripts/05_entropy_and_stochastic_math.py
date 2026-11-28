@@ -23,6 +23,7 @@ from __future__ import annotations
 import copy
 import json
 import math
+import sys
 from datetime import datetime, timezone
 from itertools import permutations
 from pathlib import Path
@@ -961,16 +962,16 @@ def make_charts(
     cbar = fig.colorbar(sc_c, ax=ax_c)
     cbar.set_label("55-Yr Normalized Permutation Entropy (PE3)", fontsize=8.5)
     custom_offsets = {
-        "LAO": (7, 4),
-        "KHM": (-52, -13),
-        "VNM": (6, 4),
-        "IDN": (6, 4),
-        "THA": (6, 4),
-        "PHL": (6, 4),
-        "IND": (7, 3),
-        "SGP": (6, 4),
-        "KOR": (6, 4),
-        "JPN": (-52, 8),
+        "LAO": (8, 4),
+        "KHM": (8, -15),
+        "VNM": (7, 8),
+        "IDN": (11, 3),
+        "THA": (7, 4),
+        "PHL": (7, 4),
+        "IND": (8, 3),
+        "SGP": (6, -14),
+        "KOR": (7, 4),
+        "JPN": (-54, 8),
     }
     for _, rp in p2_df.iterrows():
         is_lao = rp["iso3"] == "LAO"
@@ -1005,7 +1006,7 @@ def make_charts(
     ax_d.set_title("D. Policy Convergence Distance (JSD to Best-Case Centroid)", fontweight="bold")
     ax_d.legend(loc="center right", fontsize=8.2, frameon=True)
 
-    fig.suptitle("Information-Theoretic Entropy & Historical EDGAR Dynamics (Real Data Only)", fontsize=13.5, fontweight="bold")
+    fig.suptitle("Information-Theoretic Entropy & Historical EDGAR Dynamics (Open Data + Documented Proxies)", fontsize=13.5, fontweight="bold")
     fig.tight_layout()
     fig.savefig(ASSETS_DIR / "10_entropy_and_information_theory.png", dpi=300)
     plt.close(fig)
@@ -1159,7 +1160,23 @@ def write_report(pillar1: dict[str, Any], pillar2: dict[str, Any], pillar3: dict
     (PROCESSED_DIR / "phase2_entropy_stochastic_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def require_raw_files(paths: list[Path]) -> None:
+    missing = [
+        str(p.relative_to(ROOT_DIR)) if p.is_relative_to(ROOT_DIR) else str(p)
+        for p in paths
+        if not p.exists()
+    ]
+    if missing:
+        print(
+            f"Missing gitignored raw archive(s): {', '.join(missing)}. "
+            "Run 'python ds-pipeline/scripts/00_fetch_raw_data.py' first.",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+
+
 def main() -> None:
+    require_raw_files([EDGAR_XLSX, WB_PANEL_CSV])
     df_clean = pd.read_csv(CLEAN_CSV)
     artifacts = json.loads(WEB_ARTIFACTS_PATH.read_text(encoding="utf-8"))
 

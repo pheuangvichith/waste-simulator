@@ -123,6 +123,7 @@ def write_team_readme(dst: Path) -> None:
 
 
 def export_excel_csvs(artifacts: dict[str, Any], datasets_dir: Path) -> dict[str, int]:
+    datasets_dir.mkdir(parents=True, exist_ok=True)
     counts: dict[str, int] = {}
 
     # 1. vientiane_15yr_scenarios.csv (96 rows = 2 views x 3 scenarios x 16 years)
@@ -166,10 +167,20 @@ def export_excel_csvs(artifacts: dict[str, Any], datasets_dir: Path) -> dict[str
     counts["laos_and_peers_benchmark.csv"] = len(df_peers)
 
     # 4. social_co_benefits_summary.csv (2 rows)
-    soc_rows = [
-        {"spatial_view": k, **v}
-        for k, v in artifacts["social_impact_comparison"].items()
-    ]
+    bench = float(artifacts["benchmarks"]["tipping_point_value"])
+    soc_rows = []
+    for k, v in artifacts["social_impact_comparison"].items():
+        vp_proj = artifacts["vientiane_spatial_presets"][k]["scenario_projections"]
+        yr0_ghg = float(vp_proj["mid"]["year0_ghg"])
+        bau_yr = vp_proj["mid"]["years_to_tipping_point"]
+        pol_yr = vp_proj["low"]["years_to_tipping_point"]
+        if yr0_ghg >= bench:
+            status_note = f"Pre-breached at Year 0 ({yr0_ghg:.2f} >= {bench:.2f} t CO2e/km2/yr)"
+        elif bau_yr is not None and pol_yr is not None:
+            status_note = f"Crosses {bench:.2f} benchmark at {bau_yr:.2f}y (BAU) vs {pol_yr:.2f}y (Policy)"
+        else:
+            status_note = f"Below {bench:.2f} benchmark across 15y horizon"
+        soc_rows.append({"spatial_view": k, **v, "benchmark_status_note": status_note})
     df_soc = pd.DataFrame(soc_rows)
     df_soc.to_csv(datasets_dir / "social_co_benefits_summary.csv", index=False, encoding="utf-8-sig")
     counts["social_co_benefits_summary.csv"] = len(df_soc)

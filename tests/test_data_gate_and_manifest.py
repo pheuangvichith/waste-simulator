@@ -1,6 +1,9 @@
 import hashlib
+import importlib.util
 import json
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -60,6 +63,32 @@ class TestDataGateAndManifest(unittest.TestCase):
             self.assertEqual(sha, entry["sha256"], f"SHA-256 mismatch: {entry['file']}")
             verified_count += 1
         self.assertGreaterEqual(verified_count, 2)
+
+    def test_zip_slip_blocked_in_extract_zip(self) -> None:
+        fetch_path = ROOT / "ds-pipeline" / "scripts" / "00_fetch_raw_data.py"
+        spec = importlib.util.spec_from_file_location("fetch_raw_data", fetch_path)
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_root = Path(tmpdir)
+            zip_path = tmp_root / "evil.zip"
+            extract_dir = tmp_root / "extract"
+            with zipfile.ZipFile(zip_path, "w") as zf:
+                zf.writestr("../evil_escape.txt", "blocked")
+
+            with self.assertRaises(RuntimeError):
+                mod.extract_zip(zip_path, extract_dir)
+            self.assertFalse((tmp_root / "evil_escape.txt").exists())
+
+            pinned = {"wb_what_a_waste_country.csv": "a" * 64}
+            with self.assertRaises(RuntimeError):
+                mod.verify_against_pinned_manifest(
+                    {"file": "wb_what_a_waste_country.csv", "sha256": "b" * 64},
+                    pinned,
+                )
 
 
 if __name__ == "__main__":

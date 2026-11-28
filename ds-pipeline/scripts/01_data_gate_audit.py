@@ -9,6 +9,7 @@ Outputs: ds-pipeline/data/processed/phase1_data_gate_report.md
 
 from __future__ import annotations
 
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -241,7 +242,29 @@ def fmt(val: Any, digits: int = 2) -> str:
     return str(val)
 
 
+def require_raw_files(paths: list[Path]) -> None:
+    missing = [p for p in paths if not p.exists()]
+    if missing:
+        missing_str = ", ".join(
+            str(p.relative_to(RAW_DIR)) if RAW_DIR in p.parents else p.name for p in missing
+        )
+        print(
+            f"Missing gitignored raw archive(s): {missing_str}. "
+            "Run 'python ds-pipeline/scripts/00_fetch_raw_data.py' first to download raw datasets "
+            "(or run tests / scripts 02, 03, 06, 07, 04 directly offline).",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+
+
 def main() -> None:
+    require_raw_files([
+        RAW_DIR / "EDGAR_2025_GHG_booklet_2025.xlsx",
+        RAW_DIR / "edgar_ar5_ghg/EDGAR_AR5_GHG_1970_2024.xlsx",
+        RAW_DIR / "edgar_ch4/EDGAR_CH4_1970_2024.xlsx",
+        RAW_DIR / "edgar_pm25/EDGAR_PM2.5_1970_2024.xlsx",
+        RAW_DIR / "edgar_pm25_v81/EDGAR_PM2.5_1970_2022.xlsx",
+    ])
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Load World Bank files

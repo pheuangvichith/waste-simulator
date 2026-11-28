@@ -1,7 +1,12 @@
+import importlib.util
+import json
 import re
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
+
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -202,6 +207,61 @@ if (checkedSocialMetrics !== 8) {
                     continue
                 resolved = (p.parent / t_no_anchor).resolve()
                 self.assertTrue(resolved.exists(), f"Broken link in {rel}: {target}")
+
+    def test_exported_excel_csvs_integrity(self) -> None:
+        script_path = ROOT / "ds-pipeline" / "scripts" / "04_export_handoff_bundle.py"
+        spec = importlib.util.spec_from_file_location("export_handoff_bundle", script_path)
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        artifacts = json.loads(
+            (ROOT / "web-simulator" / "src" / "data" / "model_artifacts.json").read_text(encoding="utf-8")
+        )
+        expected_counts = {
+            "vientiane_15yr_scenarios.csv": 96,
+            "cross_regional_benchmarks.csv": 8,
+            "laos_and_peers_benchmark.csv": 10,
+            "social_co_benefits_summary.csv": 2,
+        }
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_dir = Path(tmpdir)
+            counts = mod.export_excel_csvs(artifacts, out_dir)
+            self.assertEqual(counts, expected_counts)
+
+            for fname, exp_rows in expected_counts.items():
+                csv_path = out_dir / fname
+                self.assertTrue(csv_path.exists(), f"Missing exported CSV: {fname}")
+                raw_bytes = csv_path.read_bytes()
+                self.assertTrue(
+                    raw_bytes.startswith(b"\xef\xbb\xbf"),
+                    f"{fname} must start with UTF-8 BOM (\\xef\\xbb\\xbf)",
+                )
+
+                df = pd.read_csv(csv_path, encoding="utf-8-sig")
+                self.assertEqual(len(df), exp_rows, f"Unexpected row count in {fname}")
+
+                str_cols = df.select_dtypes(include=["object", "string"]).columns
+                for col in str_cols:
+                    for val in df[col].dropna().astype(str):
+                        self.assertFalse(
+                            val.lstrip().startswith(("=", "+", "-", "@")),
+                            f"Potential CSV formula injection in {fname}.{col}: {val!r}",
+                        )
+
+            df_soc = pd.read_csv(out_dir / "social_co_benefits_summary.csv", encoding="utf-8-sig")
+            self.assertIn("benchmark_status_note", df_soc.columns)
+            notes_by_view = dict(zip(df_soc["spatial_view"], df_soc["benchmark_status_note"]))
+            self.assertEqual(
+                notes_by_view["prefecture"],
+                "Crosses 29.40 benchmark at 3.94y (BAU) vs 13.71y (Policy)",
+            )
+            self.assertEqual(
+                notes_by_view["urban_core"],
+                "Pre-breached at Year 0 (84.39 >= 29.40 t CO2e/km2/yr)",
+            )
 
 
 if __name__ == "__main__":

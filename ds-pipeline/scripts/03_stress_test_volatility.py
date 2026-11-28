@@ -945,7 +945,7 @@ def make_stress_charts(
                 gp["p50"],
                 color=scol,
                 linewidth=2.2,
-                label=f"{slbl} (P(Tip<=15y)={sc_mc['breach_prob_15y_pct']:.0f}%)",
+                label=f"{slbl} (P(Cross<=15y)={sc_mc['breach_prob_15y_pct']:.0f}%)",
             )
         ax.axhline(tipping_ghg, color="#991b1b", linestyle="--", linewidth=1.8, label=f"Empirical Critical Benchmark ({tipping_ghg:.1f})")
         ax.set_xlabel("Years from Baseline")

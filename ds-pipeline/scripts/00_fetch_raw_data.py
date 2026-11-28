@@ -114,6 +114,30 @@ def download_file(
     }
 
 
+def load_pinned_manifest_hashes(manifest_path: Path) -> dict[str, str]:
+    if not manifest_path.exists():
+        return {}
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    return {
+        str(entry["file"]): str(entry["sha256"])
+        for entry in payload.get("files", [])
+        if entry.get("file") and entry.get("sha256")
+    }
+
+
+def verify_against_pinned_manifest(
+    entry: dict[str, Any], pinned_hashes: dict[str, str], force: bool = False
+) -> None:
+    if force:
+        return
+    fname = str(entry.get("file", ""))
+    expected = pinned_hashes.get(fname)
+    if expected is not None and entry.get("sha256") != expected:
+        raise RuntimeError(
+            f"SHA-256 mismatch for {fname}: got {entry.get('sha256')}, expected pinned {expected}"
+        )
+
+
 def extract_zip(zip_path: Path, extract_dir: Path, force: bool = False) -> list[str]:
     extract_dir.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(zip_path, "r") as zf:
@@ -121,6 +145,11 @@ def extract_zip(zip_path: Path, extract_dir: Path, force: bool = False) -> list[
         if bad is not None:
             raise RuntimeError(f"Corrupt entry {bad} in {zip_path}")
         names = zf.namelist()
+        target_root = extract_dir.resolve()
+        for member in names:
+            resolved = (target_root / member).resolve()
+            if target_root != resolved and target_root not in resolved.parents:
+                raise RuntimeError(f"Blocked Zip-Slip path traversal entry '{member}' in {zip_path.name}")
         existing = [n for n in names if (extract_dir / n).exists()]
         if len(existing) == len(names) and not force:
             print(f"[SKIP] {zip_path.name} already extracted to {extract_dir.name}/ ({names})")
@@ -335,6 +364,7 @@ def main() -> None:
     args = parser.parse_args()
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
+    pinned_hashes = {} if args.force else load_pinned_manifest_hashes(MANIFEST_PATH)
     session = requests.Session()
     session.headers.update({"User-Agent": "sic-waste-simulator/1.0 (academic-research)"})
 
@@ -346,6 +376,7 @@ def main() -> None:
     # 1. World Bank What a Waste 2.0
     for filename, url in WB_FILES.items():
         entry = download_file(session, url, RAW_DIR / filename, force=args.force)
+        verify_against_pinned_manifest(entry, pinned_hashes, force=args.force)
         manifest["files"].append(entry)
 
     # 2. World Bank Open Data API
@@ -364,6 +395,7 @@ def main() -> None:
     for filename, cfg in EDGAR_FILES.items():
         dest = RAW_DIR / filename
         entry = download_file(session, cfg["url"], dest, force=args.force)
+        verify_against_pinned_manifest(entry, pinned_hashes, force=args.force)
         if cfg["extract_dir"]:
             extracted = extract_zip(dest, RAW_DIR / cfg["extract_dir"], force=args.force)
             entry["extracted_files"] = extracted
