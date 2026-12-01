@@ -1,5 +1,7 @@
+import json
 import math
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -16,13 +18,18 @@ from waste_model import (  # noqa: E402
     WasteDynamicModel,
     allocate_waste_mass,
     classify_ipcc_climate,
+    compare_climate_sources_126,
     compute_box_model_pm25_increment,
     compute_dry_season_peak_box_pm25,
     compute_multi_denominator_profile,
+    load_nasa_power_cache,
     parse_nasa_power_climatology,
+    run_oat_tornado,
+    run_rank_sensitivity,
     triangulate_laos_inventories,
     validate_physics_against_126_countries,
 )
+from waste_model.cli import main as cli_main  # noqa: E402
 from waste_model.config import C_TO_CH4, F_CH4, FRACTION_ORDER  # noqa: E402
 
 
@@ -268,6 +275,80 @@ class TestWasteModelV2(unittest.TestCase):
         self.assertGreater(tri["vientiane_asset_46013692"]["emissions_co2e_100yr_t_yr"], 5_000.0)
         self.assertGreater(tri["climatetrace_v6_national_avg_t_co2e_yr"], 100_000.0)
         self.assertGreater(tri["vientiane_field_vs_wb2015_ratio"], 1.5)
+
+    def test_nasa_power_cache_ab_comparison_and_sensitivity(self) -> None:
+        nasa_cache = ROOT / "ds-pipeline" / "data" / "raw" / "nasa_power" / "nasa_power_126_countries.json"
+        cached = load_nasa_power_cache(nasa_cache)
+        self.assertEqual(cached["n_countries"], 126)
+        self.assertEqual(cached["countries"]["IND"]["ipcc_zone"], "tropical_dry")
+        self.assertEqual(cached["countries"]["LAO"]["ipcc_zone"], "tropical_wet")
+
+        cmp126 = compare_climate_sources_126(
+            ROOT / "ds-pipeline" / "data" / "processed" / "clean_merged_dataset.csv",
+            ROOT / "ds-pipeline" / "data" / "processed" / "country_coords.json",
+            nasa_cache,
+        )
+        self.assertEqual(cmp126["n_countries"], 126)
+        self.assertGreater(cmp126["n_zone_reclassified"], 0)
+        for key in ("latitude_proxy", "nasa_power_merra2"):
+            blk = cmp126[key]
+            self.assertIn("by_ipcc_climate_zone", blk)
+            self.assertIn("by_income_tier", blk)
+            self.assertEqual(len(blk["top_5_overpredicted"]), 5)
+            self.assertEqual(len(blk["top_5_underpredicted"]), 5)
+            self.assertTrue(math.isfinite(blk["zero_fit_r2_log1p"]))
+
+        model = WasteDynamicModel(gwp_profile="AR5", spin_up_years=100)
+        pref = CityProfile.from_preset("vientiane_prefecture_field_2024")
+        sc = VIENTIANE_SCENARIOS["integrated_policy_action"]
+
+        oat = run_oat_tornado(model, pref, sc, years=15, delta_frac=0.20)
+        ghg_swings = [r["abs_swing"] for r in oat["ghg_tornado"]]
+        pm_swings = [r["abs_swing"] for r in oat["pm25_dry_peak_tornado"]]
+        self.assertEqual(ghg_swings, sorted(ghg_swings, reverse=True))
+        self.assertEqual(pm_swings, sorted(pm_swings, reverse=True))
+        self.assertEqual(oat["pm25_dry_peak_tornado"][0]["parameter"], "pm25_emission_factor")
+        self.assertEqual(
+            {r["parameter"] for r in oat["pm25_dry_peak_tornado"][:3]},
+            {"pm25_emission_factor", "msw_growth_rate", "open_burn_share"},
+        )
+        oat_bau = run_oat_tornado(model, pref, VIENTIANE_SCENARIOS["bau_km32_overflow"], years=15, delta_frac=0.20)
+        self.assertEqual(
+            {r["parameter"] for r in oat_bau["pm25_dry_peak_tornado"][:2]},
+            {"pm25_emission_factor", "open_burn_share"},
+        )
+        ghg_map = {r["parameter"]: r["abs_swing"] for r in oat["ghg_tornado"]}
+        self.assertGreater(ghg_map["doc_f"], 0.0)
+        self.assertGreater(ghg_map["msw_growth_rate"], 0.0)
+
+        rank_s = run_rank_sensitivity(model, pref, sc, years=15, n_paths=120, seed=42)
+        for grp in ("yr15_ghg_density_drivers", "yr15_pm25_dry_peak_drivers", "cumulative_overflow_drivers"):
+            for row in rank_s[grp]:
+                self.assertTrue(math.isfinite(row["prcc"]))
+                self.assertGreaterEqual(row["prcc"], -1.0)
+                self.assertLessEqual(row["prcc"], 1.0)
+        pm_prcc = {r["driver"]: r["prcc"] for r in rank_s["yr15_pm25_dry_peak_drivers"]}
+        self.assertGreater(pm_prcc["ef_pm25_mult"], 0.35)
+        self.assertGreater(pm_prcc["open_burn_mult"], 0.35)
+
+        with tempfile.TemporaryDirectory() as tmpd:
+            out_json = Path(tmpd) / "v2_report.json"
+            rc = cli_main(
+                [
+                    "--scenario",
+                    "integrated_policy_action",
+                    "--sensitivity",
+                    "--validate-126",
+                    "--export-json",
+                    str(out_json),
+                ]
+            )
+            self.assertEqual(rc, 0)
+            rep = json.loads(out_json.read_text(encoding="utf-8"))
+            self.assertEqual(rep["model_version"], "2.0-rc1")
+            self.assertIn("integrated_policy_action", rep["scenarios"])
+            self.assertIn("sensitivity_oat_tornado", rep["scenarios"]["integrated_policy_action"])
+            self.assertEqual(rep["validation_126"]["climate_source"], "nasa_power_merra2")
 
 
 if __name__ == "__main__":

@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .climate import ClimateProfile
+from .climate import ClimateProfile, classify_ipcc_climate
 
 _MONTHS: tuple[str, ...] = (
     "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
@@ -106,6 +108,78 @@ def fetch_nasa_power_climate(
     return parse_nasa_power_climatology(payload, name=label, lat=lat, lon=lon)
 
 
+def fetch_nasa_power_batch(
+    coords_by_iso: dict[str, tuple[float, float]],
+    max_workers: int = 8,
+    retries: int = 2,
+    timeout_s: float = 15.0,
+) -> dict[str, Any]:
+    """Concurrently fetch live NASA POWER MERRA-2 climatology normals across multiple ISO3 coordinates."""
+
+    def _fetch_one(item: tuple[str, tuple[float, float]]) -> tuple[str, dict[str, Any]]:
+        iso, (lat, lon) = item
+        last_err: Exception | None = None
+        for attempt in range(retries + 1):
+            try:
+                clim = fetch_nasa_power_climate(float(lat), float(lon), name=iso, timeout_s=timeout_s)
+                entry = {
+                    "lat": round(float(lat), 4),
+                    "lon": round(float(lon), 4),
+                    "mat_c": clim.mat_c,
+                    "map_mm": clim.map_mm,
+                    "elevation_m": clim.elevation_m,
+                    "wind_speed_ms": clim.wind_speed_ms,
+                    "mixing_height_m": clim.mixing_height_m,
+                    "vc_harmonic_m2_s": clim.vc_harmonic_m2_s,
+                    "dry_season_vc_harmonic_m2_s": clim.dry_season_vc_harmonic_m2_s,
+                    "dry_season_burn_intensity_mult": clim.dry_season_burn_intensity_mult,
+                    "monthly_precip_mm_day": list(clim.monthly_precip_mm_day or ()),
+                    "ipcc_zone": classify_ipcc_climate(clim.mat_c, clim.map_mm),
+                    "source": clim.source,
+                }
+                return iso, entry
+            except Exception as exc:  # noqa: BLE001
+                last_err = exc
+                if attempt < retries:
+                    time.sleep(0.6 * (attempt + 1))
+        raise RuntimeError(f"NASA POWER fetch failed for {iso} ({lat}, {lon}): {last_err}")
+
+    records: dict[str, dict[str, Any]] = {}
+    items = sorted(coords_by_iso.items())
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        for iso, entry in pool.map(_fetch_one, items):
+            records[iso] = entry
+
+    return {
+        "fetched_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "source": "https://power.larc.nasa.gov/api/temporal/climatology/point",
+        "n_countries": len(records),
+        "countries": records,
+    }
+
+
+def climate_profile_from_cache_entry(iso: str, entry: dict[str, Any]) -> ClimateProfile:
+    """Reconstruct a ClimateProfile from a cached NASA POWER country record."""
+    monthly = entry.get("monthly_precip_mm_day")
+    return ClimateProfile(
+        name=f"{iso} (NASA POWER MERRA-2)",
+        mat_c=float(entry["mat_c"]),
+        map_mm=float(entry["map_mm"]),
+        elevation_m=float(entry.get("elevation_m", 150.0)),
+        wind_speed_ms=float(entry["wind_speed_ms"]),
+        mixing_height_m=float(entry.get("mixing_height_m", 720.0)),
+        vc_harmonic_m2_s=float(entry["vc_harmonic_m2_s"]),
+        source=str(entry["source"]),
+        dry_season_vc_harmonic_m2_s=(
+            float(entry["dry_season_vc_harmonic_m2_s"])
+            if entry.get("dry_season_vc_harmonic_m2_s") is not None
+            else None
+        ),
+        dry_season_burn_intensity_mult=float(entry.get("dry_season_burn_intensity_mult", 1.0)),
+        monthly_precip_mm_day=tuple(float(x) for x in monthly) if monthly else None,
+    )
+
+
 def fetch_climatetrace_country_waste(
     country: str = "LAO",
     since: int = 2021,
@@ -167,8 +241,8 @@ def fetch_climatetrace_country_waste(
     }
 
 
-def save_climatetrace_snapshot(data: dict[str, Any], out_path: Path | str) -> str:
-    """Persist Climate TRACE snapshot JSON with deterministic payload SHA-256."""
+def _save_checksummed_json(data: dict[str, Any], out_path: Path | str) -> str:
+    """Persist JSON snapshot with canonical payload SHA-256."""
     path = Path(out_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     clean_payload = {k: v for k, v in data.items() if k != "payload_sha256"}
@@ -180,13 +254,34 @@ def save_climatetrace_snapshot(data: dict[str, Any], out_path: Path | str) -> st
     return digest
 
 
-def load_climatetrace_snapshot(path: Path | str) -> dict[str, Any]:
-    """Load cached Climate TRACE JSON snapshot and verify payload_sha256 if present."""
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+def _load_checksummed_json(path: Path | str) -> dict[str, Any]:
+    """Load JSON snapshot and verify payload_sha256 if present."""
+    p = Path(path)
+    data = json.loads(p.read_text(encoding="utf-8"))
     if "payload_sha256" in data:
         clean_payload = {k: v for k, v in data.items() if k != "payload_sha256"}
         canonical = json.dumps(clean_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
         expected = hashlib.sha256(canonical).hexdigest()
         if data["payload_sha256"] != expected:
-            raise ValueError(f"Checksum mismatch in {Path(path).name}: {data['payload_sha256']} != {expected}")
+            raise ValueError(f"Checksum mismatch in {p.name}: {data['payload_sha256']} != {expected}")
     return data
+
+
+def save_climatetrace_snapshot(data: dict[str, Any], out_path: Path | str) -> str:
+    """Persist Climate TRACE snapshot JSON with deterministic payload SHA-256."""
+    return _save_checksummed_json(data, out_path)
+
+
+def load_climatetrace_snapshot(path: Path | str) -> dict[str, Any]:
+    """Load cached Climate TRACE JSON snapshot and verify payload_sha256 if present."""
+    return _load_checksummed_json(path)
+
+
+def save_nasa_power_cache(data: dict[str, Any], out_path: Path | str) -> str:
+    """Persist 126-country NASA POWER cache JSON with deterministic payload SHA-256."""
+    return _save_checksummed_json(data, out_path)
+
+
+def load_nasa_power_cache(path: Path | str) -> dict[str, Any]:
+    """Load cached 126-country NASA POWER JSON snapshot and verify payload_sha256."""
+    return _load_checksummed_json(path)

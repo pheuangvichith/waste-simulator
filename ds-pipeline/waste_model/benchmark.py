@@ -11,10 +11,14 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import r2_score
 
-from .climate import ClimateProfile
+from .climate import ClimateProfile, classify_ipcc_climate
 from .config import FRACTION_ORDER, INCOME_FALLBACK_COMPOSITION
 from .dynamics import CityProfile, PolicyScenario, SimulationOutput, VIENTIANE_SCENARIOS, WasteDynamicModel
-from .external_data import load_climatetrace_snapshot
+from .external_data import (
+    climate_profile_from_cache_entry,
+    load_climatetrace_snapshot,
+    load_nasa_power_cache,
+)
 from .mass_balance import TreatmentRouting, validate_composition
 
 
@@ -87,18 +91,37 @@ def _row_to_climate(row: pd.Series, lat: float) -> ClimateProfile:
     )
 
 
-def validate_physics_against_126_countries(
+def _stratify_errors(rows: list[dict[str, Any]], key: str) -> dict[str, dict[str, Any]]:
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        groups.setdefault(str(r[key]), []).append(r)
+    out: dict[str, dict[str, Any]] = {}
+    for gname in sorted(groups):
+        items = groups[gname]
+        out[gname] = {
+            "n": len(items),
+            "median_ape_pct": round(float(np.median([x["pct_error"] for x in items])), 2),
+            "median_ratio": round(float(np.median([x["ratio"] for x in items])), 3),
+        }
+    return out
+
+
+def _evaluate_126_countries(
     clean_csv: Path,
     coords_json: Path,
     gwp_profile: str = "AR5",
-) -> dict[str, Any]:
-    """
-    Zero-fit global validation: run pure IPCC 2019 Vol. 5 physics (Year-0 steady-state
-    with 100-yr spin-up) across all 126 countries and evaluate against EDGAR AR5 4.A-4.C.
-    """
+    nasa_power_cache: Path | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     df = pd.read_csv(clean_csv)
     coords = json.loads(coords_json.read_text(encoding="utf-8"))
     model = WasteDynamicModel(gwp_profile=gwp_profile, spin_up_years=100)
+
+    nasa_countries: dict[str, dict[str, Any]] = {}
+    climate_source = "latitude_proxy"
+    if nasa_power_cache is not None and Path(nasa_power_cache).exists():
+        cache_data = load_nasa_power_cache(nasa_power_cache)
+        nasa_countries = dict(cache_data.get("countries", {}))
+        climate_source = "nasa_power_merra2"
 
     y_actual: list[float] = []
     y_pred: list[float] = []
@@ -110,7 +133,11 @@ def validate_physics_against_126_countries(
         reg = str(row.get("region_id", ""))
         lat = float(coords.get(iso, [18.0, 102.0])[0])
         comp = _row_to_composition(row)
-        climate = _row_to_climate(row, lat)
+        if iso in nasa_countries:
+            climate = climate_profile_from_cache_entry(iso, nasa_countries[iso])
+        else:
+            climate = _row_to_climate(row, lat)
+        ipcc_zone = classify_ipcc_climate(climate.mat_c, climate.map_mm)
 
         pct_rec = float(np.clip(row.get("pct_recycle", 0.0), 0.0, 0.90))
         pct_inc = float(np.clip(row.get("pct_incineration", 0.0), 0.0, 0.90))
@@ -127,7 +154,7 @@ def validate_physics_against_126_countries(
         rem_after_rec = max(1.0 - pct_rec, 1e-6)
         coll_rem = min(max(coll, (pct_lf + max(pct_ctrl - pct_rec, 0.0)) / rem_after_rec), 1.0)
 
-        bio_share = max((comp["food"] + comp["garden"]) * max(1.0 - rec_capture * 0.0, 1.0), 1e-6)
+        bio_share = max((comp["food"] + comp["garden"]), 1e-6)
         compost_frac_total = max(pct_ctrl - pct_rec - pct_inc, 0.0)
         compost_of_bio = min(compost_frac_total / max(coll_rem * bio_share, 1e-6), 0.90)
 
@@ -175,6 +202,8 @@ def validate_physics_against_126_countries(
         per_country.append(
             {
                 "iso3": iso,
+                "income_id": inc,
+                "ipcc_zone": ipcc_zone,
                 "actual": round(act_val, 4),
                 "predicted": round(pred_val, 4),
                 "pct_error": round(abs(pred_val - act_val) / max(act_val, 1e-6) * 100.0, 2),
@@ -192,14 +221,73 @@ def validate_physics_against_126_countries(
     med_ratio = float(np.median(pred_arr / np.maximum(act_arr, 1e-6)))
     lao_row = next(r for r in per_country if r["iso3"] == "LAO")
 
-    return {
+    by_ratio = sorted(per_country, key=lambda r: r["ratio"])
+    summary = {
         "n_countries": len(per_country),
         "gwp_profile": gwp_profile,
+        "climate_source": climate_source,
         "zero_fit_pearson_r_log1p": round(pearson_log, 4),
         "zero_fit_r2_log1p": round(r2_log, 4),
         "zero_fit_median_ape_pct": round(med_ape, 2),
         "zero_fit_median_pred_over_actual_ratio": round(med_ratio, 3),
         "laos_check": lao_row,
+        "by_ipcc_climate_zone": _stratify_errors(per_country, "ipcc_zone"),
+        "by_income_tier": _stratify_errors(per_country, "income_id"),
+        "top_5_overpredicted": list(reversed(by_ratio[-5:])),
+        "top_5_underpredicted": by_ratio[:5],
+    }
+    return summary, per_country
+
+
+def validate_physics_against_126_countries(
+    clean_csv: Path,
+    coords_json: Path,
+    gwp_profile: str = "AR5",
+    nasa_power_cache: Path | None = None,
+) -> dict[str, Any]:
+    """
+    Zero-fit global validation: run pure IPCC 2019 Vol. 5 physics (Year-0 steady-state
+    with 100-yr spin-up) across all 126 countries and evaluate against EDGAR AR5 4.A-4.C.
+    """
+    summary, _ = _evaluate_126_countries(clean_csv, coords_json, gwp_profile=gwp_profile, nasa_power_cache=nasa_power_cache)
+    return summary
+
+
+def compare_climate_sources_126(
+    clean_csv: Path,
+    coords_json: Path,
+    nasa_power_cache: Path,
+    gwp_profile: str = "AR5",
+) -> dict[str, Any]:
+    """A/B compare 126-country zero-fit physics under latitude proxy vs real NASA POWER MERRA-2 meteorology."""
+    proxy_sum, proxy_rows = _evaluate_126_countries(clean_csv, coords_json, gwp_profile=gwp_profile, nasa_power_cache=None)
+    nasa_sum, nasa_rows = _evaluate_126_countries(clean_csv, coords_json, gwp_profile=gwp_profile, nasa_power_cache=nasa_power_cache)
+
+    proxy_by_iso = {r["iso3"]: r for r in proxy_rows}
+    reclassified: list[dict[str, Any]] = []
+    for nr in nasa_rows:
+        pr = proxy_by_iso[nr["iso3"]]
+        if pr["ipcc_zone"] != nr["ipcc_zone"]:
+            reclassified.append(
+                {
+                    "iso3": nr["iso3"],
+                    "proxy_zone": pr["ipcc_zone"],
+                    "nasa_zone": nr["ipcc_zone"],
+                    "proxy_ratio": pr["ratio"],
+                    "nasa_ratio": nr["ratio"],
+                    "actual": nr["actual"],
+                }
+            )
+
+    return {
+        "gwp_profile": gwp_profile,
+        "n_countries": nasa_sum["n_countries"],
+        "latitude_proxy": proxy_sum,
+        "nasa_power_merra2": nasa_sum,
+        "delta_r2_log1p": round(nasa_sum["zero_fit_r2_log1p"] - proxy_sum["zero_fit_r2_log1p"], 4),
+        "delta_median_ape_pct": round(nasa_sum["zero_fit_median_ape_pct"] - proxy_sum["zero_fit_median_ape_pct"], 2),
+        "n_zone_reclassified": len(reclassified),
+        "reclassified_examples": reclassified[:12],
     }
 
 

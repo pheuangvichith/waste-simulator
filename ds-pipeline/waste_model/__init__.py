@@ -1,6 +1,7 @@
 """Unified Closed-Loop Dynamic Waste Simulator (v2.0, IPCC 2019 Vol. 5 + Field KM32 + Apte Box Model)."""
 
 from .benchmark import (
+    compare_climate_sources_126,
     compute_multi_denominator_profile,
     triangulate_laos_inventories,
     validate_physics_against_126_countries,
@@ -22,13 +23,18 @@ from .config import (
 )
 from .dynamics import CityProfile, PolicyScenario, SimulationOutput, VIENTIANE_SCENARIOS, WasteDynamicModel
 from .external_data import (
+    climate_profile_from_cache_entry,
     fetch_climatetrace_country_waste,
+    fetch_nasa_power_batch,
     fetch_nasa_power_climate,
     load_climatetrace_snapshot,
+    load_nasa_power_cache,
     parse_nasa_power_climatology,
     save_climatetrace_snapshot,
+    save_nasa_power_cache,
 )
 from .mass_balance import MassAllocation, TreatmentRouting, allocate_waste_mass, validate_composition
+from .sensitivity import run_oat_tornado, run_rank_sensitivity
 
 __all__ = [
     "CLIMATE_PRESETS",
@@ -47,15 +53,22 @@ __all__ = [
     "WasteDynamicModel",
     "allocate_waste_mass",
     "classify_ipcc_climate",
+    "climate_profile_from_cache_entry",
+    "compare_climate_sources_126",
     "compute_box_model_pm25_increment",
     "compute_dry_season_peak_box_pm25",
     "compute_multi_denominator_profile",
     "fetch_climatetrace_country_waste",
+    "fetch_nasa_power_batch",
     "fetch_nasa_power_climate",
     "get_decay_rates",
     "load_climatetrace_snapshot",
+    "load_nasa_power_cache",
     "parse_nasa_power_climatology",
+    "run_oat_tornado",
+    "run_rank_sensitivity",
     "save_climatetrace_snapshot",
+    "save_nasa_power_cache",
     "triangulate_laos_inventories",
     "validate_composition",
     "validate_physics_against_126_countries",
