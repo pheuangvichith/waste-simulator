@@ -139,6 +139,9 @@ class CityProfile:
             wte_share_of_collected_residual=float(routing_raw.get("wte_share_of_collected_residual", 0.0)),
             open_burn_share_of_uncollected=float(routing_raw.get("open_burn_share_of_uncollected", 0.0)),
             overflow_burn_share=float(routing_raw.get("overflow_burn_share", 0.25)),
+            aerobic_scattered_share_of_uncollected=float(
+                routing_raw.get("aerobic_scattered_share_of_uncollected", 0.0)
+            ),
         )
 
         if climate_override is not None:
@@ -358,6 +361,11 @@ class WasteDynamicModel:
                 base.open_burn_share_of_uncollected, tgt.open_burn_share_of_uncollected, alpha
             ),
             overflow_burn_share=_lerp(base.overflow_burn_share, tgt.overflow_burn_share, alpha),
+            aerobic_scattered_share_of_uncollected=_lerp(
+                base.aerobic_scattered_share_of_uncollected,
+                tgt.aerobic_scattered_share_of_uncollected,
+                alpha,
+            ),
         )
 
     def _compute_annual_instantaneous_fluxes(
@@ -555,6 +563,8 @@ class WasteDynamicModel:
             alpha_pol = _interp_alpha(t, scenario.ramp_years, scenario.ramp_mode)
             cur_routing = self._interpolate_routing(city.base_routing, scenario.target_routing, alpha_pol)
             if abs(open_burn_mult - 1.0) > 1e-12:
+                burn_adj = min(max(cur_routing.open_burn_share_of_uncollected * open_burn_mult, 0.0), 1.0)
+                scat_adj = min(cur_routing.aerobic_scattered_share_of_uncollected, max(1.0 - burn_adj, 0.0))
                 cur_routing = TreatmentRouting(
                     formal_collection_rate=cur_routing.formal_collection_rate,
                     informal_capture=cur_routing.informal_capture,
@@ -562,8 +572,9 @@ class WasteDynamicModel:
                     compost_share_of_collected_bio=cur_routing.compost_share_of_collected_bio,
                     ad_share_of_collected_bio=cur_routing.ad_share_of_collected_bio,
                     wte_share_of_collected_residual=cur_routing.wte_share_of_collected_residual,
-                    open_burn_share_of_uncollected=min(max(cur_routing.open_burn_share_of_uncollected * open_burn_mult, 0.0), 1.0),
+                    open_burn_share_of_uncollected=burn_adj,
                     overflow_burn_share=cur_routing.overflow_burn_share,
+                    aerobic_scattered_share_of_uncollected=scat_adj,
                 )
 
             # Eq. 3.4: 1-year delay decomposition of prior-year DDOC stock (legacy & sanitary tracked separately)

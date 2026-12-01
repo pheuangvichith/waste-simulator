@@ -46,6 +46,7 @@ class TreatmentRouting:
     wte_share_of_collected_residual: float = 0.0
     open_burn_share_of_uncollected: float = 0.55
     overflow_burn_share: float = 0.25
+    aerobic_scattered_share_of_uncollected: float = 0.0
 
     def __post_init__(self) -> None:
         _require_unit_rate(self.formal_collection_rate, "formal_collection_rate")
@@ -55,9 +56,14 @@ class TreatmentRouting:
         _require_unit_rate(self.wte_share_of_collected_residual, "wte_share_of_collected_residual")
         _require_unit_rate(self.open_burn_share_of_uncollected, "open_burn_share_of_uncollected")
         _require_unit_rate(self.overflow_burn_share, "overflow_burn_share")
+        _require_unit_rate(self.aerobic_scattered_share_of_uncollected, "aerobic_scattered_share_of_uncollected")
         if self.compost_share_of_collected_bio + self.ad_share_of_collected_bio > 1.0 + 1e-9:
             raise ValueError(
                 "compost_share_of_collected_bio + ad_share_of_collected_bio must be <= 1.0"
+            )
+        if self.open_burn_share_of_uncollected + self.aerobic_scattered_share_of_uncollected > 1.0 + 1e-9:
+            raise ValueError(
+                "open_burn_share_of_uncollected + aerobic_scattered_share_of_uncollected must be <= 1.0"
             )
         for frac, rate in self.informal_capture.items():
             if frac not in FRACTION_ORDER:
@@ -89,6 +95,8 @@ class MassAllocation:
     total_wte_tons: float
     total_animal_feed_tons: float
     residual_landfill_composition: dict[str, float]
+    aerobic_scattered: dict[str, float] = field(default_factory=dict)
+    total_aerobic_scattered_tons: float = 0.0
 
 
 def allocate_waste_mass(
@@ -98,9 +106,9 @@ def allocate_waste_mass(
     remaining_landfill_capacity_tons: float | None = None,
 ) -> MassAllocation:
     """
-    Allocate total MSW tonnage across 7 material fractions into 8 mutually exclusive fates:
+    Allocate total MSW tonnage across 7 material fractions into 9 mutually exclusive fates:
       recycled, animal_feed, composted, anaerobic_digested, wte_incinerated,
-      landfilled, open_burned, open_dumped.
+      landfilled, open_burned, open_dumped, aerobic_scattered (IPCC MCF=0 rural surface dispersion).
     Enforces exact per-fraction mass conservation and landfill capacity overflow feedback.
     """
     if not math.isfinite(total_tons) or total_tons < 0.0:
@@ -121,6 +129,7 @@ def allocate_waste_mass(
     lf_routed: dict[str, float] = {}
     open_burn: dict[str, float] = {}
     open_dump: dict[str, float] = {}
+    aerobic_scattered: dict[str, float] = {}
 
     coll_r = _require_unit_rate(routing.formal_collection_rate, "formal_collection_rate")
     feed_r = _require_unit_rate(routing.food_animal_feed_share, "food_animal_feed_share")
@@ -129,6 +138,9 @@ def allocate_waste_mass(
     wte_r = _require_unit_rate(routing.wte_share_of_collected_residual, "wte_share_of_collected_residual")
     burn_r = _require_unit_rate(routing.open_burn_share_of_uncollected, "open_burn_share_of_uncollected")
     ov_burn_r = _require_unit_rate(routing.overflow_burn_share, "overflow_burn_share")
+    scat_r = _require_unit_rate(routing.aerobic_scattered_share_of_uncollected, "aerobic_scattered_share_of_uncollected")
+    if burn_r + scat_r > 1.0 + 1e-9:
+        raise ValueError("open_burn_share_of_uncollected + aerobic_scattered_share_of_uncollected must be <= 1.0")
 
     for f in FRACTION_ORDER:
         m_gen = gen[f]
@@ -161,7 +173,8 @@ def allocate_waste_mass(
         m_lf = m_coll_res - m_wte
 
         m_burn = m_uncoll * burn_r
-        m_dump = m_uncoll - m_burn
+        m_scat = m_uncoll * scat_r
+        m_dump = max(m_uncoll - m_burn - m_scat, 0.0)
 
         recycled[f] = m_rec
         animal_feed[f] = m_feed
@@ -171,6 +184,7 @@ def allocate_waste_mass(
         lf_routed[f] = m_lf
         open_burn[f] = m_burn
         open_dump[f] = m_dump
+        aerobic_scattered[f] = m_scat
 
     # Stage 3: Hard landfill capacity ceiling -> explicit overflow conservation
     total_lf_routed = sum(lf_routed.values())
@@ -200,6 +214,7 @@ def allocate_waste_mass(
             + landfilled[f]
             + open_burn[f]
             + open_dump[f]
+            + aerobic_scattered[f]
         )
         if abs(sum_fates - gen[f]) > tol:
             raise AssertionError(
@@ -233,4 +248,6 @@ def allocate_waste_mass(
         total_wte_tons=sum(wte.values()),
         total_animal_feed_tons=sum(animal_feed.values()),
         residual_landfill_composition=res_comp,
+        aerobic_scattered=aerobic_scattered,
+        total_aerobic_scattered_tons=sum(aerobic_scattered.values()),
     )

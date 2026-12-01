@@ -145,24 +145,40 @@ def _evaluate_126_countries(
         pct_lf = float(np.clip(row.get("pct_landfill", 0.0), 0.0, 1.0))
         pct_burn = float(np.clip(row.get("pct_open_burn", 0.0), 0.0, 0.85))
         coll = float(np.clip(row.get("collection_rate", 0.5), 0.0, 1.0))
+        urb_frac = float(np.clip(row.get("urban_pop_pct", 0.5) if pd.notna(row.get("urban_pop_pct")) else 0.5, 0.15, 1.0))
 
-        # Map country shares into component-specific TreatmentRouting without double-counting
+        # Map country shares into component-specific TreatmentRouting without double-counting:
+        # 1) Separate formal disposal (pct_landfill + bio + WTE) from generic collection_rate,
+        #    so countries with pct_landfill=0 (e.g. IND) are not falsely routed to deep MCF=0.80 landfill.
         rec_pool_share = max(comp["plastic"] + comp["paper"] + comp["other_inert"] + comp["textiles"], 1e-6)
         rec_capture = min(pct_rec / rec_pool_share, 0.95)
         inf_cap = {k: rec_capture for k in ("plastic", "paper", "other_inert", "textiles")}
 
         rem_after_rec = max(1.0 - pct_rec, 1e-6)
-        coll_rem = min(max(coll, (pct_lf + max(pct_ctrl - pct_rec, 0.0)) / rem_after_rec), 1.0)
+        compost_frac_total = max(pct_ctrl - pct_rec - pct_inc, 0.0)
+        if inc == "HIC" and (pct_lf + pct_ctrl) < 0.05 and coll > 0.8:
+            # High-income fallback when WB disposal columns are unreported
+            coll_rem = min(coll, 1.0)
+        else:
+            formal_treated_non_rec = min(pct_lf + compost_frac_total + pct_inc, rem_after_rec)
+            coll_rem = min(formal_treated_non_rec / rem_after_rec, 1.0)
 
         bio_share = max((comp["food"] + comp["garden"]), 1e-6)
-        compost_frac_total = max(pct_ctrl - pct_rec - pct_inc, 0.0)
-        compost_of_bio = min(compost_frac_total / max(coll_rem * bio_share, 1e-6), 0.90)
+        compost_of_bio = min(compost_frac_total / max(coll_rem * bio_share, 1e-6), 0.90) if coll_rem > 1e-6 else 0.0
 
         coll_non_bio = max(coll_rem * max(rem_after_rec - compost_frac_total, 1e-6), 1e-6)
-        wte_of_res = min(pct_inc / coll_non_bio, 0.95)
+        wte_of_res = min(pct_inc / coll_non_bio, 0.95) if coll_rem > 1e-6 else 0.0
 
+        # 2) On unlandfilled remainder: split open burning, IPCC rural aerobic scattered (MCF=0), and shallow dumps
+        # Only truly UNCOLLECTED rural waste scatters aerobically; waste picked up by municipal trucks enters shallow dumps (MCF=0.40).
         uncoll_total = max(rem_after_rec * (1.0 - coll_rem), 1e-6)
         burn_share = min(pct_burn / max(uncoll_total, 0.05), 0.85) if coll_rem < 0.98 else min(pct_burn, 0.25)
+        coll_uncontrolled = max(coll * rem_after_rec - formal_treated_non_rec, 0.0) if inc != "HIC" else 0.0
+        truly_uncollected_frac_of_rem = max(1.0 - coll_uncontrolled / uncoll_total, 0.0)
+        rural_aerobic_share = (
+            truly_uncollected_frac_of_rem * max(1.0 - urb_frac, 0.0) if inc != "HIC" else 0.0
+        )
+        aerobic_share = min(rural_aerobic_share, max(1.0 - burn_share, 0.0))
 
         routing = TreatmentRouting(
             formal_collection_rate=coll_rem,
@@ -170,6 +186,7 @@ def _evaluate_126_countries(
             compost_share_of_collected_bio=compost_of_bio,
             wte_share_of_collected_residual=wte_of_res,
             open_burn_share_of_uncollected=burn_share,
+            aerobic_scattered_share_of_uncollected=aerobic_share,
         )
 
         hist_g = float(np.clip(row.get("urban_growth_rate", 0.02) if pd.notna(row.get("urban_growth_rate")) else 0.02, -0.01, 0.05))

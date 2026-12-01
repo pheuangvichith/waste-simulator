@@ -49,6 +49,7 @@ class TestWasteModelV2(unittest.TestCase):
             (TreatmentRouting(formal_collection_rate=0.40, informal_capture={"plastic": 0.35, "paper": 0.30}), None),
             (TreatmentRouting(formal_collection_rate=0.80, compost_share_of_collected_bio=0.4, ad_share_of_collected_bio=0.2), 50_000.0),
             (TreatmentRouting(formal_collection_rate=0.0, open_burn_share_of_uncollected=0.75), 0.0),
+            (TreatmentRouting(formal_collection_rate=0.0, open_burn_share_of_uncollected=0.20, aerobic_scattered_share_of_uncollected=0.50), None),
             (TreatmentRouting(formal_collection_rate=0.90, wte_share_of_collected_residual=0.60), 10_000.0),
         ]
         total_tons = 425_955.0
@@ -65,10 +66,39 @@ class TestWasteModelV2(unittest.TestCase):
                     + alloc.landfilled[f]
                     + alloc.open_burned[f]
                     + alloc.open_dumped[f]
+                    + alloc.aerobic_scattered[f]
                 )
                 self.assertAlmostEqual(f_sum, alloc.generated[f], places=6)
                 sum_all += f_sum
             self.assertAlmostEqual(sum_all, total_tons, places=5)
+
+        # Pure rural aerobic scatter (MCF=0, burn=0) emits zero CH4 and zero PM2.5
+        pure_scat = TreatmentRouting(
+            formal_collection_rate=0.0,
+            open_burn_share_of_uncollected=0.0,
+            aerobic_scattered_share_of_uncollected=1.0,
+        )
+        alloc_scat = allocate_waste_mass(1000.0, comp, pure_scat)
+        self.assertAlmostEqual(alloc_scat.total_aerobic_scattered_tons, 1000.0, places=6)
+        self.assertAlmostEqual(alloc_scat.total_open_dumped_tons, 0.0, places=6)
+        scat_city = CityProfile(
+            preset_id="rural_scatter_test",
+            name="Rural Scatter",
+            spatial_scale="urban_district",
+            area_km2=100.0,
+            population=50_000,
+            msw_tons_per_day=50.0,
+            composition=comp,
+            base_routing=pure_scat,
+            climate=CLIMATE_PRESETS["vientiane_tropical_wet"],
+        )
+        out_scat = WasteDynamicModel(spin_up_years=50).simulate(
+            scat_city,
+            PolicyScenario(scenario_id="s_scat", label="s", target_routing=pure_scat, ramp_years=0),
+            years=1,
+        )
+        self.assertEqual(out_scat.trajectory[0]["total_ghg_t_co2e"], 0.0)
+        self.assertEqual(out_scat.trajectory[0]["pm25_loading_kg_km2_yr"], 0.0)
 
         # Pickers target recyclables only: food mass diverted to landfill depends on formal_collection_rate, not plastic capture
         r_no_pick = TreatmentRouting(formal_collection_rate=0.50, informal_capture={})
@@ -297,7 +327,9 @@ class TestWasteModelV2(unittest.TestCase):
             self.assertIn("by_income_tier", blk)
             self.assertEqual(len(blk["top_5_overpredicted"]), 5)
             self.assertEqual(len(blk["top_5_underpredicted"]), 5)
-            self.assertTrue(math.isfinite(blk["zero_fit_r2_log1p"]))
+            self.assertGreater(blk["zero_fit_r2_log1p"], 0.78)
+            self.assertGreater(blk["zero_fit_pearson_r_log1p"], 0.89)
+        self.assertGreater(cmp126["nasa_power_merra2"]["zero_fit_r2_log1p"], cmp126["latitude_proxy"]["zero_fit_r2_log1p"])
 
         model = WasteDynamicModel(gwp_profile="AR5", spin_up_years=100)
         pref = CityProfile.from_preset("vientiane_prefecture_field_2024")
