@@ -191,6 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     clean_csv = root / "ds-pipeline" / "data" / "processed" / "clean_merged_dataset.csv"
     coords_json = root / "ds-pipeline" / "data" / "processed" / "country_coords.json"
     nasa_cache = root / "ds-pipeline" / "data" / "raw" / "nasa_power" / "nasa_power_126_countries.json"
+    eurostat_cache = root / "ds-pipeline" / "data" / "raw" / "eurostat" / "eurostat_eu_landfill_history.json"
     ct_json = root / "ds-pipeline" / "data" / "raw" / "climate_trace" / "climatetrace_lao_waste.json"
 
     if args.validate_126:
@@ -199,13 +200,20 @@ def main(argv: list[str] | None = None) -> int:
             coords_json,
             gwp_profile=args.gwp,
             nasa_power_cache=nasa_cache if nasa_cache.exists() else None,
+            eurostat_cache=eurostat_cache if eurostat_cache.exists() else None,
         )
         report["validation_126"] = res126
         print(f"\n=== Zero-Fit IPCC 2019 Validation on 126 Countries (climate={res126['climate_source']}) ===")
         print(f"  {res126}")
 
     if args.compare_climate_126:
-        cmp126 = compare_climate_sources_126(clean_csv, coords_json, nasa_cache, gwp_profile=args.gwp)
+        cmp126 = compare_climate_sources_126(
+            clean_csv,
+            coords_json,
+            nasa_cache,
+            gwp_profile=args.gwp,
+            eurostat_cache=eurostat_cache if eurostat_cache.exists() else None,
+        )
         report["climate_comparison_126"] = cmp126
         lp = cmp126["latitude_proxy"]
         npw = cmp126["nasa_power_merra2"]
@@ -217,8 +225,9 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"  NASA POWER  : R2(log1p)={npw['zero_fit_r2_log1p']:.4f} | r={npw['zero_fit_pearson_r_log1p']:.4f} | "
             f"MedAPE={npw['zero_fit_median_ape_pct']:.2f}% | MedRatio={npw['zero_fit_median_pred_over_actual_ratio']:.3f} | "
-            f"ZoneReclassified={cmp126['n_zone_reclassified']}"
+            f"ZoneReclassified={cmp126['n_zone_reclassified']} | EurostatEU={npw['eurostat_history_applied_n']}"
         )
+        print(f"  QC-Clean({npw['qc_clean_subset']['n_countries']}): {npw['qc_clean_subset']} | Flags: {npw['data_quality_flags']}")
         print(f"  By IPCC Zone: {npw['by_ipcc_climate_zone']}")
         print(f"  By Income   : {npw['by_income_tier']}")
         print(f"  Reclassified: {cmp126['reclassified_examples'][:6]}")

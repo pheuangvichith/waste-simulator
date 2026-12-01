@@ -22,6 +22,7 @@ from waste_model import (  # noqa: E402
     compute_box_model_pm25_increment,
     compute_dry_season_peak_box_pm25,
     compute_multi_denominator_profile,
+    load_eurostat_cache,
     load_nasa_power_cache,
     parse_nasa_power_climatology,
     run_global_10_city_stress_test,
@@ -30,6 +31,7 @@ from waste_model import (  # noqa: E402
     triangulate_laos_inventories,
     validate_physics_against_126_countries,
 )
+from waste_model.benchmark import _build_eurostat_spinup_fn, _evaluate_126_countries  # noqa: E402
 from waste_model.cli import main as cli_main  # noqa: E402
 from waste_model.config import C_TO_CH4, F_CH4, FRACTION_ORDER  # noqa: E402
 
@@ -403,6 +405,72 @@ class TestWasteModelV2(unittest.TestCase):
         self.assertLess(by_id["stockholm"]["bau_t_co2e_per_t_msw"], by_id["dhaka"]["bau_t_co2e_per_t_msw"])
         self.assertGreater(by_id["dhaka"]["bau_yr15_pm25_kg_km2_yr"], by_id["toronto"]["bau_yr15_pm25_kg_km2_yr"])
         self.assertGreater(by_id["nairobi"]["bau_yr15_pm25_kg_km2_yr"], by_id["santiago"]["bau_yr15_pm25_kg_km2_yr"])
+
+    def test_eurostat_preban_spinup_and_qc_flags(self) -> None:
+        es_path = ROOT / "ds-pipeline" / "data" / "raw" / "eurostat" / "eurostat_eu_landfill_history.json"
+        nasa_path = ROOT / "ds-pipeline" / "data" / "raw" / "nasa_power" / "nasa_power_126_countries.json"
+        clean_csv = ROOT / "ds-pipeline" / "data" / "processed" / "clean_merged_dataset.csv"
+        coords_json = ROOT / "ds-pipeline" / "data" / "processed" / "country_coords.json"
+
+        es = load_eurostat_cache(es_path)
+        self.assertGreaterEqual(es["n_countries"], 20)
+        self.assertGreater(es["countries"]["SWE"]["1995"], 0.25)
+        self.assertLess(es["countries"]["SWE"]["2024"], 0.05)
+
+        # Verify historical_routing_fn increases Yr0 CH4 relative to static 1% landfill spin-up
+        comp = {
+            "food": 0.376, "garden": 0.05, "wood": 0.05, "paper": 0.248,
+            "textiles": 0.04, "plastic": 0.102, "other_inert": 0.134,
+        }
+        r_modern = TreatmentRouting(
+            formal_collection_rate=1.0,
+            informal_capture={"plastic": 0.45, "paper": 0.45, "other_inert": 0.45, "textiles": 0.20},
+            compost_share_of_collected_bio=0.35,
+            wte_share_of_collected_residual=0.985,
+            open_burn_share_of_uncollected=0.0,
+        )
+        swe_city = CityProfile(
+            preset_id="swe_test",
+            name="Sweden Test",
+            spatial_scale="national_benchmark",
+            area_km2=407_310.6,
+            population=10_285_453,
+            msw_tons_per_day=4_618_168.0 / 365.0,
+            composition=comp,
+            base_routing=r_modern,
+            climate=CLIMATE_PRESETS["moscow_boreal_wet"],
+            landfill_mcf_key="managed_anaerobic",
+            landfill_ox_key="managed_covered",
+            base_lfg_capture_efficiency=0.40,
+        )
+        model = WasteDynamicModel(gwp_profile="AR5", spin_up_years=100)
+        sc = PolicyScenario(scenario_id="s", label="s", target_routing=r_modern, ramp_years=1)
+        out_static = model.simulate(swe_city, sc, years=0)
+        hist_fn = _build_eurostat_spinup_fn(r_modern, comp, es["countries"]["SWE"], base_year=2024)
+        out_hist = model.simulate(swe_city, sc, years=0, historical_routing_fn=hist_fn)
+        self.assertGreater(
+            out_hist.trajectory[0]["ghg_4a_landfill_t_co2e"],
+            out_static.trajectory[0]["ghg_4a_landfill_t_co2e"],
+        )
+
+        # Full 126 validation with NASA POWER + Eurostat + objective QC flags
+        sum_no_es, rows_no_es = _evaluate_126_countries(clean_csv, coords_json, nasa_power_cache=nasa_path, eurostat_cache=None)
+        res = validate_physics_against_126_countries(clean_csv, coords_json, nasa_power_cache=nasa_path, eurostat_cache=es_path)
+        self.assertGreaterEqual(res["eurostat_history_applied_n"], 25)
+        self.assertGreater(res["zero_fit_r2_log1p"], sum_no_es["zero_fit_r2_log1p"])
+
+        flagged_isos = {x["iso3"] for x in res["data_quality_flags"]}
+        self.assertIn("KWT", flagged_isos)
+        self.assertIn("MAC", flagged_isos)
+        qc = res["qc_clean_subset"]
+        self.assertEqual(qc["n_countries"] + len(flagged_isos), 126)
+        self.assertGreater(qc["zero_fit_r2_log1p"], 0.81)
+        self.assertGreater(qc["zero_fit_pearson_r_log1p"], 0.90)
+
+        mc_text = (ROOT / "ds-pipeline" / "waste_model" / "MODEL_CARD_V2.md").read_text(encoding="utf-8")
+        self.assertNotIn(Path.home().name, mc_text)
+        self.assertNotIn("/home/", mc_text)
+        self.assertNotIn("/Users/", mc_text)
 
 
 if __name__ == "__main__":

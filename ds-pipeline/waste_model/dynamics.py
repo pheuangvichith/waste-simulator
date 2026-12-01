@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -437,6 +438,7 @@ class WasteDynamicModel:
         open_burn_mult: float = 1.0,
         ef_pm25_mult: float = 1.0,
         growth_overrides: list[float] | None = None,
+        historical_routing_fn: Callable[[int], TreatmentRouting] | None = None,
     ) -> SimulationOutput:
         """Run deterministic dynamic closed-loop IPCC 2019 simulation across t = 0..years."""
         k_rates = {p: v * k_mult for p, v in get_decay_rates(city.climate).items()}
@@ -462,7 +464,8 @@ class WasteDynamicModel:
         # Historical FOD spin-up into legacy cell stock (IPCC Vol. 5 Ch. 3 Eq. 3.2-3.4, 100 yrs)
         for u in range(-self.spin_up_years, 0):
             m_u = base_msw_yr * ((1.0 + city.hist_growth_rate) ** u)
-            alloc_u = allocate_waste_mass(m_u, comp, city.base_routing, remaining_landfill_capacity_tons=None)
+            routing_u = historical_routing_fn(u) if historical_routing_fn is not None else city.base_routing
+            alloc_u = allocate_waste_mass(m_u, comp, routing_u, remaining_landfill_capacity_tons=None)
             for p in BIODEGRADABLE_POOLS:
                 wf = WASTE_FRACTIONS[p]
                 doc_f_eff = min(wf.doc_f * doc_f_mult, 1.0)

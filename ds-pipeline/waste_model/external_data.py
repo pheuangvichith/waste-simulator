@@ -24,6 +24,14 @@ _SOLID_WASTE_SUBSECTORS: tuple[str, ...] = (
     "incineration-and-open-burning-of-waste",
 )
 
+EUROSTAT_ISO3_TO_GEO: dict[str, str] = {
+    "AUT": "AT", "BEL": "BE", "BGR": "BG", "CHE": "CH", "CYP": "CY", "CZE": "CZ",
+    "DEU": "DE", "DNK": "DK", "ESP": "ES", "EST": "EE", "FIN": "FI", "FRA": "FR",
+    "GRC": "EL", "HRV": "HR", "HUN": "HU", "IRL": "IE", "ISL": "IS", "ITA": "IT",
+    "LTU": "LT", "LUX": "LU", "LVA": "LV", "MLT": "MT", "NLD": "NL", "NOR": "NO",
+    "POL": "PL", "PRT": "PT", "ROU": "RO", "SVK": "SK", "SVN": "SI", "SWE": "SE",
+}
+
 
 def _fetch_json(url: str, timeout_s: float = 15.0) -> Any:
     req = urllib.request.Request(url, headers={"User-Agent": "waste-simulator-v2/1.0"})
@@ -284,4 +292,81 @@ def save_nasa_power_cache(data: dict[str, Any], out_path: Path | str) -> str:
 
 def load_nasa_power_cache(path: Path | str) -> dict[str, Any]:
     """Load cached 126-country NASA POWER JSON snapshot and verify payload_sha256."""
+    return _load_checksummed_json(path)
+
+
+def fetch_eurostat_landfill_history(
+    iso3_to_geo: dict[str, str] | None = None,
+    timeout_s: float = 20.0,
+) -> dict[str, Any]:
+    """
+    Fetch historical municipal waste landfilling share (DSP_L / GEN, 1995-2024)
+    from Eurostat env_wasmun JSON-stat 2.0 API for European pre-ban FOD spin-up.
+    """
+    mapping = dict(iso3_to_geo or EUROSTAT_ISO3_TO_GEO)
+    params: list[tuple[str, str]] = [
+        ("format", "JSON"),
+        ("unit", "THS_T"),
+        ("wst_oper", "GEN"),
+        ("wst_oper", "DSP_L_OTH"),
+    ]
+    for geo in mapping.values():
+        params.append(("geo", geo))
+    url = f"https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/env_wasmun?{urllib.parse.urlencode(params)}"
+    payload = _fetch_json(url, timeout_s=timeout_s)
+
+    dim_ids: list[str] = list(payload["id"])
+    sizes: list[int] = [int(s) for s in payload["size"]]
+    strides: list[int] = [1] * len(sizes)
+    for i in range(len(sizes) - 2, -1, -1):
+        strides[i] = strides[i + 1] * sizes[i + 1]
+
+    dim_index = {
+        d: payload["dimension"][d]["category"]["index"]
+        for d in dim_ids
+    }
+    values: dict[str, float] = payload.get("value", {})
+
+    def _flat_idx(coords: dict[str, int]) -> int:
+        return sum(coords[d] * strides[i] for i, d in enumerate(dim_ids))
+
+    freq_pos = 0
+    unit_pos = int(dim_index["unit"]["THS_T"])
+    gen_pos = int(dim_index["wst_oper"]["GEN"])
+    dspl_pos = int(dim_index["wst_oper"]["DSP_L_OTH"])
+    time_cats = sorted(dim_index["time"].items(), key=lambda kv: int(kv[1]))
+
+    records: dict[str, dict[str, float]] = {}
+    for iso, geo in sorted(mapping.items()):
+        if geo not in dim_index["geo"]:
+            continue
+        geo_pos = int(dim_index["geo"][geo])
+        series: dict[str, float] = {}
+        for t_str, t_pos in time_cats:
+            c_gen = {"freq": freq_pos, "unit": unit_pos, "wst_oper": gen_pos, "geo": geo_pos, "time": int(t_pos)}
+            c_lf = {"freq": freq_pos, "unit": unit_pos, "wst_oper": dspl_pos, "geo": geo_pos, "time": int(t_pos)}
+            v_gen = values.get(str(_flat_idx(c_gen)))
+            v_lf = values.get(str(_flat_idx(c_lf)))
+            if v_gen is not None and v_lf is not None and float(v_gen) > 0.0:
+                share = min(max(float(v_lf) / float(v_gen), 0.0), 1.0)
+                series[str(t_str)] = round(share, 4)
+        if series:
+            records[iso] = series
+
+    return {
+        "fetched_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "source": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/env_wasmun",
+        "dataset_updated": payload.get("updated"),
+        "n_countries": len(records),
+        "countries": records,
+    }
+
+
+def save_eurostat_cache(data: dict[str, Any], out_path: Path | str) -> str:
+    """Persist Eurostat landfill history cache JSON with deterministic payload SHA-256."""
+    return _save_checksummed_json(data, out_path)
+
+
+def load_eurostat_cache(path: Path | str) -> dict[str, Any]:
+    """Load cached Eurostat landfill history JSON snapshot and verify payload_sha256."""
     return _load_checksummed_json(path)
