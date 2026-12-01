@@ -17,6 +17,7 @@ from .benchmark import (
 from .climate import CLIMATE_PRESETS, ClimateProfile
 from .dynamics import CityProfile, VIENTIANE_SCENARIOS, WasteDynamicModel
 from .external_data import fetch_nasa_power_climate
+from .global_cities import run_global_10_city_stress_test
 from .sensitivity import run_oat_tornado, run_rank_sensitivity
 
 
@@ -39,6 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--compare-climate-126", action="store_true", help="A/B compare proxy vs NASA POWER on 126 countries")
     parser.add_argument("--triangulate-lao", action="store_true")
     parser.add_argument("--compare-climates", action="store_true")
+    parser.add_argument("--global-10-cities", action="store_true", help="Run 10-city global stress test (WB + NASA POWER)")
     parser.add_argument("--export-json", default=None, help="Write strict JSON report to path")
     args = parser.parse_args(argv)
 
@@ -226,6 +228,29 @@ def main(argv: list[str] | None = None) -> int:
         report["triangulation_lao"] = tri
         print("\n=== 3-Way Lao PDR & Vientiane Inventory Triangulation ===")
         print(f"  {tri}")
+
+    if args.global_10_cities:
+        wb_city_csv = root / "ds-pipeline" / "data" / "raw" / "worldbank_what_a_waste" / "wb_what_a_waste_city.csv"
+        nasa_10_cache = root / "ds-pipeline" / "data" / "raw" / "nasa_power" / "nasa_power_10_global_cities.json"
+        g10 = run_global_10_city_stress_test(
+            wb_city_csv,
+            nasa_10_cache=nasa_10_cache if nasa_10_cache.exists() else None,
+            years=args.years,
+            gwp_profile=args.gwp,
+        )
+        report["global_10_cities"] = g10
+        print(
+            f"\n=== 10-City Global Stress Test (zones={len(g10['ipcc_zones_covered'])}, "
+            f"tiers={len(g10['income_tiers_covered'])}, all_ok={g10['all_invariants_passed']}) ==="
+        )
+        for c in g10["cities"]:
+            print(
+                f"  {c['city_id']:10s} ({c['income_id']}/{c['ipcc_zone']:20s}): "
+                f"MSW={c['msw_t_per_day']:7.1f}t/d | BAU Yr15 GHG={c['bau_yr15_ghg_t_km2_yr']:7.1f} t/km2/yr "
+                f"({c['bau_t_co2e_per_t_msw']:.3f} t/tMSW, Pol {c['policy_ghg_delta_pct']:+.1f}%) | "
+                f"PM2.5={c['bau_yr15_pm25_kg_km2_yr']:7.1f} (Ann={c['bau_yr15_ann_box_dc_ug_m3']:.2f}, "
+                f"DryPk={c['bau_yr15_dry_peak_dc_ug_m3']:.2f} ug/m3, Pol {c['policy_pm25_delta_pct']:+.1f}%) | ok={c['invariants_ok']}"
+            )
 
     if args.export_json:
         out_path = Path(args.export_json)

@@ -24,6 +24,7 @@ from waste_model import (  # noqa: E402
     compute_multi_denominator_profile,
     load_nasa_power_cache,
     parse_nasa_power_climatology,
+    run_global_10_city_stress_test,
     run_oat_tornado,
     run_rank_sensitivity,
     triangulate_laos_inventories,
@@ -349,6 +350,27 @@ class TestWasteModelV2(unittest.TestCase):
             self.assertIn("integrated_policy_action", rep["scenarios"])
             self.assertIn("sensitivity_oat_tornado", rep["scenarios"]["integrated_policy_action"])
             self.assertEqual(rep["validation_126"]["climate_source"], "nasa_power_merra2")
+
+    def test_global_10_city_stress_test(self) -> None:
+        wb_csv = ROOT / "ds-pipeline" / "data" / "raw" / "worldbank_what_a_waste" / "wb_what_a_waste_city.csv"
+        nasa_10 = ROOT / "ds-pipeline" / "data" / "raw" / "nasa_power" / "nasa_power_10_global_cities.json"
+        cached = load_nasa_power_cache(nasa_10)
+        self.assertEqual(cached["n_countries"], 10)
+
+        res = run_global_10_city_stress_test(wb_csv, nasa_10_cache=nasa_10, years=15, gwp_profile="AR5")
+        self.assertEqual(res["n_cities"], 10)
+        self.assertTrue(res["all_invariants_passed"], msg=f"Failed invariants: {[c for c in res['cities'] if not c['invariants_ok']]}")
+        self.assertEqual(
+            set(res["ipcc_zones_covered"]),
+            {"temperate_boreal_dry", "temperate_boreal_wet", "tropical_dry", "tropical_wet"},
+        )
+        self.assertEqual(set(res["income_tiers_covered"]), {"LIC", "LMC", "UMC", "HIC"})
+
+        by_id = {c["city_id"]: c for c in res["cities"]}
+        self.assertLess(by_id["stockholm"]["bau_yr15_pm25_kg_km2_yr"], by_id["dhaka"]["bau_yr15_pm25_kg_km2_yr"])
+        self.assertLess(by_id["stockholm"]["bau_t_co2e_per_t_msw"], by_id["dhaka"]["bau_t_co2e_per_t_msw"])
+        self.assertGreater(by_id["dhaka"]["bau_yr15_pm25_kg_km2_yr"], by_id["toronto"]["bau_yr15_pm25_kg_km2_yr"])
+        self.assertGreater(by_id["nairobi"]["bau_yr15_pm25_kg_km2_yr"], by_id["santiago"]["bau_yr15_pm25_kg_km2_yr"])
 
 
 if __name__ == "__main__":

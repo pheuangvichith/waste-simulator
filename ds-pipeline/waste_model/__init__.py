@@ -34,12 +34,14 @@ from .external_data import (
     save_nasa_power_cache,
 )
 from .mass_balance import MassAllocation, TreatmentRouting, allocate_waste_mass, validate_composition
+from .global_cities import GLOBAL_10_CITY_SPECS, build_global_10_city_profiles, run_global_10_city_stress_test
 from .sensitivity import run_oat_tornado, run_rank_sensitivity
 
 __all__ = [
     "CLIMATE_PRESETS",
     "ClimateProfile",
     "CityProfile",
+    "GLOBAL_10_CITY_SPECS",
     "GWP_PROFILES",
     "INCOME_FALLBACK_COMPOSITION",
     "MassAllocation",
@@ -52,6 +54,7 @@ __all__ = [
     "WASTE_FRACTIONS",
     "WasteDynamicModel",
     "allocate_waste_mass",
+    "build_global_10_city_profiles",
     "classify_ipcc_climate",
     "climate_profile_from_cache_entry",
     "compare_climate_sources_126",
@@ -66,6 +69,7 @@ __all__ = [
     "load_nasa_power_cache",
     "parse_nasa_power_climatology",
     "run_oat_tornado",
+    "run_global_10_city_stress_test",
     "run_rank_sensitivity",
     "save_climatetrace_snapshot",
     "save_nasa_power_cache",
