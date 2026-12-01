@@ -1,0 +1,274 @@
+import math
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "ds-pipeline") not in sys.path:
+    sys.path.insert(0, str(ROOT / "ds-pipeline"))
+
+from waste_model import (  # noqa: E402
+    CLIMATE_PRESETS,
+    VIENTIANE_SCENARIOS,
+    CityProfile,
+    PolicyScenario,
+    TreatmentRouting,
+    WasteDynamicModel,
+    allocate_waste_mass,
+    classify_ipcc_climate,
+    compute_box_model_pm25_increment,
+    compute_dry_season_peak_box_pm25,
+    compute_multi_denominator_profile,
+    parse_nasa_power_climatology,
+    triangulate_laos_inventories,
+    validate_physics_against_126_countries,
+)
+from waste_model.config import C_TO_CH4, F_CH4, FRACTION_ORDER  # noqa: E402
+
+
+class TestWasteModelV2(unittest.TestCase):
+    def test_per_fraction_mass_conservation_and_component_recycling(self) -> None:
+        comp = {
+            "food": 0.443,
+            "garden": 0.167,
+            "paper": 0.088,
+            "wood": 0.060,
+            "textiles": 0.040,
+            "plastic": 0.121,
+            "other_inert": 0.081,
+        }
+        regimes = [
+            (TreatmentRouting(formal_collection_rate=0.40, informal_capture={"plastic": 0.35, "paper": 0.30}), None),
+            (TreatmentRouting(formal_collection_rate=0.80, compost_share_of_collected_bio=0.4, ad_share_of_collected_bio=0.2), 50_000.0),
+            (TreatmentRouting(formal_collection_rate=0.0, open_burn_share_of_uncollected=0.75), 0.0),
+            (TreatmentRouting(formal_collection_rate=0.90, wte_share_of_collected_residual=0.60), 10_000.0),
+        ]
+        total_tons = 425_955.0
+        for routing, rem_cap in regimes:
+            alloc = allocate_waste_mass(total_tons, comp, routing, remaining_landfill_capacity_tons=rem_cap)
+            sum_all = 0.0
+            for f in FRACTION_ORDER:
+                f_sum = (
+                    alloc.recycled[f]
+                    + alloc.animal_feed[f]
+                    + alloc.composted[f]
+                    + alloc.anaerobic_digested[f]
+                    + alloc.wte_incinerated[f]
+                    + alloc.landfilled[f]
+                    + alloc.open_burned[f]
+                    + alloc.open_dumped[f]
+                )
+                self.assertAlmostEqual(f_sum, alloc.generated[f], places=6)
+                sum_all += f_sum
+            self.assertAlmostEqual(sum_all, total_tons, places=5)
+
+        # Pickers target recyclables only: food mass diverted to landfill depends on formal_collection_rate, not plastic capture
+        r_no_pick = TreatmentRouting(formal_collection_rate=0.50, informal_capture={})
+        r_pick = TreatmentRouting(formal_collection_rate=0.50, informal_capture={"plastic": 0.80, "paper": 0.60})
+        a0 = allocate_waste_mass(1000.0, comp, r_no_pick)
+        a1 = allocate_waste_mass(1000.0, comp, r_pick)
+        self.assertAlmostEqual(a1.landfilled["food"], a0.landfilled["food"], places=6)
+        self.assertLess(a1.landfilled["plastic"], a0.landfilled["plastic"])
+        self.assertGreater(a1.residual_landfill_composition["food"], a0.residual_landfill_composition["food"])
+
+    def test_ipcc_2019_stoichiometry_docf_of_wet_dry_and_biogenic_exclusion(self) -> None:
+        # 1. Exact steady-state food pool with IPCC 2019 DOCf=0.70, k=0.40, MCF=1.0
+        pure_food = {f: (1.0 if f == "food" else 0.0) for f in FRACTION_ORDER}
+        routing_lf = TreatmentRouting(formal_collection_rate=1.0, open_burn_share_of_uncollected=0.0)
+        city_food = CityProfile(
+            preset_id="test_food",
+            name="Test Food",
+            spatial_scale="urban_district",
+            area_km2=100.0,
+            population=100_000,
+            msw_tons_per_day=100.0,
+            composition=pure_food,
+            base_routing=routing_lf,
+            climate=CLIMATE_PRESETS["vientiane_tropical_wet"],
+            growth_rate=0.0,
+            per_capita_growth=0.0,
+            hist_growth_rate=0.0,
+            landfill_mcf_key="managed_anaerobic",
+            landfill_ox_key="unmanaged",
+        )
+        sc = PolicyScenario(scenario_id="s", label="s", target_routing=routing_lf, ramp_years=0)
+        model = WasteDynamicModel(gwp_profile="AR5", spin_up_years=200)
+        out = model.simulate(city_food, sc, years=1)
+        expected_ch4 = (100.0 * 365.0) * 0.15 * 0.70 * 1.0 * F_CH4 * C_TO_CH4
+        expected_co2e = expected_ch4 * 28.0
+        self.assertAlmostEqual(out.trajectory[0]["ghg_4a_landfill_t_co2e"], expected_co2e, delta=expected_co2e * 1e-4)
+
+        # 2. Pure wood (DOCf=0.10) releases 5x less CH4 at steady state than flat DOCf=0.50 would imply
+        pure_wood = {f: (1.0 if f == "wood" else 0.0) for f in FRACTION_ORDER}
+        city_wood = CityProfile(**{**city_food.__dict__, "composition": pure_wood})
+        out_wood = model.simulate(city_wood, sc, years=1)
+        expected_wood_co2e = (100.0 * 365.0) * 0.43 * 0.10 * 1.0 * F_CH4 * C_TO_CH4 * 28.0 * (1.0 - math.exp(-200.0 * 0.035))
+        self.assertAlmostEqual(out_wood.trajectory[0]["ghg_4a_landfill_t_co2e"], expected_wood_co2e, delta=1.0)
+
+        # 3. Pure open burning of biogenic wood yields fossil GHG only from CH4 (wet) + N2O (dry); biogenic CO2 is memo only
+        routing_burn = TreatmentRouting(formal_collection_rate=0.0, open_burn_share_of_uncollected=1.0)
+        city_burn_wood = CityProfile(**{**city_wood.__dict__, "base_routing": routing_burn})
+        sc_burn = PolicyScenario(scenario_id="sb", label="sb", target_routing=routing_burn, ramp_years=0)
+        out_bw = model.simulate(city_burn_wood, sc_burn, years=0)
+        pt = out_bw.trajectory[0]
+        m_yr = 100.0 * 365.0
+        expected_4c = (m_yr * 0.0065) * 28.0 + (m_yr * 0.85 * 0.00015) * 265.0
+        self.assertAlmostEqual(pt["ghg_4c_thermal_t_co2e"], expected_4c, delta=1.0)
+        self.assertGreater(pt["memo_biogenic_co2_t"], 35_000.0)
+
+    def test_vientiane_km32_overflow_pwmp_mcf_trap_and_scope3(self) -> None:
+        model = WasteDynamicModel(gwp_profile="AR5", spin_up_years=100)
+        pref = CityProfile.from_preset("vientiane_prefecture_field_2024")
+
+        bau = model.simulate(pref, VIENTIANE_SCENARIOS["bau_km32_overflow"], years=15)
+        self.assertIsNotNone(bau.first_overflow_year)
+        self.assertGreaterEqual(int(bau.first_overflow_year), 5)
+        self.assertLessEqual(int(bau.first_overflow_year), 7)
+        self.assertGreater(bau.cumulative_overflow_tons, 1_500_000.0)
+
+        no_lfg = model.simulate(pref, VIENTIANE_SCENARIOS["pwmp_sanitary_no_lfg_trap"], years=15)
+        with_lfg = model.simulate(pref, VIENTIANE_SCENARIOS["pwmp_sanitary_with_lfg"], years=15)
+        pol = model.simulate(pref, VIENTIANE_SCENARIOS["integrated_policy_action"], years=15)
+
+        # Sanitary MCF 0.80 -> 1.00 without LFG raises cumulative GHG relative to baseline KM32!
+        self.assertGreater(no_lfg.cumulative_ghg_t_co2e, bau.cumulative_ghg_t_co2e)
+        self.assertLess(with_lfg.cumulative_ghg_t_co2e, no_lfg.cumulative_ghg_t_co2e)
+        self.assertLess(pol.trajectory[-1]["ghg_density_t_km2_yr"], bau.trajectory[-1]["ghg_density_t_km2_yr"])
+        self.assertLess(pol.trajectory[-1]["pm25_loading_kg_km2_yr"], bau.trajectory[-1]["pm25_loading_kg_km2_yr"])
+
+        # Urban Core exports landfill CH4 to KM32 (Scope 3 > 0)
+        core = CityProfile.from_preset("vientiane_urban_core_field_2024")
+        core_lfg = model.simulate(core, VIENTIANE_SCENARIOS["pwmp_sanitary_with_lfg"], years=15)
+        self.assertGreater(core_lfg.cumulative_scope3_ghg_t_co2e, 0.0)
+        self.assertAlmostEqual(
+            core_lfg.cumulative_scope1_ghg_t_co2e + core_lfg.cumulative_scope3_ghg_t_co2e,
+            core_lfg.cumulative_ghg_t_co2e,
+            delta=5.0,
+        )
+        prof = compute_multi_denominator_profile(core_lfg)
+        self.assertEqual(prof["spatial_scale"], "urban_district")
+
+    def test_climate_classification_box_model_and_stochastic(self) -> None:
+        self.assertEqual(classify_ipcc_climate(26.8, 1660.0), "tropical_wet")
+        self.assertEqual(classify_ipcc_climate(26.2, 100.0), "tropical_dry")
+        self.assertEqual(classify_ipcc_climate(6.3, 707.0), "temperate_boreal_wet")
+        self.assertEqual(classify_ipcc_climate(4.0, 300.0), "temperate_boreal_dry")
+
+        b_vte = compute_box_model_pm25_increment(300.0, 3920.0, CLIMATE_PRESETS["vientiane_tropical_wet"].vc_harmonic_m2_s)
+        b_lpb = compute_box_model_pm25_increment(300.0, 3920.0, CLIMATE_PRESETS["luang_prabang_valley"].vc_harmonic_m2_s)
+        self.assertEqual(b_vte["holzworth_stagnation_risk"], "high")
+        self.assertGreater(b_lpb["delta_c_ug_m3"], b_vte["delta_c_ug_m3"])
+
+        model = WasteDynamicModel(gwp_profile="AR5", spin_up_years=100)
+        pref = CityProfile.from_preset("vientiane_prefecture_field_2024")
+        st = model.run_stochastic(pref, VIENTIANE_SCENARIOS["integrated_policy_action"], years=15, n_paths=100, seed=42)
+        self.assertLessEqual(st["yr15_ghg_density_p05"], st["yr15_ghg_density_p50"])
+        self.assertLessEqual(st["yr15_ghg_density_p50"], st["yr15_ghg_density_p95"])
+        self.assertGreater(st["yr15_pm25_loading_p95"], 0.0)
+        self.assertTrue(math.isfinite(st["yr15_box_delta_c_p95_ug_m3"]))
+
+    def test_126_country_zero_fit_physics_validation(self) -> None:
+        res = validate_physics_against_126_countries(
+            ROOT / "ds-pipeline" / "data" / "processed" / "clean_merged_dataset.csv",
+            ROOT / "ds-pipeline" / "data" / "processed" / "country_coords.json",
+        )
+        self.assertEqual(res["n_countries"], 126)
+        self.assertGreater(res["zero_fit_pearson_r_log1p"], 0.80)
+        self.assertGreater(res["zero_fit_r2_log1p"], 0.70)
+
+    def test_dual_stock_legacy_vs_sanitary_and_zero_overflow(self) -> None:
+        model = WasteDynamicModel(gwp_profile="AR5", spin_up_years=100)
+        pref = CityProfile.from_preset("vientiane_prefecture_field_2024")
+
+        no_lfg = model.simulate(pref, VIENTIANE_SCENARIOS["pwmp_sanitary_no_lfg_trap"], years=15)
+        sc_san_only_lfg = PolicyScenario(
+            **{
+                **VIENTIANE_SCENARIOS["pwmp_sanitary_no_lfg_trap"].__dict__,
+                "scenario_id": "san_only_lfg",
+                "target_lfg_capture_efficiency": 0.50,
+                "lfg_ramp_years": 3,
+                "legacy_capping_lfg_efficiency": 0.0,
+                "legacy_capping_ox_key": None,
+            }
+        )
+        san_only = model.simulate(pref, sc_san_only_lfg, years=15)
+
+        # Sanitary LFG reduces ONLY the new sanitary stock when legacy capping is 0
+        for p_a, p_b in zip(no_lfg.trajectory, san_only.trajectory):
+            self.assertAlmostEqual(
+                p_a["ghg_4a_landfill_legacy_t_co2e"],
+                p_b["ghg_4a_landfill_legacy_t_co2e"],
+                places=1,
+            )
+            self.assertAlmostEqual(
+                p_b["ghg_4a_landfill_legacy_t_co2e"] + p_b["ghg_4a_landfill_sanitary_t_co2e"],
+                p_b["ghg_4a_landfill_t_co2e"],
+                delta=0.3,
+            )
+        self.assertLess(
+            san_only.trajectory[-1]["ghg_4a_landfill_sanitary_t_co2e"],
+            no_lfg.trajectory[-1]["ghg_4a_landfill_sanitary_t_co2e"],
+        )
+
+        # Deep diversion + Phase-2 avoids KM32 capacity overflow across 15 years
+        zero_ov = model.simulate(pref, VIENTIANE_SCENARIOS["integrated_zero_overflow"], years=15)
+        self.assertIsNone(zero_ov.first_overflow_year)
+        self.assertEqual(zero_ov.cumulative_overflow_tons, 0.0)
+
+    def test_dry_season_peak_ef_bounds_city_json_nasa_parser_and_triangulation(self) -> None:
+        model = WasteDynamicModel(gwp_profile="AR5", spin_up_years=100)
+        vte_json = CityProfile.from_json(ROOT / "ds-pipeline" / "waste_model" / "cities" / "vientiane_prefecture_2024.json")
+        lpb_json = CityProfile.from_json(ROOT / "ds-pipeline" / "waste_model" / "cities" / "luang_prabang_urban_2024.json")
+
+        out_vte = model.simulate(vte_json, VIENTIANE_SCENARIOS["bau_km32_overflow"], years=15)
+        out_lpb = model.simulate(lpb_json, VIENTIANE_SCENARIOS["bau_km32_overflow"], years=15)
+        self.assertGreater(out_lpb.trajectory[-1]["total_ghg_t_co2e"], 0.0)
+
+        p15 = out_vte.trajectory[-1]
+        self.assertGreater(p15["pm25_box_dry_peak_delta_c_ug_m3"], p15["pm25_box_delta_c_ug_m3"])
+        self.assertLess(p15["pm25_loading_ef_low_kg_km2_yr"], p15["pm25_loading_kg_km2_yr"])
+        self.assertGreater(p15["pm25_loading_ef_high_kg_km2_yr"], p15["pm25_loading_kg_km2_yr"])
+
+        dry_box = compute_dry_season_peak_box_pm25(p15["pm25_loading_kg_km2_yr"], vte_json.area_km2, vte_json.climate)
+        self.assertAlmostEqual(dry_box["delta_c_ug_m3"], p15["pm25_box_dry_peak_delta_c_ug_m3"], places=4)
+
+        mock_nasa = {
+            "geometry": {"coordinates": [102.633, 17.976, 222.17]},
+            "properties": {
+                "parameter": {
+                    "T2M": {"ANN": 25.95},
+                    "PRECTOTCORR": {
+                        "JAN": 0.25, "FEB": 0.47, "MAR": 1.14, "APR": 2.05,
+                        "MAY": 5.43, "JUN": 5.68, "JUL": 6.55, "AUG": 7.92,
+                        "SEP": 6.80, "OCT": 2.74, "NOV": 0.52, "DEC": 0.19,
+                        "ANN": 3.33,
+                    },
+                    "WS10M": {
+                        "JAN": 2.61, "FEB": 2.71, "MAR": 2.70, "APR": 2.47,
+                        "MAY": 2.28, "JUN": 2.45, "JUL": 2.46, "AUG": 2.34,
+                        "SEP": 2.00, "OCT": 2.16, "NOV": 2.21, "DEC": 2.47,
+                        "ANN": 2.40,
+                    },
+                }
+            },
+        }
+        clim = parse_nasa_power_climatology(mock_nasa, name="VTE NASA Test", lat=17.9757, lon=102.6331)
+        self.assertEqual(classify_ipcc_climate(clim.mat_c, clim.map_mm), "tropical_wet")
+        self.assertAlmostEqual(clim.map_mm, 1215.45, delta=0.2)
+        self.assertLess(float(clim.dry_season_vc_harmonic_m2_s or 0.0), clim.vc_harmonic_m2_s)
+        self.assertEqual(clim.dry_season_burn_intensity_mult, 1.8)
+
+        tri = triangulate_laos_inventories(
+            ROOT / "ds-pipeline" / "data" / "processed" / "clean_merged_dataset.csv",
+            ROOT / "ds-pipeline" / "data" / "processed" / "country_coords.json",
+            ROOT / "ds-pipeline" / "data" / "raw" / "climate_trace" / "climatetrace_lao_waste.json",
+        )
+        self.assertGreaterEqual(tri["n_dumpsite_assets"], 9)
+        self.assertIsNotNone(tri["vientiane_asset_46013692"])
+        self.assertGreater(tri["vientiane_asset_46013692"]["emissions_co2e_100yr_t_yr"], 5_000.0)
+        self.assertGreater(tri["climatetrace_v6_national_avg_t_co2e_yr"], 100_000.0)
+        self.assertGreater(tri["vientiane_field_vs_wb2015_ratio"], 1.5)
+
+
+if __name__ == "__main__":
+    unittest.main()

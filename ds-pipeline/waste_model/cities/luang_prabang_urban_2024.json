@@ -1,0 +1,44 @@
+{
+  "preset_id": "luang_prabang_urban_2024",
+  "name": "Luang Prabang Urban Core (WB / ADB-CDIA / JICA Field Baseline)",
+  "spatial_scale": "urban_district",
+  "area_km2": 110.0,
+  "lat": 19.8833,
+  "lon": 102.1347,
+  "population": 90000,
+  "msw_tons_per_day": 64.0,
+  "growth_rate": 0.025,
+  "per_capita_growth": 0.010,
+  "hist_growth_rate": 0.025,
+  "climate_preset": "luang_prabang_valley",
+  "composition": {
+    "food": 0.39,
+    "garden": 0.20,
+    "wood": 0.10,
+    "paper": 0.06,
+    "textiles": 0.04,
+    "plastic": 0.08,
+    "other_inert": 0.13
+  },
+  "routing": {
+    "formal_collection_rate": 0.72,
+    "informal_capture": {
+      "plastic": 0.30,
+      "paper": 0.25,
+      "other_inert": 0.25,
+      "textiles": 0.10
+    },
+    "food_animal_feed_share": 0.0,
+    "compost_share_of_collected_bio": 0.0,
+    "ad_share_of_collected_bio": 0.0,
+    "wte_share_of_collected_residual": 0.0,
+    "open_burn_share_of_uncollected": 0.55,
+    "overflow_burn_share": 0.25
+  },
+  "landfill_inside_boundary": true,
+  "landfill_remaining_capacity_tons": 180000.0,
+  "landfill_mcf_key": "unmanaged_deep",
+  "landfill_ox_key": "unmanaged",
+  "base_lfg_capture_efficiency": 0.0,
+  "source": "World Bank Lao PDR SWM Assessment, ADB/CDIA Luang Prabang, JICA MSW Survey (~64 t/d, KM8 dumpsite)"
+}

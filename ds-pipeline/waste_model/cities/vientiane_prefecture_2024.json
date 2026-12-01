@@ -1,0 +1,44 @@
+{
+  "preset_id": "vientiane_prefecture_field_2024",
+  "name": "Vientiane Capital Prefecture (Field 2024: GGGI/JICA/WB PWMP)",
+  "spatial_scale": "metro_prefecture",
+  "area_km2": 3920.0,
+  "lat": 17.9757,
+  "lon": 102.6331,
+  "population": 1028914,
+  "msw_tons_per_day": 1167.0,
+  "growth_rate": 0.035,
+  "per_capita_growth": 0.012,
+  "hist_growth_rate": 0.035,
+  "climate_preset": "vientiane_tropical_wet",
+  "composition": {
+    "food": 0.443,
+    "garden": 0.167,
+    "wood": 0.060,
+    "paper": 0.088,
+    "textiles": 0.040,
+    "plastic": 0.121,
+    "other_inert": 0.081
+  },
+  "routing": {
+    "formal_collection_rate": 0.40,
+    "informal_capture": {
+      "plastic": 0.35,
+      "paper": 0.30,
+      "other_inert": 0.30,
+      "textiles": 0.10
+    },
+    "food_animal_feed_share": 0.0,
+    "compost_share_of_collected_bio": 0.0,
+    "ad_share_of_collected_bio": 0.0,
+    "wte_share_of_collected_residual": 0.0,
+    "open_burn_share_of_uncollected": 0.55,
+    "overflow_burn_share": 0.25
+  },
+  "landfill_inside_boundary": true,
+  "landfill_remaining_capacity_tons": 1050000.0,
+  "landfill_mcf_key": "unmanaged_deep",
+  "landfill_ox_key": "unmanaged",
+  "base_lfg_capture_efficiency": 0.0,
+  "source": "GGGI Vientiane Strategy (2021), JICA Data Collection Survey, WB PWMP P510198 (2024-2025)"
+}
