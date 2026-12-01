@@ -628,6 +628,12 @@ class GeoWasteEngine:
         if zone not in CLIMATE_PROFILES:
             raise ValueError(f"Unknown climate_zone '{zone}'. Expected one of {list(CLIMATE_PROFILES)}")
         wd = wd_override if wd_override is not None else (pop * msw) / area
+        org = float(np.clip(org, 0.05, 0.85))
+        pap = float(np.clip(pap, 0.02, 0.60))
+        if org + pap > 1.0:
+            scale_comp = 1.0 / (org + pap)
+            org *= scale_comp
+            pap *= scale_comp
         return LocationProfile(
             location_id=f"custom_{name.lower().replace(' ', '_')}",
             name=name,
@@ -640,8 +646,8 @@ class GeoWasteEngine:
             population=int(pop),
             msw_kg_per_capita_day=msw,
             base_waste_density_kg_km2_day=round(wd, 3),
-            organic_share=float(np.clip(org, 0.05, 0.85)),
-            paper_share=float(np.clip(pap, 0.02, 0.60)),
+            organic_share=org,
+            paper_share=pap,
             lfg_capture_efficiency=float(np.clip(lfg, 0.0, 0.85)),
             default_urban_growth_rate=urb_g,
             default_per_capita_growth=cap_g,
@@ -714,7 +720,8 @@ class GeoWasteEngine:
         # Steady-state climate-adapted pre-baseline spin-up (default 100 yrs avoids slow-pool transient)
         spin_up_years = int(self.legacy_cfg.get("spin_up_years", 100))
         disposal_base = min(float(b["pct_landfill"]) + float(b["pct_open_dump"]), 1.0)
-        has_base_disposal = disposal_base > 1e-9
+        # Treat < 5% baseline disposal like 0% so ramping landfill does not divide by tiny flux_0
+        has_base_disposal = disposal_base >= 0.05
         stock_fast = 0.0
         stock_slow = 0.0
         ref_fast = 0.0
@@ -793,10 +800,12 @@ class GeoWasteEngine:
                 legacy_idx = decay_flux / flux_0
                 ghg_legacy = w_ridge * ghg_lfg + w_fod * (ghg_lfg_0 * legacy_idx)
             else:
-                # Zero historical disposal stock at t=0: avoid 1e-9 division & -35% Year-0 cliff
-                rel_new_flux = decay_flux / ref_flux_full
-                legacy_idx = 1.0 + rel_new_flux
-                ghg_legacy = ghg_lfg * (1.0 + w_fod * rel_new_flux)
+                # Zero/tiny historical disposal stock at t=0: measure change relative to full-disposal reference
+                if flux_0 is None:
+                    flux_0 = decay_flux
+                rel_delta_flux = (decay_flux - flux_0) / ref_flux_full
+                legacy_idx = max(1.0 + rel_delta_flux, 0.0)
+                ghg_legacy = max(ghg_lfg * (1.0 + w_fod * rel_delta_flux), 0.0)
             cum_ghg_lfg += ghg_legacy
 
             burned_kg_yr = 365.0 * wd * burn

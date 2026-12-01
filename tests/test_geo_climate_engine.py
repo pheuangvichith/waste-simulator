@@ -56,6 +56,14 @@ class TestGeoClimateEngine(unittest.TestCase):
             self.assertEqual(sim.trajectory[0]["emission_with_legacy"], sim.trajectory[0]["emission_lfg_adjusted"])
             self.assertLess(sim.trajectory[-1]["emission_with_legacy"], 1000.0)
 
+        # Tiny non-zero disposal_base (< 0.05, e.g. DEU) must not blow up when landfill ramps up
+        deu_sim = self.engine.simulate(self.engine.from_country("DEU"), target_state={"pct_landfill": 0.30}, ramp_years=5, years=15)
+        self.assertEqual(deu_sim.trajectory[0]["emission_with_legacy"], deu_sim.trajectory[0]["emission_lfg_adjusted"])
+        self.assertLess(deu_sim.trajectory[-1]["emission_with_legacy"], 2.0 * deu_sim.trajectory[-1]["emission_lfg_adjusted"])
+
+        comp_cust = self.engine.from_custom("comp_cap", 18.0, 100.0, 1000, 0.5, {"collection_rate": 0.5}, organic_share=0.80, paper_share=0.50)
+        self.assertLessEqual(comp_cust.organic_share + comp_cust.paper_share, 1.0 + 1e-9)
+
     def test_bangkok_hanoi_city_adapters_and_126_smoke(self) -> None:
         bkk = self.engine.from_preset("asean_bangkok")
         han = self.engine.from_preset("asean_hanoi")

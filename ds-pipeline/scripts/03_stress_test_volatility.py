@@ -567,6 +567,37 @@ def run_axis5_temporal_drift(df: pd.DataFrame, ridge_alpha: float = 2.0) -> dict
     return {"evaluation_protocol": "5x10_repeated_out_of_fold", "years": temporal}
 
 
+def perturb_simplex_4(
+    od: float,
+    lf: float,
+    ctrl: float,
+    key: str,
+    new_val: float,
+) -> tuple[float, float, float]:
+    """Perturb one share on the 4-simplex [open_dump, landfill, controlled, unaccounted] so total == 1.0."""
+    unacc = max(0.0, 1.0 - od - lf - ctrl)
+    shares = np.array([od, lf, ctrl, unacc], dtype=float)
+    total = float(shares.sum())
+    if total > 0.0:
+        shares /= total
+    else:
+        shares = np.array([0.25, 0.25, 0.25, 0.25], dtype=float)
+
+    idx = {"pct_open_dump": 0, "pct_landfill": 1, "pct_controlled": 2}[key]
+    v = float(np.clip(new_val, 0.0, 1.0))
+    rem = 1.0 - v
+    other_mask = np.arange(4) != idx
+    other_sum = float(shares[other_mask].sum())
+    out = shares.copy()
+    if other_sum > 0.0:
+        out[other_mask] = shares[other_mask] * (rem / other_sum)
+    else:
+        out[other_mask] = rem / 3.0
+    out[idx] = v
+    assert abs(float(out.sum()) - 1.0) < 1e-9, f"4-simplex sum drift: {out.sum()}"
+    return float(out[0]), float(out[1]), float(out[2])
+
+
 def run_axis6_montecarlo_and_tornado(
     vte_base: dict[str, Any],
     scenarios_cfg: dict[str, Any],
@@ -778,7 +809,16 @@ def run_axis6_montecarlo_and_tornado(
                     "pct_open_burn": "burn_val",
                     "ef_pm25": "ef_val",
                 }
-                args[map_k[key]] = val
+                if key in {"pct_open_dump", "pct_landfill", "pct_controlled"}:
+                    args["od_val"], args["lf_val"], args["ctrl_val"] = perturb_simplex_4(
+                        sc_mid["pct_open_dump"],
+                        sc_mid["pct_landfill"],
+                        sc_mid["pct_controlled"],
+                        key,
+                        val,
+                    )
+                else:
+                    args[map_k[key]] = val
                 return eval_vte_yr15(**args)
 
             g_lo, p_lo = run_with(v_lo)

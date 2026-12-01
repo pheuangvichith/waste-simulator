@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Step 07: Scientific Hardening & Peer-Review Defensibility Suite (v1.2-qa-certified).
+Step 07: Scientific Hardening & Peer-Review Defensibility Suite (v1.7-ds-hardened).
 
 Addresses rigorous scientific & statistical review criteria:
   1. Area-Decoupled & Confounder Sensitivity Audit (N=126, 5x10 Nested RidgeCV):
@@ -43,9 +43,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from sklearn.linear_model import Ridge, RidgeCV
-from sklearn.metrics import r2_score, root_mean_squared_error
-from sklearn.model_selection import RepeatedKFold
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import GammaRegressor, Ridge, RidgeCV, TweedieRegressor
+from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
+from sklearn.model_selection import KFold, RepeatedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -65,6 +66,7 @@ GEO_PRESETS_PATH = PROJECT_DIR / "web-simulator" / "src" / "data" / "geo_engine_
 CLEAN_CSV = PROCESSED_DIR / "clean_merged_dataset.csv"
 RAW_WAW_COUNTRY_CSV = RAW_DIR / "worldbank_what_a_waste" / "wb_what_a_waste_country.csv"
 STRESS_JSON = PROCESSED_DIR / "stress_test_results.json"
+VIENTIANE_JSON = PROCESSED_DIR / "vientiane_reference.json"
 
 RANDOM_STATE = 42
 RIDGE_ALPHAS = [0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0]
@@ -98,12 +100,19 @@ def _safe_median_ape(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     return float(np.median(np.abs(y_pred[mask] - y_true[mask]) / y_true[mask]) * 100.0)
 
 
+def _safe_mape(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+    mask = y_true > 1e-6
+    if not np.any(mask):
+        return 0.0
+    return float(np.mean(np.abs(y_pred[mask] - y_true[mask]) / y_true[mask]) * 100.0)
+
+
 # ---------------------------------------------------------------------------
 # 1. Area-Decoupled & Confounder Sensitivity Audit (Nested RidgeCV)
 # ---------------------------------------------------------------------------
 
 def run_area_decoupled_audit(df: pd.DataFrame) -> dict[str, Any]:
-    print("[HARDENING 1] Running Area-Decoupled & Confounder Sensitivity Audit (8 specs x 50 nested RidgeCV folds) ...")
+    print("[HARDENING 1] Running Area-Decoupled & Confounder Sensitivity Audit (11 specs x 50 nested RidgeCV folds) ...")
     rkf = RepeatedKFold(n_splits=5, n_repeats=10, random_state=RANDOM_STATE)
 
     mgmt_cols = ["pct_open_dump", "pct_landfill", "pct_controlled", "collection_rate"]
@@ -111,6 +120,16 @@ def run_area_decoupled_audit(df: pd.DataFrame) -> dict[str, Any]:
     log_wd = np.log1p(df["waste_density_kg_km2_day"].to_numpy(dtype=float))[:, None]
     log_msw = np.log1p(df["total_msw_tons_year"].to_numpy(dtype=float))[:, None]
     log_area = np.log1p(df["land_area_km2"].to_numpy(dtype=float))[:, None]
+
+    log_gdp = np.log1p(np.maximum(pd.to_numeric(df["gdp_per_capita_usd"], errors="coerce"), 0.0)).to_numpy(dtype=float)[:, None]
+    where_raw = df["where_measured"].fillna("").astype(str).str.strip()
+    where_missing = (where_raw == "").astype(float).to_numpy()[:, None]
+    is_disposal_only = (
+        where_raw.str.contains("disposal|landfill", case=False)
+        & ~where_raw.str.contains("source", case=False)
+    ).astype(float).to_numpy()[:, None]
+    survey_yr = pd.to_numeric(df["msw_survey_year"], errors="coerce")
+    vintage_gap = (2018.0 - survey_yr).to_numpy(dtype=float)[:, None]
 
     inc_dummies = pd.get_dummies(df["income_id"], prefix="inc", drop_first=True, dtype=float)
     reg_dummies = pd.get_dummies(df["region_id"], prefix="reg", drop_first=True, dtype=float)
@@ -187,20 +206,52 @@ def run_area_decoupled_audit(df: pd.DataFrame) -> dict[str, Any]:
             y_dens,
             y_dens_log,
         ),
+        (
+            "density_plus_gdp_control",
+            "GDP-Controlled Density: log1p(GHG/km2) ~ log1p(WD) + mgmt4 + log1p(GDP/cap)",
+            np.hstack([log_wd, mgmt, log_gdp]),
+            ["log_waste_density", *mgmt_cols, "log_gdp_per_capita"],
+            y_dens,
+            y_dens_log,
+        ),
+        (
+            "density_plus_disposal_and_vintage",
+            "Measurement-Controlled Density: log1p(GHG/km2) ~ log1p(WD) + mgmt4 + DisposalOnly + WhereMissing + VintageGap",
+            np.hstack([log_wd, mgmt, is_disposal_only, where_missing, vintage_gap]),
+            ["log_waste_density", *mgmt_cols, "is_disposal_site_only", "where_measured_missing", "vintage_gap_years"],
+            y_dens,
+            y_dens_log,
+        ),
+        (
+            "density_plus_full_confounders",
+            "Full Confounder Controls: log1p(GHG/km2) ~ log1p(WD) + mgmt4 + log1p(GDP) + DisposalOnly + WhereMissing + VintageGap",
+            np.hstack([log_wd, mgmt, log_gdp, is_disposal_only, where_missing, vintage_gap]),
+            ["log_waste_density", *mgmt_cols, "log_gdp_per_capita", "is_disposal_site_only", "where_measured_missing", "vintage_gap_years"],
+            y_dens,
+            y_dens_log,
+        ),
     ]
 
     rows: list[dict[str, Any]] = []
     for spec_id, label, X, feat_names, y_orig, y_log in specs:
         r2s, rmses, mdapes = [], [], []
         for tr, te in rkf.split(X):
-            pipe = Pipeline([("s", StandardScaler()), ("m", RidgeCV(alphas=RIDGE_ALPHAS))]).fit(X[tr], y_log[tr])
+            pipe = Pipeline([
+                ("imp", SimpleImputer(strategy="median")),
+                ("s", StandardScaler()),
+                ("m", RidgeCV(alphas=RIDGE_ALPHAS)),
+            ]).fit(X[tr], y_log[tr])
             pred_log = pipe.predict(X[te])
             pred_orig = np.maximum(np.expm1(pred_log), 0.0)
             r2s.append(float(r2_score(y_log[te], pred_log)))
             rmses.append(float(root_mean_squared_error(y_log[te], pred_log)))
             mdapes.append(_safe_median_ape(y_orig[te], pred_orig))
 
-        full = Pipeline([("s", StandardScaler()), ("m", RidgeCV(alphas=RIDGE_ALPHAS))]).fit(X, y_log)
+        full = Pipeline([
+            ("imp", SimpleImputer(strategy="median")),
+            ("s", StandardScaler()),
+            ("m", RidgeCV(alphas=RIDGE_ALPHAS)),
+        ]).fit(X, y_log)
         coef_map = {f: float(c) for f, c in zip(feat_names, full.named_steps["m"].coef_)}
         rows.append(
             {
@@ -222,13 +273,29 @@ def run_area_decoupled_audit(df: pd.DataFrame) -> dict[str, Any]:
     r_total_msw = float(np.corrcoef(log_msw[:, 0], y_tot_log)[0, 1])
     r_dens = float(np.corrcoef(log_wd[:, 0], y_dens_log)[0, 1])
 
+    lao_row = df[df["iso3c"] == "LAO"].iloc[0]
+    vte_kg_cap = float(json.loads(VIENTIANE_JSON.read_text(encoding="utf-8"))["msw_kg_per_capita_day"]) if VIENTIANE_JSON.exists() else 0.6389
+    lao_kg_cap = float(lao_row["msw_kg_per_capita_day"])
+    laos_gap = {
+        "laos_national_kg_cap_day": round(lao_kg_cap, 4),
+        "vientiane_city_kg_cap_day": round(vte_kg_cap, 4),
+        "city_to_national_ratio": round(vte_kg_cap / max(lao_kg_cap, 1e-6), 2),
+        "laos_where_measured": str(lao_row.get("where_measured", "")),
+        "n_disposal_site_only_countries": int(np.sum(is_disposal_only[:, 0] > 0.5)),
+        "n_countries_survey_pre_2013": int((survey_yr < 2013).sum()),
+    }
+
     spec_map = {r["spec_id"]: r for r in rows}
     base_row = spec_map["density_baseline"]
     tot_row = spec_map["total_no_area"]
     inc_row = spec_map["density_plus_income_controls"]
+    gdp_row = spec_map["density_plus_gdp_control"]
     reg_row = spec_map["density_plus_region_controls"]
+    meas_row = spec_map["density_plus_disposal_and_vintage"]
+    full_conf_row = spec_map["density_plus_full_confounders"]
     int_row = spec_map["intensity_per_ton_mgmt_only"]
     coll_drop_pct = (1.0 - (inc_row["coef_collection_rate"] / base_row["coef_collection_rate"])) * 100.0
+    full_coll_drop_pct = (1.0 - (full_conf_row["coef_collection_rate"] / base_row["coef_collection_rate"])) * 100.0
 
     interpretation = (
         f"Removing land area completely (Total GHG ~ Total MSW + mgmt4) raises nested RidgeCV R2 from "
@@ -239,8 +306,10 @@ def run_area_decoupled_audit(df: pd.DataFrame) -> dict[str, Any]:
         f"remains strongly negative ({inc_row['coef_pct_controlled']:+.4f} and {reg_row['coef_pct_controlled']:+.4f} "
         f"vs baseline {base_row['coef_pct_controlled']:+.4f}), whereas collection_rate attenuates by "
         f"{coll_drop_pct:.1f}% under Income controls ({base_row['coef_collection_rate']:+.4f} -> "
-        f"{inc_row['coef_collection_rate']:+.4f}), reflecting income/GDP confounding in cross-section. Pure "
-        f"per-ton intensity CV R2={int_row['cv_r2']:.4f} further underscores that policy sliders represent "
+        f"{inc_row['coef_collection_rate']:+.4f}) and by {full_coll_drop_pct:.1f}% under continuous "
+        f"log1p(GDP)+DisposalOnly+Vintage controls (CV R2={full_conf_row['cv_r2']:.4f}, coef={full_conf_row['coef_collection_rate']:+.4f}; "
+        f"GDP-only coef={gdp_row['coef_collection_rate']:+.4f}, Disposal+Vintage CV R2={meas_row['cv_r2']:.4f}). "
+        f"Pure per-ton intensity CV R2={int_row['cv_r2']:.4f} further underscores that policy sliders represent "
         f"empirical scenario associations rather than RCT causal estimates."
     )
 
@@ -249,8 +318,180 @@ def run_area_decoupled_audit(df: pd.DataFrame) -> dict[str, Any]:
         "cv_protocol": "5-Fold x 10 Repeated K-Fold (Nested RidgeCV alphas=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0])",
         "pearson_r_log_total_msw_vs_total_ghg": round(r_total_msw, 4),
         "pearson_r_log_waste_density_vs_ghg_density": round(r_dens, 4),
+        "laos_measurement_gap": laos_gap,
         "specifications": rows,
         "interpretation": interpretation,
+    }
+
+
+def run_retransformation_and_glm_benchmark(df: pd.DataFrame) -> dict[str, Any]:
+    print("[HARDENING 5] Running Duan Smearing & Gamma/Tweedie GLM Original-Scale Benchmark (5x10 CV + 10-Peer LOCO) ...")
+    rkf = RepeatedKFold(n_splits=5, n_repeats=10, random_state=RANDOM_STATE)
+    feat_cols = ["pct_open_dump", "pct_landfill", "pct_controlled", "collection_rate"]
+    X = np.hstack([
+        np.log1p(df["waste_density_kg_km2_day"].to_numpy(dtype=float))[:, None],
+        df[feat_cols].to_numpy(dtype=float),
+    ])
+    y_orig = df["solid_waste_ghg_t_km2_yr"].to_numpy(dtype=float)
+    y_log = np.log1p(y_orig)
+    y_pos = np.maximum(y_orig, 1e-4)
+
+    glm_alphas = [0.05, 0.2, 0.5, 2.0, 10.0]
+
+    def _fit_best_glm(cls, X_tr: np.ndarray, y_tr: np.ndarray, **kwargs: Any) -> Pipeline:
+        inner_cv = KFold(n_splits=3, shuffle=True, random_state=RANDOM_STATE)
+        best_alpha = glm_alphas[-1]
+        best_rmse = float("inf")
+        for alpha in glm_alphas:
+            rmses: list[float] = []
+            ok = True
+            for itr, ival in inner_cv.split(X_tr):
+                pipe = Pipeline([
+                    ("s", StandardScaler()),
+                    ("m", cls(alpha=alpha, max_iter=500, tol=1e-4, **kwargs)),
+                ])
+                pipe.fit(X_tr[itr], y_tr[itr])
+                pred_val = pipe.predict(X_tr[ival])
+                if not np.all(np.isfinite(pred_val)) or float(np.max(pred_val)) > 1e7:
+                    ok = False
+                    break
+                rmses.append(float(root_mean_squared_error(y_tr[ival], pred_val)))
+            if ok and rmses:
+                m_rmse = float(np.mean(rmses))
+                if m_rmse < best_rmse:
+                    best_rmse = m_rmse
+                    best_alpha = alpha
+        return Pipeline([
+            ("s", StandardScaler()),
+            ("m", cls(alpha=best_alpha, max_iter=500, tol=1e-4, **kwargs)),
+        ]).fit(X_tr, y_tr)
+
+    model_ids = [
+        ("ridge_log1p_median", "RidgeCV log1p -> expm1 (Conditional Median)"),
+        ("ridge_log1p_duan_mean", "RidgeCV log1p -> Duan Smearing (Conditional Mean)"),
+        ("gamma_glm_log_link", "Gamma GLM (Log Link, Inner 3-Fold Alpha CV)"),
+        ("tweedie_glm_p15_log_link", "Tweedie GLM (Power=1.5, Log Link, Inner 3-Fold CV)"),
+    ]
+    oof_preds: dict[str, list[np.ndarray]] = {mid: [] for mid, _ in model_ids}
+    oof_trues: list[np.ndarray] = []
+    oof_non_micro: list[np.ndarray] = []
+    non_micro_mask = (df["land_area_km2"].to_numpy(dtype=float) >= 1000.0)
+    fold_r2_orig: dict[str, list[float]] = {mid: [] for mid, _ in model_ids}
+    fold_r2_log: dict[str, list[float]] = {mid: [] for mid, _ in model_ids}
+    smearing_factors: list[float] = []
+
+    for tr, te in rkf.split(X):
+        oof_trues.append(y_orig[te])
+        oof_non_micro.append(non_micro_mask[te])
+        ridge_pipe = Pipeline([("s", StandardScaler()), ("m", RidgeCV(alphas=RIDGE_ALPHAS))]).fit(X[tr], y_log[tr])
+        pred_tr_log = ridge_pipe.predict(X[tr])
+        pred_te_log = ridge_pipe.predict(X[te])
+
+        # Fold-safe Duan smearing estimator E[exp(resid)] computed strictly on training fold
+        smear = float(np.mean(np.exp(y_log[tr] - pred_tr_log)))
+        smearing_factors.append(smear)
+
+        pred_med = np.maximum(np.expm1(pred_te_log), 0.0)
+        pred_duan = np.maximum(smear * np.exp(pred_te_log) - 1.0, 0.0)
+
+        gamma_pipe = _fit_best_glm(GammaRegressor, X[tr], y_pos[tr])
+        pred_gamma = np.maximum(gamma_pipe.predict(X[te]), 0.0)
+
+        tweedie_pipe = _fit_best_glm(TweedieRegressor, X[tr], y_pos[tr], power=1.5, link="log")
+        pred_tweedie = np.maximum(tweedie_pipe.predict(X[te]), 0.0)
+
+        preds_fold = {
+            "ridge_log1p_median": pred_med,
+            "ridge_log1p_duan_mean": pred_duan,
+            "gamma_glm_log_link": pred_gamma,
+            "tweedie_glm_p15_log_link": pred_tweedie,
+        }
+        # Score RidgeCV log1p R2 on raw unclipped pred_te_log for exact parity with Audit 1 & Script 02
+        preds_fold_log = {
+            "ridge_log1p_median": pred_te_log,
+            "ridge_log1p_duan_mean": np.log1p(pred_duan),
+            "gamma_glm_log_link": np.log1p(pred_gamma),
+            "tweedie_glm_p15_log_link": np.log1p(pred_tweedie),
+        }
+        for mid, yhat in preds_fold.items():
+            oof_preds[mid].append(yhat)
+            fold_r2_orig[mid].append(float(r2_score(y_orig[te], yhat)))
+            fold_r2_log[mid].append(float(r2_score(y_log[te], preds_fold_log[mid])))
+
+    y_all = np.concatenate(oof_trues)
+    nm_all = np.concatenate(oof_non_micro)
+    med_nm_r2 = float(r2_score(y_all[nm_all], np.concatenate(oof_preds["ridge_log1p_median"])[nm_all]))
+    duan_nm_r2 = float(r2_score(y_all[nm_all], np.concatenate(oof_preds["ridge_log1p_duan_mean"])[nm_all]))
+    model_rows: list[dict[str, Any]] = []
+    for mid, label in model_ids:
+        yhat_all = np.concatenate(oof_preds[mid])
+        row: dict[str, Any] = {
+            "model_id": mid,
+            "label": label,
+            "cv_r2_log1p": round(float(np.mean(fold_r2_log[mid])), 4),
+            "cv_r2_orig_fold_mean": round(float(np.mean(fold_r2_orig[mid])), 4),
+            "oof_r2_orig_pooled": round(float(r2_score(y_all, yhat_all)), 4),
+            "oof_rmse_orig": round(float(root_mean_squared_error(y_all, yhat_all)), 2),
+            "oof_mae_orig": round(float(mean_absolute_error(y_all, yhat_all)), 2),
+            "oof_mape_pct": round(_safe_mape(y_all, yhat_all), 2),
+            "oof_median_ape_pct": round(_safe_median_ape(y_all, yhat_all), 2),
+        }
+        if mid == "ridge_log1p_duan_mean":
+            row["duan_smearing_factor_mean"] = round(float(np.mean(smearing_factors)), 4)
+            row["duan_smearing_factor_std"] = round(float(np.std(smearing_factors)), 4)
+        model_rows.append(row)
+
+    # 10-Peer Leave-One-Country-Out comparison across all 4 estimators
+    peers = ["LAO", "THA", "VNM", "KHM", "IDN", "PHL", "IND", "JPN", "KOR", "SGP"]
+    peer_loco: list[dict[str, Any]] = []
+    iso_arr = df["iso3c"].to_numpy()
+    for iso in peers:
+        idx_te = np.where(iso_arr == iso)[0]
+        if len(idx_te) == 0:
+            continue
+        i = int(idx_te[0])
+        mask_tr = np.arange(len(df)) != i
+        ridge_loco = Pipeline([("s", StandardScaler()), ("m", RidgeCV(alphas=RIDGE_ALPHAS))]).fit(X[mask_tr], y_log[mask_tr])
+        smear_loco = float(np.mean(np.exp(y_log[mask_tr] - ridge_loco.predict(X[mask_tr]))))
+        pred_log = float(ridge_loco.predict(X[i : i + 1])[0])
+        p_med = float(max(np.expm1(pred_log), 0.0))
+        p_duan = float(max(smear_loco * math.exp(pred_log) - 1.0, 0.0))
+        p_gam = float(max(_fit_best_glm(GammaRegressor, X[mask_tr], y_pos[mask_tr]).predict(X[i : i + 1])[0], 0.0))
+        p_twd = float(max(_fit_best_glm(TweedieRegressor, X[mask_tr], y_pos[mask_tr], power=1.5, link="log").predict(X[i : i + 1])[0], 0.0))
+        act = float(y_orig[i])
+        peer_loco.append(
+            {
+                "iso3": iso,
+                "actual_t_km2_yr": round(act, 4),
+                "pred_ridge_median": round(p_med, 4),
+                "err_ridge_median_pct": round(abs(p_med - act) / act * 100.0, 1),
+                "pred_ridge_duan_mean": round(p_duan, 4),
+                "err_ridge_duan_pct": round(abs(p_duan - act) / act * 100.0, 1),
+                "pred_gamma_glm": round(p_gam, 4),
+                "err_gamma_glm_pct": round(abs(p_gam - act) / act * 100.0, 1),
+                "pred_tweedie_glm": round(p_twd, 4),
+                "err_tweedie_glm_pct": round(abs(p_twd - act) / act * 100.0, 1),
+            }
+        )
+
+    duan_full = float(np.mean(smearing_factors))
+    return {
+        "n_samples": int(len(df)),
+        "cv_protocol": "5-Fold x 10 Repeated K-Fold (Strictly fold-safe Duan Smearing & Inner 3-Fold GLM Alpha Selection)",
+        "duan_smearing_factor_mean": round(duan_full, 4),
+        "duan_smearing_factor_std": round(float(np.std(smearing_factors)), 4),
+        "non_microstate_pooled_r2_orig_median": round(med_nm_r2, 4),
+        "non_microstate_pooled_r2_orig_duan": round(duan_nm_r2, 4),
+        "estimation_note": (
+            f"Raw np.expm1(pred_log) estimates the conditional MEDIAN of solid_waste_ghg_t_km2_yr; "
+            f"multiplying by fold-safe Duan's Smearing Estimator (mean={duan_full:.4f}) estimates the conditional MEAN "
+            f"(~+{(duan_full - 1.0)*100:.1f}%). On non-microstates (area >= 1,000 km2, n={int(non_micro_mask.sum())}), "
+            f"Duan improves pooled R2_orig ({med_nm_r2:.4f} -> {duan_nm_r2:.4f}); across all 126 countries, "
+            f"log-residual heteroscedasticity and extreme microstate leverage (e.g. MAC) degrade pooled all-126 R2_orig, "
+            f"so median estimates remain primary for Laos/Vientiane relative scenario curves calibrated at t=0."
+        ),
+        "models": model_rows,
+        "peer_loco_comparison": peer_loco,
     }
 
 
@@ -794,9 +1035,10 @@ def write_report(
     ipcc_cmp: dict[str, Any],
     boot_bands: dict[str, Any],
     extrap: dict[str, Any],
+    retrans_glm: dict[str, Any],
 ) -> None:
     lines = [
-        "# Phase 2 Scientific Hardening Report (`v1.2-qa-certified`)",
+        "# Phase 2 Scientific Hardening Report (`v1.7-ds-hardened`)",
         f"Generated (UTC): {datetime.now(timezone.utc).isoformat()}",
         "",
         "## 1. Area-Decoupled & Confounder Sensitivity Audit (`N = 126`, `5x10` Nested `RidgeCV`)",
@@ -808,7 +1050,14 @@ def write_report(
             f"| {r['label']} | {r['n_features']} | {r['cv_r2']:.4f} | {r['cv_r2_std']:.4f} | "
             f"{r['cv_median_ape']:.1f}% | {r['coef_pct_controlled']:+.4f} | {r['coef_collection_rate']:+.4f} |"
         )
-    lines.append(f"\n- **Note:** {decoupled['interpretation']}\n")
+    lg = decoupled["laos_measurement_gap"]
+    lines.append(f"\n- **Note:** {decoupled['interpretation']}")
+    lines.append(
+        f"- **Laos Measurement & Vintage Gap:** National WAW (`{lg['laos_where_measured']}`): "
+        f"`{lg['laos_national_kg_cap_day']:.4f} kg/cap/day` vs Vientiane city survey: `{lg['vientiane_city_kg_cap_day']:.4f}` "
+        f"(`{lg['city_to_national_ratio']:.2f}x` higher); `{lg['n_disposal_site_only_countries']}` countries measure at disposal/landfill site only, "
+        f"`{lg['n_countries_survey_pre_2013']}` surveys pre-2013.\n"
+    )
 
     lao_chk = ipcc_cmp["laos_national_cross_check"]
     lao_comp = ipcc_cmp["parameters"]["laos_national_composition"]
@@ -871,6 +1120,28 @@ def write_report(
                 f"{'YES' if cr['crosses_p95'] else 'No'} | `{fy}` |"
             )
 
+    lines.extend([
+        "",
+        "## 4. Original-Scale Retransformation Bias & Gamma/Tweedie GLM Benchmark (`5x10` Nested CV)",
+        f"- **Duan's Smearing Estimator (fold-safe `mean(exp(resid))`):** `{retrans_glm['duan_smearing_factor_mean']:.4f} ± {retrans_glm['duan_smearing_factor_std']:.4f}`",
+        f"- **Interpretation:** {retrans_glm['estimation_note']}",
+        "",
+        "| Estimator | CV R2 (log1p) | CV R2 Orig (Fold Mean) | Pooled OOF R2 Orig | OOF RMSE | OOF MAE | OOF MAPE (%) | OOF Med APE (%) |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ])
+    for mr in retrans_glm["models"]:
+        lines.append(
+            f"| {mr['label']} | {mr['cv_r2_log1p']:.4f} | {mr['cv_r2_orig_fold_mean']:.4f} | "
+            f"{mr['oof_r2_orig_pooled']:.4f} | {mr['oof_rmse_orig']:.2f} | {mr['oof_mae_orig']:.2f} | "
+            f"{mr['oof_mape_pct']:.1f}% | {mr['oof_median_ape_pct']:.1f}% |"
+        )
+    lines.extend(["", "### 10-Peer LOCO Comparison (% Abs Error)", "| ISO3 | Actual | Ridge Med Err | Duan Mean Err | Gamma GLM Err | Tweedie p=1.5 Err |", "|---|---:|---:|---:|---:|---:|"])
+    for pr in retrans_glm["peer_loco_comparison"]:
+        lines.append(
+            f"| {pr['iso3']} | {pr['actual_t_km2_yr']:.2f} | {pr['err_ridge_median_pct']:.1f}% | "
+            f"{pr['err_ridge_duan_pct']:.1f}% | {pr['err_gamma_glm_pct']:.1f}% | {pr['err_tweedie_glm_pct']:.1f}% |"
+        )
+
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     (REPORTS_DIR / "phase2_scientific_hardening_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -891,9 +1162,10 @@ def main() -> None:
     ipcc_cmp = run_true_ipcc_tier2_comparison(df, artifacts)
     boot_bands = run_bootstrap_uncertainty_bands(df, artifacts, ridge_alpha=ridge_alpha, n_boot=1000)
     extrap, updated_geo = build_extrapolation_bounds_and_annotate_presets(df, geo_presets, artifacts)
+    retrans_glm = run_retransformation_and_glm_benchmark(df)
 
     make_chart13(df, decoupled, ipcc_cmp, boot_bands, extrap, stress_res, benchmark_val)
-    write_report(decoupled, ipcc_cmp, boot_bands, extrap)
+    write_report(decoupled, ipcc_cmp, boot_bands, extrap, retrans_glm)
 
     full_out = sanitize_for_json(
         {
@@ -903,6 +1175,7 @@ def main() -> None:
             "true_ipcc_tier2_process_comparison": ipcc_cmp,
             "bootstrap_uncertainty_bands_95": boot_bands,
             "extrapolation_domain": extrap,
+            "retransformation_and_glm_benchmark": retrans_glm,
         }
     )
     out_json = PROCESSED_DIR / "scientific_hardening_results.json"
@@ -934,6 +1207,7 @@ def main() -> None:
             "bootstrap_uncertainty_bands_95": boot_bands,
             "extrapolation_bounds": extrap["bounds"],
             "city_extrapolation_classifications": extrap["city_classifications"],
+            "retransformation_and_glm_benchmark": retrans_glm,
         }
     )
 

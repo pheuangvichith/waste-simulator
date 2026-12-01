@@ -83,8 +83,8 @@ def verify_bundle_markdown_links(bundle_dir: Path) -> None:
     print(f"[OK] Markdown link check passed across all bundle docs: 0 broken links")
 
 
-def write_team_readme(dst: Path) -> None:
-    content = """# คู่มือส่งมอบงานทีม (`sic-waste-simulator-handoff`)
+def write_team_readme(dst: Path, pm25_ridge_cv_r2: float) -> None:
+    content = f"""# คู่มือส่งมอบงานทีม (`sic-waste-simulator-handoff`)
 
 **โปรเจกต์:** Cross-Regional Waste Density & Waste-Sector Emission Simulator *(SIC Center 2026 — "Innovation for Better Society")*  
 **กำหนดการสำคัญ:** ส่งสไลด์ **04/12/2026** | คัดเลือก **09/12/2026** (10 นาที + Q&A 5 นาที) | รอบชิง **12/12/2026**
@@ -120,10 +120,28 @@ def write_team_readme(dst: Path) -> None:
 ## 2. กฎเหล็กตอนประกอบสไลด์กับหน้าเว็บ
 1. **ใช้ภาษาแบบ Scenario Explorer & Critical Benchmark:** นำเสนอว่าเป็น *แบบจำลองเปรียบเทียบฉากทัศน์เชิงประจักษ์* (ไม่ใช่พยากรณ์ค่าจริงจุดเดียวหรือผล causal RCT) และตัวเลข PM2.5 เป็นอัตราปล่อย **Emission Loading (`kg/km²/yr`)** ไม่ใช่ความเข้มข้นอากาศ (`µg/m³`)
 2. **Offline Ready:** เว็บ Simulator ต้องเปิดใช้งานได้แม้ไม่มีอินเทอร์เน็ตในวันแข่งขัน
-3. **เปิดเผยข้อจำกัดอย่างซื่อสัตย์:** ระบุชัดเจนว่าตัดน้ำเสีย (`4.D`) ออก, ใช้ 100% ข้อมูลเปิดจริงร่วมกับ engineering proxies ที่มีเอกสารกำกับ (`MODEL_CARD.md`), และใช้ **Bottom-up Wiedinmyer (2014) / IPCC (`9.8 kg PM2.5/t`)** หลัง Regression `4.C` ไม่ผ่าน CV (`R² = -0.14`)
+3. **เปิดเผยข้อจำกัดอย่างซื่อสัตย์:** ระบุชัดเจนว่าตัดน้ำเสีย (`4.D`) ออก, ใช้ 100% ข้อมูลเปิดจริงร่วมกับ engineering proxies ที่มีเอกสารกำกับ (`MODEL_CARD.md`), และใช้ **Bottom-up Wiedinmyer (2014) / IPCC (`9.8 kg PM2.5/t`)** หลัง Regression `4.C` ไม่ผ่าน CV (`R² = {pm25_ridge_cv_r2:.2f}`)
 """
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(content, encoding="utf-8")
+
+
+def format_benchmark_status_note(
+    yr0_ghg: float,
+    bau_yr: float | None,
+    pol_yr: float | None,
+    bench: float,
+) -> str:
+    """Format benchmark crossing summary without masking asymmetric BAU vs Policy crossings."""
+    if yr0_ghg >= bench:
+        return f"Pre-breached at Year 0 ({yr0_ghg:.2f} >= {bench:.2f} t CO2e/km2/yr)"
+    if bau_yr is not None and pol_yr is not None:
+        return f"Crosses {bench:.2f} benchmark at {bau_yr:.2f}y (BAU) vs {pol_yr:.2f}y (Policy)"
+    if bau_yr is not None:
+        return f"BAU crosses {bench:.2f} benchmark at {bau_yr:.2f}y; Policy stays below across 15y horizon"
+    if pol_yr is not None:
+        return f"Policy crosses {bench:.2f} benchmark at {pol_yr:.2f}y; BAU stays below across 15y horizon"
+    return f"Below {bench:.2f} benchmark across 15y horizon"
 
 
 def export_excel_csvs(artifacts: dict[str, Any], datasets_dir: Path) -> dict[str, int]:
@@ -178,12 +196,7 @@ def export_excel_csvs(artifacts: dict[str, Any], datasets_dir: Path) -> dict[str
         yr0_ghg = float(vp_proj["mid"]["year0_ghg"])
         bau_yr = vp_proj["mid"]["years_to_tipping_point"]
         pol_yr = vp_proj["low"]["years_to_tipping_point"]
-        if yr0_ghg >= bench:
-            status_note = f"Pre-breached at Year 0 ({yr0_ghg:.2f} >= {bench:.2f} t CO2e/km2/yr)"
-        elif bau_yr is not None and pol_yr is not None:
-            status_note = f"Crosses {bench:.2f} benchmark at {bau_yr:.2f}y (BAU) vs {pol_yr:.2f}y (Policy)"
-        else:
-            status_note = f"Below {bench:.2f} benchmark across 15y horizon"
+        status_note = format_benchmark_status_note(yr0_ghg, bau_yr, pol_yr, bench)
         soc_rows.append({"spatial_view": k, **v, "benchmark_status_note": status_note})
     df_soc = pd.DataFrame(soc_rows)
     df_soc.to_csv(datasets_dir / "social_co_benefits_summary.csv", index=False, encoding="utf-8-sig")
@@ -207,8 +220,16 @@ def main() -> None:
     for d in [charts_out, web_out, data_out, rep_out]:
         d.mkdir(parents=True, exist_ok=True)
 
+    src_artifacts = WEB_DIR / "src" / "data" / "model_artifacts.json"
+    artifacts = json.loads(src_artifacts.read_text(encoding="utf-8"))
+    pm25_ridge_r2 = next(
+        float(r["cv_r2"])
+        for r in artifacts["pm25_regression_diagnostic"]["model_comparison"]
+        if r["name"] == "Ridge"
+    )
+
     # Root team guide
-    write_team_readme(BUNDLE_DIR / "00_README_FOR_TEAM.md")
+    write_team_readme(BUNDLE_DIR / "00_README_FOR_TEAM.md", pm25_ridge_r2)
 
     # Presentation docs & PNG charts (speaking script intentionally omitted; rewrite relative paths for bundle layout)
     copy_markdown_rewritten(
@@ -233,7 +254,6 @@ def main() -> None:
         copy_verified(ch, charts_out / ch.name)
 
     # Web handoff
-    src_artifacts = WEB_DIR / "src" / "data" / "model_artifacts.json"
     copy_verified(src_artifacts, web_out / "model_artifacts.json")
     copy_verified(WEB_DIR / "WEB_HANDOFF_SPEC.md", web_out / "WEB_HANDOFF_SPEC.md")
     copy_verified(WEB_DIR / "src" / "data" / "geo_engine_presets.json", web_out / "geo_engine_presets.json")
@@ -247,7 +267,6 @@ def main() -> None:
     copy_verified(DS_PROCESSED / "geo_climate_engine_results.json", data_out / "geo_climate_engine_results.json")
     copy_verified(DS_PROCESSED / "scientific_hardening_results.json", data_out / "scientific_hardening_results.json")
 
-    artifacts = json.loads(src_artifacts.read_text(encoding="utf-8"))
     DS_EXPORTS.mkdir(parents=True, exist_ok=True)
     export_excel_csvs(artifacts, DS_EXPORTS)
     csv_counts = export_excel_csvs(artifacts, data_out)
@@ -269,6 +288,7 @@ def main() -> None:
         replacements=[
             ("[MANIFEST.json](ds-pipeline/data/raw/MANIFEST.json)", "`ds-pipeline/data/raw/MANIFEST.json`"),
             ("[geo_engine_presets.json](web-simulator/src/data/geo_engine_presets.json)", "[geo_engine_presets.json](../web-handoff/geo_engine_presets.json)"),
+            ("[ipcc_fod_process.py](ds-pipeline/engine/ipcc_fod_process.py)", "`ds-pipeline/engine/ipcc_fod_process.py`"),
         ],
     )
     copy_markdown_rewritten(

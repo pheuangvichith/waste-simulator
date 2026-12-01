@@ -34,6 +34,16 @@ class TestDataGateAndManifest(unittest.TestCase):
         lao = df[df["iso3c"] == "LAO"].iloc[0]
         self.assertAlmostEqual(float(lao["solid_waste_ghg_t_km2_yr"]), 0.6388, places=3)
 
+        # EDGAR v8.1 PM2.5 (4.C) must preserve NaN instead of silent 0.0 fill
+        self.assertEqual(int(df["pm25_4c_kg_km2_yr"].notna().sum()), 78)
+        for iso_nan in ("HRV", "SVK", "ZAF"):
+            row_nan = df[df["iso3c"] == iso_nan].iloc[0]
+            self.assertTrue(pd.isna(row_nan["pm25_4c_kg_km2_yr"]), f"{iso_nan} should stay NaN")
+
+        artifacts = json.loads((ROOT / "web-simulator" / "src" / "data" / "model_artifacts.json").read_text(encoding="utf-8"))
+        self.assertEqual(artifacts["meta"]["pm25_edgar_sample_size"], 78)
+        self.assertEqual(artifacts["pm25_regression_diagnostic"]["sample_size"], 78)
+
     def test_4d_wastewater_excluded_from_solid_waste_target(self) -> None:
         df = pd.read_csv(PROCESSED_DIR / "clean_merged_dataset.csv")
         # 4.A+4.B+4.C normalized by land area equals solid_waste_ghg_t_km2_yr,

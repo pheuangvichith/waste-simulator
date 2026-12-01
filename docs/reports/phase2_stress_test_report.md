@@ -1,5 +1,5 @@
 # Phase 2 Full-Scale Volatility & Robustness Stress-Test Report
-Generated (UTC): 2026-11-28T00:12:45.191658+00:00 | Runtime: `374.16s`
+Generated (UTC): 2026-11-28T14:26:11.096770+00:00 | Runtime: `424.83s`
 
 ## Executive Scorecard
 - **Axis 1 (Measurement Noise Sweep 0%–50%):** Ridge CV R2 = `0.7778` (0% noise) -> **`0.7595` (20% noise)** -> `0.6462` (50% extreme noise). Verdict: **PASS**
@@ -28,7 +28,7 @@ Generated (UTC): 2026-11-28T00:12:45.191658+00:00 | Runtime: `374.16s`
 | ±20% | LinearRegression | 0.7583 | 0.0938 | 0.7213 | 46.1% | - |
 | ±20% | Ridge | 0.7595 | 0.0924 | 0.7200 | 46.1% | 34.81% |
 | ±20% | Lasso | 0.7589 | 0.0941 | 0.7206 | 46.0% | - |
-| ±20% | RandomForestShallow | 0.6847 | 0.1389 | 0.8279 | 48.9% | - |
+| ±20% | RandomForestShallow | 0.6847 | 0.1389 | 0.8278 | 48.9% | - |
 | ±30% | LinearRegression | 0.7307 | 0.1092 | 0.7599 | 49.8% | - |
 | ±30% | Ridge | 0.7320 | 0.1080 | 0.7588 | 50.0% | 53.24% |
 | ±30% | Lasso | 0.7322 | 0.1081 | 0.7584 | 49.6% | - |
@@ -128,9 +128,9 @@ Generated (UTC): 2026-11-28T00:12:45.191658+00:00 | Runtime: `374.16s`
 |---|---:|---:|---:|
 | Base Waste Density | 162.5 | 23.13 t/km2/yr | 164.91 kg/km2/yr |
 | Urban Growth Rate | 0.035 | 11.72 t/km2/yr | 83.91 kg/km2/yr |
-| Controlled Recovery & WTE (%) | 0.12 | 2.98 t/km2/yr | 0.00 kg/km2/yr |
+| Controlled Recovery & WTE (%) | 0.12 | 3.86 t/km2/yr | 0.00 kg/km2/yr |
 | Waste Collection Rate (%) | 0.52 | 15.05 t/km2/yr | 0.00 kg/km2/yr |
-| Landfill Disposal (%) | 0.5 | 4.95 t/km2/yr | 0.00 kg/km2/yr |
-| Open Dumping (%) | 0.2 | 1.51 t/km2/yr | 0.00 kg/km2/yr |
+| Landfill Disposal (%) | 0.5 | 6.42 t/km2/yr | 0.00 kg/km2/yr |
+| Open Dumping (%) | 0.2 | 1.02 t/km2/yr | 0.00 kg/km2/yr |
 | Open Burning Share (%) | 0.236 | 0.00 t/km2/yr | 164.91 kg/km2/yr |
 | Open-Burning PM2.5 EF | 0.0098 | 0.00 t/km2/yr | 164.91 kg/km2/yr |

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-27T15:23:29.587801+00:00",
+  "generated_at": "2026-12-01T13:57:24.360875+00:00",
   "climate_profiles": {
     "tropical_wet": {
       "zone_id": "tropical_wet",
@@ -350,7 +350,7 @@
         "yr0_ghg_lfg": 235.3773,
         "bau_yr15_ghg_lfg": 254.2096,
         "pol_yr15_ghg_lfg": 252.2351,
-        "bau_yr15_legacy": 254.3257,
+        "bau_yr15_legacy": 254.282,
         "bau_yr15_stock_t_km2": 99.84,
         "bau_yr15_pm25_peak": 39.598,
         "pol_yr15_pm25_peak": 39.228,
@@ -371,7 +371,7 @@
         "yr0_ghg_lfg": 322.3626,
         "bau_yr15_ghg_lfg": 354.5638,
         "pol_yr15_ghg_lfg": 350.8512,
-        "bau_yr15_legacy": 355.231,
+        "bau_yr15_legacy": 354.9577,
         "bau_yr15_stock_t_km2": 1057.95,
         "bau_yr15_pm25_peak": 70.277,
         "pol_yr15_pm25_peak": 69.39,

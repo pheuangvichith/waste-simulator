@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import math
 import re
@@ -149,6 +150,33 @@ class TestModelsAndIPCCPhysics(unittest.TestCase):
             abs(specs["density_plus_income_controls"]["coef_collection_rate"]),
             abs(specs["density_baseline"]["coef_collection_rate"]),
         )
+        self.assertEqual(len(sh["area_decoupled_audit"]["specifications"]), 11)
+        self.assertGreater(sh["area_decoupled_audit"]["laos_measurement_gap"]["city_to_national_ratio"], 4.0)
+
+        retrans = sh["retransformation_and_glm_benchmark"]
+        self.assertEqual(len(retrans["models"]), 4)
+        self.assertEqual(len(retrans["peer_loco_comparison"]), 10)
+        ridge_med = next(m for m in retrans["models"] if m["model_id"] == "ridge_log1p_median")
+        self.assertEqual(ridge_med["cv_r2_log1p"], specs["density_baseline"]["cv_r2"])
+
+        es_raw = json.loads((PROCESSED_DIR / "entropy_stochastic_results.json").read_text(encoding="utf-8"))
+        self.assertLess(es_raw["pillar3_stochastic_sde"]["sde_specification"]["simplex_invariance_max_err"], 1e-12)
+
+        stress_path = ROOT / "ds-pipeline" / "scripts" / "03_stress_test_volatility.py"
+        sp = importlib.util.spec_from_file_location("stress_test_volatility", stress_path)
+        self.assertIsNotNone(sp)
+        self.assertIsNotNone(sp.loader)
+        stress_mod = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(stress_mod)
+        for key in ("pct_open_dump", "pct_landfill", "pct_controlled"):
+            for target_val in (0.0, 0.25, 0.70, 1.0):
+                od_n, lf_n, ctrl_n = stress_mod.perturb_simplex_4(0.20, 0.50, 0.10, key, target_val)
+                self.assertGreaterEqual(od_n, 0.0)
+                self.assertGreaterEqual(lf_n, 0.0)
+                self.assertGreaterEqual(ctrl_n, 0.0)
+                self.assertLessEqual(od_n + lf_n + ctrl_n, 1.0 + 1e-9)
+                unacc_n = 1.0 - (od_n + lf_n + ctrl_n)
+                self.assertAlmostEqual(od_n + lf_n + ctrl_n + unacc_n, 1.0, places=9)
 
         bounds = sh["extrapolation_bounds"]
         self.assertGreater(bounds["p95_warning_threshold"], 900.0)

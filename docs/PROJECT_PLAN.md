@@ -45,7 +45,7 @@
 * **สิ่งที่ต้องทำ:**
   1. คลีนข้อมูล จัดการ Outliers และแปลงหน่วยทั้งหมดให้อยู่บนฐานพื้นที่เดียวกัน (เช่น $\text{kg}/\text{km}^2/\text{day}$ และ $\text{ton } CO_2e/\text{km}^2/\text{year}$)
   2. รัน **K-Means Clustering ($k=3$)** เช็ก Silhouette Score และป้ายชื่อกลุ่ม: `Low Emission (Best-Case)`, `Moderate (Regional Peers)`, `High Emission (Critical)`
-  3. กำหนดค่า **Tipping Point** จากเกณฑ์สถิติของกลุ่ม Critical (เช่น 25th percentile ของ Cluster 3)
+  3. กำหนดค่า **Tipping Point (Empirical Critical Benchmark)** จากเกณฑ์สถิติของกลุ่ม Critical *(แผนตั้งต้นเสนอ 25th pct; เวอร์ชันใช้งานจริงล็อกที่ **Cluster 2 Median = `29.398 t CO2e/km2/yr`** เป็น Critical Benchmark และ **25th pct = `17.122`** เป็น Early Warning)*
   4. เทรนและเทียบ 3 โมเดลที่เหมาะกับขนาดข้อมูล ($N \approx 60\text{–}150$): **Linear Regression**, **Ridge Regression**, และ **Shallow Random Forest (`max_depth=3..4`)** ด้วย **5-Fold Cross-Validation**
   5. ทำ Validation เทียบค่าทำนายของโมเดลกับข้อมูลจริงของลาว คำนวณ % Error
   6. Export ผลทั้งหมดออกมาเป็น `web-simulator/src/data/model_artifacts.json` และเซฟกราฟ EDA/Modeling ลง `presentation-assets/`
@@ -104,7 +104,7 @@
   },
   "benchmarks": {
     "tipping_point_value": 0.0,
-    "tipping_point_definition": "25th percentile of High-Emission Cluster (Cluster 3)",
+    "tipping_point_definition": "Median (50th pct) of High-Emission Cluster (Cluster 2 = 29.398; Early Warning P25 = 17.122) — updated from initial P25 draft",
     "clusters": [
       { "id": 0, "label": "Low Emission (Best-Case)", "color": "#10b981", "centroid": {} },
       { "id": 1, "label": "Moderate (Regional Peers)", "color": "#f59e0b", "centroid": {} },

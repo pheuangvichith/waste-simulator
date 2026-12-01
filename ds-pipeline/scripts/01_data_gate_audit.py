@@ -151,7 +151,7 @@ def normalize_year_col(df: pd.DataFrame, year: int) -> pd.Series:
     candidates = [str(year), f"Y_{year}", f"{year}.0"]
     for c in candidates:
         if c in df.columns:
-            return pd.to_numeric(df[c], errors="coerce").fillna(0.0)
+            return pd.to_numeric(df[c], errors="coerce")
     raise KeyError(f"Year {year} not found in columns: {list(df.columns)[:15]}...")
 
 
@@ -172,7 +172,7 @@ def extract_edgar_country_metrics(
         sub["iso3c"] = sub["Country_code_A3"].astype(str).str.strip().str.upper()
         for y in years:
             sub[f"y_{y}"] = normalize_year_col(sub, y) * unit_scale_to_tons
-        grouped = sub.groupby("iso3c", as_index=False)[[f"y_{y}" for y in years]].sum()
+        grouped = sub.groupby("iso3c", as_index=False)[[f"y_{y}" for y in years]].sum(min_count=1)
         rename_map = {f"y_{y}": f"{prefix}_{y}" for y in years}
         grouped = grouped.rename(columns=rename_map)
         if all(y in years for y in (2017, 2018, 2019)):
@@ -193,7 +193,7 @@ def extract_edgar_country_metrics(
         bw[f"booklet_waste_ghg_tons_{y}"] = normalize_year_col(bw, y) * 1_000_000.0
     bw_agg = bw.groupby("iso3c", as_index=False)[
         [f"booklet_waste_ghg_tons_{y}" for y in [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]]
-    ].sum()
+    ].sum(min_count=1)
 
     # AR5 GHG (unit: Gg CO2eq -> * 1000 = tons CO2eq)
     ar5_df = ar5_info["df"]

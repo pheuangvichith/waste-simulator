@@ -257,6 +257,15 @@ if (checkedSocialMetrics !== 8) {
                 "Pre-breached at Year 0 (84.39 >= 29.40 t CO2e/km2/yr)",
             )
 
+            self.assertIn("Pre-breached", mod.format_benchmark_status_note(30.0, 0.0, 0.0, 29.40))
+            self.assertIn("vs 13.71y", mod.format_benchmark_status_note(24.68, 3.94, 13.71, 29.40))
+            asymmetric_bau = mod.format_benchmark_status_note(24.68, 4.0, None, 29.40)
+            self.assertIn("BAU crosses 29.40 benchmark at 4.00y", asymmetric_bau)
+            self.assertIn("Policy stays below", asymmetric_bau)
+            asymmetric_pol = mod.format_benchmark_status_note(24.68, None, 12.0, 29.40)
+            self.assertIn("Policy crosses 29.40 benchmark at 12.00y", asymmetric_pol)
+            self.assertIn("Below 29.40 benchmark across 15y horizon", mod.format_benchmark_status_note(10.0, None, None, 29.40))
+
     def test_colab_notebooks_valid_and_clean(self) -> None:
         nb_dir = ROOT / "notebooks"
         expected = [

@@ -642,6 +642,7 @@ def make_charts(
     early_warning_ghg: float,
     phl_pm25_ref: float,
     phl_physics_pm25_ref: float,
+    pm25_ridge_cv_r2: float,
 ) -> None:
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     sns.set_theme(style="whitegrid", font_scale=1.02)
@@ -802,7 +803,7 @@ def make_charts(
     callout = (
         f"Bottom-Up Open-Burning PM2.5\n"
         f"(Wiedinmyer 2014 EF = 9.8 kg/t;\n"
-        f"adopted after 4.C CV R2 = -0.14)\n"
+        f"adopted after 4.C CV R2 = {pm25_ridge_cv_r2:.2f})\n"
         f"Laos: Physics {lao_pm_row['ef_pm25_kg_km2_yr']:.2f} vs EDGAR {lao_pm_row['pm25_4c_kg_km2_yr']:.2f}\n"
         f"(Note: WAWS totals ~5x EDGAR\n"
         f"inventories across regional peers)"
@@ -1052,6 +1053,7 @@ def main() -> None:
     df["physics_pm25_kg_km2_yr"] = 365.0 * df["waste_density_kg_km2_day"] * df["pct_open_burn"] * EF_PM25_OPEN_BURN
 
     # 6. Generate charts (01..05, 09)
+    pm25_ridge_cv_r2 = next(r["cv_r2"] for r in pm_diag_res["comparison"] if r["name"] == "Ridge")
     make_charts(
         df,
         cluster_res,
@@ -1065,6 +1067,7 @@ def main() -> None:
         early_warning_ghg,
         phl_pm25_ref,
         phl_physics_pm25_ref,
+        pm25_ridge_cv_r2,
     )
     if "--charts-only" in sys.argv[1:]:
         print("[DONE] --charts-only complete (model_artifacts.json & report preserved).")
@@ -1287,7 +1290,7 @@ def main() -> None:
         "## 1. Dataset Scope & v2 Enhancements",
         f"- Clean dataset: `ds-pipeline/data/processed/clean_merged_dataset.csv` (`N = {primary_res['n_samples']}` countries x `{n_clean_cols}` cols; `N = {pm_diag_res['n_samples']}` with EDGAR v8.1 PM2.5 `4.C`)",
         "- **Primary Statistical Target (`y1`):** `solid_waste_ghg_t_km2_yr` — EDGAR AR5 GHG `4.A + 4.B + 4.C` (2017–2019 mean, excluding `4.D Wastewater`), `tons CO2e / km2 / yr`",
-        f"- **Multi-Pollutant Air-Pollution Layer (`y2`):** Bottom-up open-burning physical accounting via Wiedinmyer et al. (2014) (`PM2.5` 9.8 kg/t, `PM10` 11.9 kg/t, `BC` 0.65 kg/t, `CO` 38.0 kg/t + Dry-Season Peak `2.0x`), adopted after raw EDGAR `4.C` regression failed CV (`R2 = -0.1362`). Note: bottom-up physical totals differ systematically from national EDGAR inventories across peers (`~5.25x` global median; Laos check `{lao_pm_row['ef_pm25_kg_km2_yr']:.2f}` vs EDGAR `{lao_pm_row['pm25_4c_kg_km2_yr']:.2f}` reflects Laos's lower national MSW-at-disposal intensity).",
+        f"- **Multi-Pollutant Air-Pollution Layer (`y2`):** Bottom-up open-burning physical accounting via Wiedinmyer et al. (2014) (`PM2.5` 9.8 kg/t, `PM10` 11.9 kg/t, `BC` 0.65 kg/t, `CO` 38.0 kg/t + Dry-Season Peak `2.0x`), adopted after raw EDGAR `4.C` regression failed CV (`R2 = {pm25_ridge_cv_r2:.4f}`). Note: bottom-up physical totals differ systematically from national EDGAR inventories across peers (`~5.25x` global median; Laos check `{lao_pm_row['ef_pm25_kg_km2_yr']:.2f}` vs EDGAR `{lao_pm_row['pm25_4c_kg_km2_yr']:.2f}` reflects Laos's lower national MSW-at-disposal intensity).",
         "- **Unified `t=0` + 5-Yr Ramp-Up + FOD Legacy Decay:** Uses Vientiane's real composition (`64%` organic, `7%` paper) with `t1/2 = 4y / 12y`, `100-yr` steady-state spin-up, and dynamic `c(t)`.\n",
         "## 2. K-Means Clustering (`k=3`) & Cross-Regional Benchmarks",
         f"- Silhouette (`k=3`): `{cluster_res['silhouette_k3']:.4f}` | PCA 2D Variance: `{sum(cluster_res['pca_explained_variance'])*100:.1f}%`",

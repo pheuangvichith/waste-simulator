@@ -1,10 +1,10 @@
 # Phase 2 Modeling & Validation Report (v2 Full-Scope, Real Data Only)
-Generated (UTC): 2026-11-28T00:06:28.501785+00:00
+Generated (UTC): 2026-12-01T13:57:18.380968+00:00
 
 ## 1. Dataset Scope & v2 Enhancements
-- Clean dataset: `ds-pipeline/data/processed/clean_merged_dataset.csv` (`N = 126` countries x `42` cols; `N = 81` with EDGAR v8.1 PM2.5 `4.C`)
+- Clean dataset: `ds-pipeline/data/processed/clean_merged_dataset.csv` (`N = 126` countries x `42` cols; `N = 78` with EDGAR v8.1 PM2.5 `4.C`)
 - **Primary Statistical Target (`y1`):** `solid_waste_ghg_t_km2_yr` — EDGAR AR5 GHG `4.A + 4.B + 4.C` (2017–2019 mean, excluding `4.D Wastewater`), `tons CO2e / km2 / yr`
-- **Multi-Pollutant Air-Pollution Layer (`y2`):** Bottom-up open-burning physical accounting via Wiedinmyer et al. (2014) (`PM2.5` 9.8 kg/t, `PM10` 11.9 kg/t, `BC` 0.65 kg/t, `CO` 38.0 kg/t + Dry-Season Peak `2.0x`), adopted after raw EDGAR `4.C` regression failed CV (`R2 = -0.1362`). Note: bottom-up physical totals differ systematically from national EDGAR inventories across peers (`~5.25x` global median; Laos check `3.81` vs EDGAR `3.75` reflects Laos's lower national MSW-at-disposal intensity).
+- **Multi-Pollutant Air-Pollution Layer (`y2`):** Bottom-up open-burning physical accounting via Wiedinmyer et al. (2014) (`PM2.5` 9.8 kg/t, `PM10` 11.9 kg/t, `BC` 0.65 kg/t, `CO` 38.0 kg/t + Dry-Season Peak `2.0x`), adopted after raw EDGAR `4.C` regression failed CV (`R2 = -0.2097`). Note: bottom-up physical totals differ systematically from national EDGAR inventories across peers (`~5.25x` global median; Laos check `3.81` vs EDGAR `3.75` reflects Laos's lower national MSW-at-disposal intensity).
 - **Unified `t=0` + 5-Yr Ramp-Up + FOD Legacy Decay:** Uses Vientiane's real composition (`64%` organic, `7%` paper) with `t1/2 = 4y / 12y`, `100-yr` steady-state spin-up, and dynamic `c(t)`.
 
 ## 2. K-Means Clustering (`k=3`) & Cross-Regional Benchmarks

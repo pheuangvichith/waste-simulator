@@ -1,11 +1,19 @@
 {
-  "generated_at": "2026-11-27T23:25:18.337560+00:00",
+  "generated_at": "2026-12-01T13:59:48.998940+00:00",
   "random_state": 42,
   "area_decoupled_and_confounder_audit": {
     "n_samples": 126,
     "cv_protocol": "5-Fold x 10 Repeated K-Fold (Nested RidgeCV alphas=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0])",
     "pearson_r_log_total_msw_vs_total_ghg": 0.9094,
     "pearson_r_log_waste_density_vs_ghg_density": 0.8736,
+    "laos_measurement_gap": {
+      "laos_national_kg_cap_day": 0.1447,
+      "vientiane_city_kg_cap_day": 0.6389,
+      "city_to_national_ratio": 4.42,
+      "laos_where_measured": "At disposal site",
+      "n_disposal_site_only_countries": 19,
+      "n_countries_survey_pre_2013": 28
+    },
     "specifications": [
       {
         "spec_id": "density_baseline",
@@ -102,9 +110,45 @@
         "coef_pct_controlled": -0.2516,
         "coef_collection_rate": 0.2019,
         "coef_scale_driver": 1.3364
+      },
+      {
+        "spec_id": "density_plus_gdp_control",
+        "label": "GDP-Controlled Density: log1p(GHG/km2) ~ log1p(WD) + mgmt4 + log1p(GDP/cap)",
+        "n_features": 6,
+        "cv_r2": 0.7841,
+        "cv_r2_std": 0.0688,
+        "cv_rmse_log": 0.6887,
+        "cv_median_ape": 42.6,
+        "coef_pct_controlled": -0.3699,
+        "coef_collection_rate": 0.1086,
+        "coef_scale_driver": 1.2928
+      },
+      {
+        "spec_id": "density_plus_disposal_and_vintage",
+        "label": "Measurement-Controlled Density: log1p(GHG/km2) ~ log1p(WD) + mgmt4 + DisposalOnly + WhereMissing + VintageGap",
+        "n_features": 8,
+        "cv_r2": 0.7686,
+        "cv_r2_std": 0.0664,
+        "cv_rmse_log": 0.713,
+        "cv_median_ape": 46.8,
+        "coef_pct_controlled": -0.1968,
+        "coef_collection_rate": 0.2148,
+        "coef_scale_driver": 1.3409
+      },
+      {
+        "spec_id": "density_plus_full_confounders",
+        "label": "Full Confounder Controls: log1p(GHG/km2) ~ log1p(WD) + mgmt4 + log1p(GDP) + DisposalOnly + WhereMissing + VintageGap",
+        "n_features": 9,
+        "cv_r2": 0.7832,
+        "cv_r2_std": 0.0692,
+        "cv_rmse_log": 0.6882,
+        "cv_median_ape": 45.6,
+        "coef_pct_controlled": -0.2908,
+        "coef_collection_rate": 0.0659,
+        "coef_scale_driver": 1.2947
       }
     ],
-    "interpretation": "Removing land area completely (Total GHG ~ Total MSW + mgmt4) raises nested RidgeCV R2 from 0.7761 (+/-0.0642) to 0.8401 (+/-0.0536; Pearson r=0.9094), confirming that per-km2 predictive skill is driven by physical waste mass rather than shared-denominator coupling. Under Income controls (CV R2=0.7821) and WB Region controls (CV R2=0.7594), pct_controlled remains strongly negative (-0.2921 and -0.2516 vs baseline -0.2771), whereas collection_rate attenuates by 59.9% under Income controls (+0.2436 -> +0.0977), reflecting income/GDP confounding in cross-section. Pure per-ton intensity CV R2=0.1307 further underscores that policy sliders represent empirical scenario associations rather than RCT causal estimates."
+    "interpretation": "Removing land area completely (Total GHG ~ Total MSW + mgmt4) raises nested RidgeCV R2 from 0.7761 (+/-0.0642) to 0.8401 (+/-0.0536; Pearson r=0.9094), confirming that per-km2 predictive skill is driven by physical waste mass rather than shared-denominator coupling. Under Income controls (CV R2=0.7821) and WB Region controls (CV R2=0.7594), pct_controlled remains strongly negative (-0.2921 and -0.2516 vs baseline -0.2771), whereas collection_rate attenuates by 59.9% under Income controls (+0.2436 -> +0.0977) and by 72.9% under continuous log1p(GDP)+DisposalOnly+Vintage controls (CV R2=0.7832, coef=+0.0659; GDP-only coef=+0.1086, Disposal+Vintage CV R2=0.7686). Pure per-ton intensity CV R2=0.1307 further underscores that policy sliders represent empirical scenario associations rather than RCT causal estimates."
   },
   "true_ipcc_tier2_process_comparison": {
     "parameters": {
@@ -2635,6 +2679,185 @@
         "base_waste_density_kg_km2_day": 7409.24,
         "training_percentile_rank": 98.4,
         "extrapolation_status": "high_density_extrapolation_warning"
+      }
+    ]
+  },
+  "retransformation_and_glm_benchmark": {
+    "n_samples": 126,
+    "cv_protocol": "5-Fold x 10 Repeated K-Fold (Strictly fold-safe Duan Smearing & Inner 3-Fold GLM Alpha Selection)",
+    "duan_smearing_factor_mean": 1.2161,
+    "duan_smearing_factor_std": 0.0179,
+    "non_microstate_pooled_r2_orig_median": 0.5084,
+    "non_microstate_pooled_r2_orig_duan": 0.5979,
+    "estimation_note": "Raw np.expm1(pred_log) estimates the conditional MEDIAN of solid_waste_ghg_t_km2_yr; multiplying by fold-safe Duan's Smearing Estimator (mean=1.2161) estimates the conditional MEAN (~+21.6%). On non-microstates (area >= 1,000 km2, n=112), Duan improves pooled R2_orig (0.5084 -> 0.5979); across all 126 countries, log-residual heteroscedasticity and extreme microstate leverage (e.g. MAC) degrade pooled all-126 R2_orig, so median estimates remain primary for Laos/Vientiane relative scenario curves calibrated at t=0.",
+    "models": [
+      {
+        "model_id": "ridge_log1p_median",
+        "label": "RidgeCV log1p -> expm1 (Conditional Median)",
+        "cv_r2_log1p": 0.7761,
+        "cv_r2_orig_fold_mean": -1.7577,
+        "oof_r2_orig_pooled": 0.0136,
+        "oof_rmse_orig": 367.14,
+        "oof_mae_orig": 70.08,
+        "oof_mape_pct": 106.38,
+        "oof_median_ape_pct": 42.69
+      },
+      {
+        "model_id": "ridge_log1p_duan_mean",
+        "label": "RidgeCV log1p -> Duan Smearing (Conditional Mean)",
+        "cv_r2_log1p": 0.7598,
+        "cv_r2_orig_fold_mean": -3.0404,
+        "oof_r2_orig_pooled": -0.1781,
+        "oof_rmse_orig": 401.25,
+        "oof_mae_orig": 73.0,
+        "oof_mape_pct": 135.15,
+        "oof_median_ape_pct": 47.4,
+        "duan_smearing_factor_mean": 1.2161,
+        "duan_smearing_factor_std": 0.0179
+      },
+      {
+        "model_id": "gamma_glm_log_link",
+        "label": "Gamma GLM (Log Link, Inner 3-Fold Alpha CV)",
+        "cv_r2_log1p": 0.7091,
+        "cv_r2_orig_fold_mean": -6.0175,
+        "oof_r2_orig_pooled": -1.0576,
+        "oof_rmse_orig": 530.28,
+        "oof_mae_orig": 90.98,
+        "oof_mape_pct": 161.2,
+        "oof_median_ape_pct": 53.79
+      },
+      {
+        "model_id": "tweedie_glm_p15_log_link",
+        "label": "Tweedie GLM (Power=1.5, Log Link, Inner 3-Fold CV)",
+        "cv_r2_log1p": 0.4223,
+        "cv_r2_orig_fold_mean": -31.8612,
+        "oof_r2_orig_pooled": -5.9602,
+        "oof_rmse_orig": 975.28,
+        "oof_mae_orig": 137.81,
+        "oof_mape_pct": 329.82,
+        "oof_median_ape_pct": 93.05
+      }
+    ],
+    "peer_loco_comparison": [
+      {
+        "iso3": "LAO",
+        "actual_t_km2_yr": 0.6388,
+        "pred_ridge_median": 0.6468,
+        "err_ridge_median_pct": 1.3,
+        "pred_ridge_duan_mean": 1.0075,
+        "err_ridge_duan_pct": 57.7,
+        "pred_gamma_glm": 3.0466,
+        "err_gamma_glm_pct": 376.9,
+        "pred_tweedie_glm": 9.6966,
+        "err_tweedie_glm_pct": 1417.9
+      },
+      {
+        "iso3": "THA",
+        "actual_t_km2_yr": 23.5407,
+        "pred_ridge_median": 17.9044,
+        "err_ridge_median_pct": 23.9,
+        "pred_ridge_duan_mean": 22.0482,
+        "err_ridge_duan_pct": 6.3,
+        "pred_gamma_glm": 18.4644,
+        "err_gamma_glm_pct": 21.6,
+        "pred_tweedie_glm": 28.0955,
+        "err_tweedie_glm_pct": 19.3
+      },
+      {
+        "iso3": "VNM",
+        "actual_t_km2_yr": 25.0293,
+        "pred_ridge_median": 10.4816,
+        "err_ridge_median_pct": 58.1,
+        "pred_ridge_duan_mean": 12.9758,
+        "err_ridge_duan_pct": 48.2,
+        "pred_gamma_glm": 12.5947,
+        "err_gamma_glm_pct": 49.7,
+        "pred_tweedie_glm": 35.0973,
+        "err_tweedie_glm_pct": 40.2
+      },
+      {
+        "iso3": "KHM",
+        "actual_t_km2_yr": 3.5841,
+        "pred_ridge_median": 2.5774,
+        "err_ridge_median_pct": 28.1,
+        "pred_ridge_duan_mean": 3.3613,
+        "err_ridge_duan_pct": 6.2,
+        "pred_gamma_glm": 4.9972,
+        "err_gamma_glm_pct": 39.4,
+        "pred_tweedie_glm": 15.1724,
+        "err_tweedie_glm_pct": 323.3
+      },
+      {
+        "iso3": "IDN",
+        "actual_t_km2_yr": 7.3121,
+        "pred_ridge_median": 16.911,
+        "err_ridge_median_pct": 131.3,
+        "pred_ridge_duan_mean": 20.8038,
+        "err_ridge_duan_pct": 184.5,
+        "pred_gamma_glm": 16.4757,
+        "err_gamma_glm_pct": 125.3,
+        "pred_tweedie_glm": 34.6022,
+        "err_tweedie_glm_pct": 373.2
+      },
+      {
+        "iso3": "PHL",
+        "actual_t_km2_yr": 16.9696,
+        "pred_ridge_median": 17.6895,
+        "err_ridge_median_pct": 4.2,
+        "pred_ridge_duan_mean": 21.7815,
+        "err_ridge_duan_pct": 28.4,
+        "pred_gamma_glm": 19.459,
+        "err_gamma_glm_pct": 14.7,
+        "pred_tweedie_glm": 42.7686,
+        "err_tweedie_glm_pct": 152.0
+      },
+      {
+        "iso3": "IND",
+        "actual_t_km2_yr": 8.2118,
+        "pred_ridge_median": 33.2912,
+        "err_ridge_median_pct": 305.4,
+        "pred_ridge_duan_mean": 40.4623,
+        "err_ridge_duan_pct": 392.7,
+        "pred_gamma_glm": 35.8039,
+        "err_gamma_glm_pct": 336.0,
+        "pred_tweedie_glm": 53.0079,
+        "err_tweedie_glm_pct": 545.5
+      },
+      {
+        "iso3": "JPN",
+        "actual_t_km2_yr": 18.0828,
+        "pred_ridge_median": 30.9945,
+        "err_ridge_median_pct": 71.4,
+        "pred_ridge_duan_mean": 37.934,
+        "err_ridge_duan_pct": 109.8,
+        "pred_gamma_glm": 45.2603,
+        "err_gamma_glm_pct": 150.3,
+        "pred_tweedie_glm": 78.9782,
+        "err_tweedie_glm_pct": 336.8
+      },
+      {
+        "iso3": "KOR",
+        "actual_t_km2_yr": 80.0509,
+        "pred_ridge_median": 52.2441,
+        "err_ridge_median_pct": 34.7,
+        "pred_ridge_duan_mean": 63.9161,
+        "err_ridge_duan_pct": 20.2,
+        "pred_gamma_glm": 66.3667,
+        "err_gamma_glm_pct": 17.1,
+        "pred_tweedie_glm": 102.9139,
+        "err_tweedie_glm_pct": 28.6
+      },
+      {
+        "iso3": "SGP",
+        "actual_t_km2_yr": 1081.3063,
+        "pred_ridge_median": 311.504,
+        "err_ridge_median_pct": 71.2,
+        "pred_ridge_duan_mean": 380.5784,
+        "err_ridge_duan_pct": 64.8,
+        "pred_gamma_glm": 399.5351,
+        "err_gamma_glm_pct": 63.1,
+        "pred_tweedie_glm": 243.9039,
+        "err_tweedie_glm_pct": 77.4
       }
     ]
   }

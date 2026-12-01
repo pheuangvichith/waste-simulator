@@ -635,6 +635,7 @@ def run_pillar3_stochastic_sde(
     scenario_outputs: dict[str, Any] = {}
     sample_paths_export: dict[str, list[list[float]]] = {}
     yr15_samples_export: dict[str, np.ndarray] = {}
+    max_simplex_err = 0.0
 
     for s_idx, skey in enumerate(["low", "mid", "high"]):
         rng = np.random.default_rng(RANDOM_STATE + 700 + s_idx * 100)
@@ -652,6 +653,7 @@ def run_pillar3_stochastic_sde(
         od_dev = np.zeros(n_paths, dtype=float)
         lf_dev = np.zeros(n_paths, dtype=float)
         ctrl_dev = np.zeros(n_paths, dtype=float)
+        unacc_dev = np.zeros(n_paths, dtype=float)
         burn_dev = np.zeros(n_paths, dtype=float)
 
         st_fast = np.full(n_paths, stock0_fast, dtype=float)
@@ -684,27 +686,32 @@ def run_pillar3_stochastic_sde(
             od_dev = od_dev * ou_decay + ou_scale * rng.normal(0.0, 1.0, size=n_paths)
             lf_dev = lf_dev * ou_decay + ou_scale * rng.normal(0.0, 1.0, size=n_paths)
             ctrl_dev = ctrl_dev * ou_decay + ou_scale * rng.normal(0.0, 1.0, size=n_paths)
+            unacc_dev = unacc_dev * ou_decay + ou_scale * rng.normal(0.0, 1.0, size=n_paths)
             burn_dev = burn_dev * ou_decay + (0.75 * ou_scale) * rng.normal(0.0, 1.0, size=n_paths)
 
             coll_t = base_state["collection_rate"] + alpha_t * (float(sc["collection_rate"]) - base_state["collection_rate"])
             od_t = base_state["pct_open_dump"] + alpha_t * (float(sc["pct_open_dump"]) - base_state["pct_open_dump"])
             lf_t = base_state["pct_landfill"] + alpha_t * (float(sc["pct_landfill"]) - base_state["pct_landfill"])
             ctrl_t = base_state["pct_controlled"] + alpha_t * (float(sc["pct_controlled"]) - base_state["pct_controlled"])
+            unacc_t = max(0.0, 1.0 - od_t - lf_t - ctrl_t)
             burn_t = base_state["pct_open_burn"] + alpha_t * (float(sc["pct_open_burn"]) - base_state["pct_open_burn"])
 
             coll = np.clip(coll_t + coll_dev, 0.05, 1.0)
             od = np.clip(od_t + od_dev, 0.0, 1.0)
             lf = np.clip(lf_t + lf_dev, 0.0, 1.0)
             ctrl = np.clip(ctrl_t + ctrl_dev, 0.0, 1.0)
+            unacc = np.clip(unacc_t + unacc_dev, 0.0, 1.0)
             burn = np.clip(burn_t + burn_dev, 0.0, 0.85)
 
-            # Simplex projection: od + lf + ctrl <= 1.0
-            s3 = od + lf + ctrl
-            over = s3 > 1.0
-            if np.any(over):
-                od[over] /= s3[over]
-                lf[over] /= s3[over]
-                ctrl[over] /= s3[over]
+            # Full 4-simplex projection: od + lf + ctrl + unacc == 1.0 strictly
+            s4 = np.maximum(od + lf + ctrl + unacc, 1e-12)
+            od /= s4
+            lf /= s4
+            ctrl /= s4
+            unacc /= s4
+            step_err = float(np.max(np.abs((od + lf + ctrl + unacc) - 1.0)))
+            if step_err > max_simplex_err:
+                max_simplex_err = step_err
 
             # Ridge GHG + FOD Legacy ODE update
             ghg_r = predict_ridge_vectorized(model, np.log1p(wd), od, lf, ctrl, coll)
@@ -855,6 +862,7 @@ def run_pillar3_stochastic_sde(
         sample_paths_export[skey] = ghg_paths[:12, yr_indices].tolist()
         yr15_samples_export[skey] = yr15_ghg
 
+    assert max_simplex_err < 1e-9, f"4-simplex invariance violated: {max_simplex_err}"
     pillar3 = {
         "sde_specification": {
             "model": "Continuous-time Merton Jump-Diffusion (log waste density) + Ornstein-Uhlenbeck policy process + FOD Legacy ODE + 12-Month Monsoon/Dry Cosine Air Layer",
@@ -863,6 +871,7 @@ def run_pillar3_stochastic_sde(
             "dt_years": round(dt, 5),
             "tipping_point_threshold": tipping,
             "seasonal_air_wave": "1.0 + 0.85 * cos(2*pi*(month - 2)/12)  [Mar dry peak 1.85x, Sep monsoon trough 0.15x, annual mean 1.00x]",
+            "simplex_invariance_max_err": float(max_simplex_err),
         },
         "scenarios": scenario_outputs,
         "_plot_cache": {

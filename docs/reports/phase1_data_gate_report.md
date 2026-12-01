@@ -1,5 +1,5 @@
 # Phase 1 Data Gate Audit Report (Real Data Only)
-Generated (UTC): 2026-11-26T17:15:36.838631+00:00
+Generated (UTC): 2026-12-01T13:56:02.225408+00:00
 
 ## 1. Raw File Inventory & Real Schemas
 
@@ -73,8 +73,8 @@ Generated (UTC): 2026-11-26T17:15:36.838631+00:00
 | `ar5_waste_ghg_total_tons_2018` | 202/202 | 0.0% | YES |
 | `ar5_solid_waste_ghg_tons_2018 (4A+4B+4C)` | 194/202 | 4.0% | YES |
 | `ch4_4a_solid_disposal_tons_2018` | 194/202 | 4.0% | YES |
-| `pm25_4c_waste_burning_tons_2018` | 103/202 | 49.0% | NO |
-| `pm25_4c_waste_burning_tons_2022` | 103/202 | 49.0% | NO |
+| `pm25_4c_waste_burning_tons_2018` | 99/202 | 51.0% | NO |
+| `pm25_4c_waste_burning_tons_2022` | 99/202 | 51.0% | NO |
 
 ### 2.2 Compositional Treatment Columns: Raw vs Structural-Zero Completeness
 
@@ -82,8 +82,8 @@ Generated (UTC): 2026-11-26T17:15:36.838631+00:00
 - Countries with valid treatment breakdown summing to **90%–110%** (blank cells = structural `0%`): **160/202 (79.2%)**
 - Countries with partial treatment sum outside 90%–110%: **2/202**
 - **Surviving Complete Countries for Solid Waste GHG (`4.A+4.B+4.C`)**: **`126`** (with `collection_rate_best`), **`156`** (with collection imputed/optional)
-- **Surviving Complete Countries for PM2.5 Waste Burning (`4.C` v8.1 AP)**: **`81`** (with `collection_rate_best`), **`92`** (without requiring `collection_rate_best`; note `IND` lacks a `4.C` row in EDGAR v8.1 AP)
-- **Surviving Complete Countries with BOTH targets + `collection_rate_best`**: **`81`**
+- **Surviving Complete Countries for PM2.5 Waste Burning (`4.C` v8.1 AP)**: **`78`** (with `collection_rate_best`), **`88`** (without requiring `collection_rate_best`; note `IND` lacks a `4.C` row in EDGAR v8.1 AP)
+- **Surviving Complete Countries with BOTH targets + `collection_rate_best`**: **`78`**
 
 | Treatment Column | Raw Non-Null | Raw Missing % | Post-Structural-Zero Non-Null | Post-Struct Missing % |
 |---|---:|---:|---:|---:|
@@ -148,9 +148,9 @@ Generated (UTC): 2026-11-26T17:15:36.838631+00:00
 
 ## 5. Scale Gate & Target Recommendation
 
-1. **Lock Primary Training & Clustering Scale = `Country-level`** (`N = 126` complete countries for Solid Waste GHG, or `N = 156` with fold-safe collection imputation; `N = 81`–`92` for PM2.5 `4.C`; plus Vientiane city-level parameters from `wb_what_a_waste_city.csv` (`0.639 kg/cap/day`, `pop=997,000`) & World Bank/GGGI urban density used as Simulator preset with explicit scale transfer assumptions).
+1. **Lock Primary Training & Clustering Scale = `Country-level`** (`N = 126` complete countries for Solid Waste GHG, or `N = 156` with fold-safe collection imputation; `N = 78`–`88` for PM2.5 `4.C`; plus Vientiane city-level parameters from `wb_what_a_waste_city.csv` (`0.639 kg/cap/day`, `pop=997,000`) & World Bank/GGGI urban density used as Simulator preset with explicit scale transfer assumptions).
 2. **Lock Primary & Secondary EDGAR Targets:**
-   - **Option A (Solid Waste GHG `4.A+4.B+4.C` Primary, `N=126–156` + PM2.5 `4.C` Secondary, `N=81–92` — Recommended):** Keeps India (`IND`) and ~120–153 countries for the primary regression/clustering (`tons CO2e / km2 / yr`, excluding `4.D Wastewater`), while providing a dedicated `PM2.5 (4.C)` Waste Burning model/sub-view for open-burning air pollution!
-   - **Option B (PM2.5 `4.C` Only, `N=81–92`):** Pure air-pollution PM2.5 focus, but note `4.C` is only reported for 109 countries in EDGAR v8.1 AP and excludes `IND`.
+   - **Option A (Solid Waste GHG `4.A+4.B+4.C` Primary, `N=126–156` + PM2.5 `4.C` Secondary, `N=78–88` — Recommended):** Keeps India (`IND`) and ~120–153 countries for the primary regression/clustering (`tons CO2e / km2 / yr`, excluding `4.D Wastewater`), while providing a dedicated `PM2.5 (4.C)` Waste Burning model/sub-view for open-burning air pollution!
+   - **Option B (PM2.5 `4.C` Only, `N=78–88`):** Pure air-pollution PM2.5 focus, but note `4.C` is only reported for 109 countries in EDGAR v8.1 AP and excludes `IND`.
    - **Option C (Solid Waste GHG `4.A+4.B+4.C` Only, `N=126–156`):** Maximizes sample size (`>120` countries) and covers all 10 peers including `LAO` and `IND`.
 3. **Define `pct_open_burn` transparently:** Since What a Waste 2.0 lacks a native `waste_treatment_open_burn_percent` column, define an explicit, literature-grounded proxy in Phase 2 (e.g., open-burning fraction of uncollected + open-dump/unaccounted waste per income tier following IPCC 2006 Vol. 5 / Wiedinmyer et al. 2014, validated against EDGAR `4.C` PM2.5) and keep raw `pct_open_dump`, `pct_unaccounted`, `pct_landfill`, `pct_recycle`, `pct_incineration` visible.

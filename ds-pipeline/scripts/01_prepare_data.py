@@ -93,10 +93,10 @@ def extract_edgar_subset(
     year_cols = []
     for y in years:
         col = f"Y_{y}" if f"Y_{y}" in sub.columns else str(y)
-        sub[f"{prefix}_{y}"] = pd.to_numeric(sub[col], errors="coerce").fillna(0.0) * unit_scale_to_tons
+        sub[f"{prefix}_{y}"] = pd.to_numeric(sub[col], errors="coerce") * unit_scale_to_tons
         year_cols.append(f"{prefix}_{y}")
 
-    grouped = sub.groupby("iso3c", as_index=False)[year_cols].sum()
+    grouped = sub.groupby("iso3c", as_index=False)[year_cols].sum(min_count=1)
     if all(y in years for y in (2017, 2018, 2019)):
         grouped[f"{prefix}_2017_2019_mean"] = grouped[
             [f"{prefix}_2017", f"{prefix}_2018", f"{prefix}_2019"]
@@ -409,6 +409,20 @@ def main() -> None:
     )
 
     clean = clean.sort_values("iso3c").reset_index(drop=True)
+    has_4a = set(
+        df_ar5.loc[
+            df_ar5["ipcc_code_2006_for_standard_report"].astype(str).str.strip() == "4.A",
+            "iso3c",
+        ]
+    )
+    missing_4a = sorted(set(clean["iso3c"]) - has_4a)
+    assert not missing_4a, f"Countries missing core EDGAR 4.A record: {missing_4a}"
+    n_pm25 = int(clean["pm25_4c_kg_km2_yr"].notna().sum())
+    print(
+        f"[AUDIT] EDGAR 4.A completeness: {len(clean)}/{len(clean)} present | "
+        f"PM2.5 4.C genuinely observed (non-NaN): {n_pm25}/{len(clean)} "
+        "(all-NaN rows preserved as NaN, not 0.0)"
+    )
     out_csv = PROCESSED_DIR / "clean_merged_dataset.csv"
     clean.to_csv(out_csv, index=False)
     print(f"[SAVE] {out_csv} ({clean.shape[0]} rows x {clean.shape[1]} cols)")

@@ -1,5 +1,5 @@
 # Phase 2 Advanced Math: Entropy, 55-Yr EDGAR Dynamics & Jump-Diffusion SDE Report
-Generated (UTC): 2026-11-27T15:22:40.873299+00:00
+Generated (UTC): 2026-11-28T14:26:30.860975+00:00
 
 ## 1. Field Empirical Calibration (Real EDGAR 1995-2024 & WB 2015-2024)
 - **Laos EDGAR Modern Drift (`1995-2024`):** `+6.14%/yr` vs Vientiane Scenario Compounded Growth (`Low +2.51%`, `BAU +4.74%`, `High +6.69%`)
@@ -46,6 +46,6 @@ Generated (UTC): 2026-11-27T15:22:40.873299+00:00
 ## 4. Field-Calibrated Jump-Diffusion + OU SDE Results (`5,000` Paths x `180` Months)
 | Scenario | Lyapunov Lambda_15 | S(5y) | S(10y) | S(15y) | Crossing Yr P50 [P10-P90] | Yr15 P50 | Yr15 VaR95 | Yr15 CVaR95 | h(Yr1)->h(Yr15) Vasicek |
 |---|---:|---:|---:|---:|---|---:|---:|---:|---|
-| Low (Policy Action) | +0.0131 | 99.24% | 74.4% | 30.9% | 12.67y [8.17y–>15y] | 30.101 | 35.796 | 37.511 | 1.9373->3.7491b |
-| Median (Vientiane BAU) | +0.0399 | 16.9% | 0.06% | 0.0% | 3.75y [2.42y–5.58y] | 45.221 | 53.832 | 56.365 | 2.0228->4.3057b |
-| High (Urban Stress) | +0.0526 | 6.54% | 0.0% | 0.0% | 3.25y [2.08y–4.75y] | 54.882 | 65.616 | 68.925 | 2.013->4.6039b |
+| Low (Policy Action) | +0.0131 | 98.84% | 74.8% | 31.38% | 12.67y [8.08y–>15y] | 30.009 | 35.812 | 37.528 | 1.9529->3.7528b |
+| Median (Vientiane BAU) | +0.0399 | 18.24% | 0.08% | 0.0% | 3.75y [2.42y–5.67y] | 45.294 | 53.85 | 56.492 | 2.043->4.291b |
+| High (Urban Stress) | +0.0526 | 6.08% | 0.0% | 0.0% | 3.17y [2.08y–4.67y] | 54.913 | 65.593 | 68.901 | 2.0196->4.615b |
