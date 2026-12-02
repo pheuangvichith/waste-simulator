@@ -18,7 +18,10 @@ def _require_unit_rate(val: float, name: str) -> float:
 
 
 def validate_composition(composition: dict[str, float]) -> dict[str, float]:
-    """Validate and normalize 7-fraction composition dictionary summing to 1.0 (+/- 1e-6)."""
+    """Validate and normalize 7-fraction composition dictionary summing to 1.0 (+/- 1e-4)."""
+    unknown = [str(k) for k in composition if str(k) not in FRACTION_ORDER]
+    if unknown:
+        raise ValueError(f"Unknown composition fraction(s): {unknown}")
     clean: dict[str, float] = {}
     total = 0.0
     for frac in FRACTION_ORDER:
@@ -154,23 +157,23 @@ def allocate_waste_mass(
 
         m_rec = m_gen * r_inf
         m_feed = m_gen * r_feed
-        m_rem = m_gen - m_rec - m_feed
+        m_rem = max(m_gen - m_rec - m_feed, 0.0)
 
         # Stage 2: Formal collection vs uncollected on remaining stream
         m_coll = m_rem * coll_r
-        m_uncoll = m_rem - m_coll
+        m_uncoll = max(m_rem - m_coll, 0.0)
 
         if f in BIO_ORGANIC_POOLS:
             m_comp = m_coll * comp_r
             m_ad = m_coll * ad_r
-            m_coll_res = m_coll - m_comp - m_ad
+            m_coll_res = max(m_coll - m_comp - m_ad, 0.0)
         else:
             m_comp = 0.0
             m_ad = 0.0
             m_coll_res = m_coll
 
         m_wte = m_coll_res * wte_r
-        m_lf = m_coll_res - m_wte
+        m_lf = max(m_coll_res - m_wte, 0.0)
 
         m_burn = m_uncoll * burn_r
         m_scat = m_uncoll * scat_r
@@ -194,7 +197,7 @@ def allocate_waste_mass(
         accept_ratio = remaining_landfill_capacity_tons / total_lf_routed if total_lf_routed > 0.0 else 0.0
         for f in FRACTION_ORDER:
             m_acc = lf_routed[f] * accept_ratio
-            m_ov = lf_routed[f] - m_acc
+            m_ov = max(lf_routed[f] - m_acc, 0.0)
             overflow_tons += m_ov
             landfilled[f] = m_acc
             open_burn[f] += m_ov * ov_burn_r

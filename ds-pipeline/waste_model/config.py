@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-MODEL_VERSION: str = "2.1.0"
-SCHEMA_VERSION: str = "2.1.0"
+MODEL_VERSION: str = "2.2.0"
+SCHEMA_VERSION: str = "2.2.0"
 
 FRACTION_ORDER: tuple[str, ...] = (
     "food",
@@ -20,8 +20,10 @@ BIODEGRADABLE_POOLS: tuple[str, ...] = ("food", "garden", "paper", "wood", "text
 BIO_ORGANIC_POOLS: tuple[str, ...] = ("food", "garden")
 
 GWP_PROFILES: dict[str, dict[str, float]] = {
+    # AR5 follows UNFCCC / EDGAR inventory reporting convention (excludes AR5 Table 8.A.1 fossil CH4=30)
     "AR5": {"ch4_biogenic": 28.0, "ch4_fossil": 28.0, "n2o": 265.0},
-    "AR6": {"ch4_biogenic": 27.0, "ch4_fossil": 29.8, "n2o": 273.0},
+    # AR6 follows IPCC AR6 WGI Errata (Oct 2025) GWP100 values
+    "AR6": {"ch4_biogenic": 25.3, "ch4_fossil": 28.1, "n2o": 267.0},
 }
 
 
@@ -81,7 +83,7 @@ BIO_TREATMENT_EF: dict[str, float] = {
     "ad_n2o_t_per_t_wet": 0.0,
 }
 
-# IPCC 2019 Ch. 5 Table 5.2 (open burn OF raised 0.58 -> 0.71), Sec. 5.4.2 (wet CH4), Table 5.6 (dry N2O)
+# IPCC 2019 Ch. 5 Table 5.2 (open burn OF raised 0.58 -> 0.71), Sec. 5.4.2 (wet CH4, continuous-stoker WTE default), Table 5.6 (dry N2O)
 THERMAL_EF: dict[str, float] = {
     "open_burn_of": 0.71,
     "wte_of": 1.00,
@@ -91,20 +93,21 @@ THERMAL_EF: dict[str, float] = {
     "wte_n2o_t_per_t_wet": 0.00005,
 }
 
-# Wiedinmyer et al. (2014) dry mixed-MSW baseline open-burning EFs (kg pollutant / ton wet burned)
+# Wiedinmyer et al. (2014) / Akagi et al. (2011) / Christian et al. (2010) open-burning EFs (kg pollutant / ton DRY waste burned, sum_f m_f * dm_f)
 AIR_OPEN_BURN_EF_KG_PER_TON: dict[str, float] = {
     "pm25": 9.8,
     "pm10": 11.9,
     "bc": 0.65,
     "co": 38.0,
 }
-# Open-burning PM2.5 emission factor sensitivity bounds (kg/t):
-# Low flaming ~7.0 vs baseline dry mixed-MSW 9.8 (Wiedinmyer et al. 2014) vs high damp/plastic-rich smoldering ~25.0 (Jayarathne et al. 2018; Stockwell et al. 2016)
+# Open-burning PM2.5 emission factor sensitivity bounds (kg/t DRY burned):
+# Low flaming ~7.0 vs baseline dry-mass 9.8 (Wiedinmyer et al. 2014) vs high damp/smoldering sensitivity ~25.0 (Jayarathne et al. 2018; Stockwell et al. 2016)
 PM25_OPEN_BURN_EF_RANGE_KG_PER_TON: dict[str, float] = {
     "low_flaming": 7.0,
     "base_wiedinmyer": 9.8,
     "high_smoldering_damp": 25.0,
 }
+# Screening-level controlled-stack WTE PM2.5 nominal default (varies by APCD/ESP/baghouse technology)
 WTE_PM25_KG_PER_TON: float = 0.02
 
 F_CH4: float = 0.50
@@ -153,7 +156,11 @@ VIENTIANE_PRESETS: dict[str, dict[str, object]] = {
         "landfill_mcf_key": "unmanaged_deep",
         "landfill_ox_key": "unmanaged",
         "lfg_capture_efficiency": 0.0,
-        "source": "GGGI Vientiane Strategy (2021), JICA Data Collection Survey, WB PWMP P510198 (2024-2025)",
+        "source": "GGGI Vientiane Strategy (2021/2024 proj.), JICA Survey, WB PWMP P510198 (2024-2025)",
+        "provenance_notes": {
+            "measured_or_published": "Prefecture area 3,920 km2, GGGI 2024 proj. 1,167 t/d & 1,028,914 pop; GGGI 2020 31% hh contracted, PWMP 44% reaching KM32 at ~400 t/d (5-7 yr = 0.73-1.02 Mt); GGGI 44.3% food, 22.7% combined garden+wood.",
+            "scenario_assumptions": "Post-recovery formal_collection_rate=0.40; KM32 remaining=1.05 Mt upper-range scenario assumption; garden/wood split (0.167/0.060); textiles=0.04; open_burn_share=0.55; Phase-2 1.50 Mt Yr2 (vs PWMP 1.15M m3 design).",
+        },
     },
     "vientiane_urban_core_field_2024": {
         "name": "Vientiane 4-District Urban Core (Field 2024, Scope 3 KM32 Export)",
@@ -187,7 +194,11 @@ VIENTIANE_PRESETS: dict[str, dict[str, object]] = {
         "landfill_mcf_key": "unmanaged_deep",
         "landfill_ox_key": "unmanaged",
         "lfg_capture_efficiency": 0.0,
-        "source": "Urban Core scaled from GGGI 2024 & VCOMS core service area; exports landfill CH4 to KM32 (Scope 3)",
+        "source": "4-District Urban Core scaled from GGGI 2024 & PWMP 49% inner-city service coverage; Scope 3 export to KM32",
+        "provenance_notes": {
+            "measured_or_published": "4-district area ~348 km2; PWMP inner-city service coverage 49%.",
+            "scenario_assumptions": "431 t/d scaled by 380,000/1,028,914 of prefecture GGGI load; post-recovery collection=0.65; proportional KM32 cap allocation=390,000 t.",
+        },
     },
     "vientiane_wb2015_legacy": {
         "name": "Vientiane Capital (WB What a Waste 2.0 2015 Baseline)",
@@ -221,6 +232,10 @@ VIENTIANE_PRESETS: dict[str, dict[str, object]] = {
         "landfill_mcf_key": "unmanaged_deep",
         "landfill_ox_key": "unmanaged",
         "lfg_capture_efficiency": 0.0,
-        "source": "World Bank What a Waste 2.0 city survey (v1.7 bridge reference)",
+        "source": "World Bank What a Waste 2.0 / 2011 Vientiane study historical baseline (v1.7 bridge reference)",
+        "provenance_notes": {
+            "measured_or_published": "637 t/d legacy study load; 48% service coverage.",
+            "scenario_assumptions": "Open-burn 45% proxy; unbounded landfill capacity.",
+        },
     },
 }

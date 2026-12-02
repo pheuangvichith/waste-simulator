@@ -1,12 +1,12 @@
 {
   "preset_id": "luang_prabang_urban_2024",
-  "name": "Luang Prabang Urban Core (WB / ADB-CDIA / JICA Field Baseline)",
+  "name": "Luang Prabang Urban Core (ADB 2022 / JICA / KM8 Baseline)",
   "spatial_scale": "urban_district",
   "area_km2": 110.0,
   "lat": 19.8833,
   "lon": 102.1347,
   "population": 90000,
-  "msw_tons_per_day": 64.0,
+  "msw_tons_per_day": 119.0,
   "growth_rate": 0.025,
   "per_capita_growth": 0.010,
   "hist_growth_rate": 0.025,
@@ -40,5 +40,9 @@
   "landfill_mcf_key": "unmanaged_deep",
   "landfill_ox_key": "unmanaged",
   "base_lfg_capture_efficiency": 0.0,
-  "source": "World Bank Lao PDR SWM Assessment, ADB/CDIA Luang Prabang, JICA MSW Survey (~64 t/d, KM8 dumpsite)"
+  "source": "ADB IEE (2022, 119 t/d incl. tourism; KM8 ~80 t/d receipts), JICA MSW Survey (2014), WB Lao Assessment (older 64 t/d in 8 km2)",
+  "provenance": {
+    "measured_or_published": "ADB 2022 urban generation 119 t/d (incl. tourism) & KM8 receipts ~29,300 t/yr (~80 t/d, 2017-2021); ADB 2015 urban pop ~90,000; JICA 2014 survey 30% combined woody/green.",
+    "scenario_assumptions": "Service catchment area 110 km2 (vs WB 8 km2 municipal core); 2014 garden+wood 30% split as 20%/10%; formal_collection_rate=0.72 premises-proxy; KM8 remaining=180,000 t unverified scenario assumption; older WB load=64 t/d."
+  }
 }

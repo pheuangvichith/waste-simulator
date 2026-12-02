@@ -74,6 +74,7 @@ export interface CityProfile {
   landfill_ox_key: string;
   base_lfg_capture_efficiency: number;
   open_dump_mcf_key: string;
+  provenance?: Record<string, string>;
 }
 
 export interface PolicyScenario {
@@ -147,6 +148,8 @@ export interface TrajectoryPoint {
   ghg_4a_landfill_t_co2e: number;
   ghg_4a_open_dump_t_co2e: number;
   ghg_4b_bio_t_co2e: number;
+  ghg_4c_open_burn_t_co2e: number;
+  ghg_wte_energy_t_co2e: number;
   ghg_4c_thermal_t_co2e: number;
   total_ghg_t_co2e: number;
   cumulative_ghg_t_co2e: number;
@@ -289,11 +292,27 @@ export interface V2ModelBundle {
       gwp_profile: string;
       climate_source: string;
       spin_up_mode: SpinUpMode;
+      sector_boundary?: string;
       eurostat_history_applied_n: number;
       zero_fit_pearson_r_log1p: number;
       zero_fit_r2_log1p: number;
       zero_fit_median_ape_pct: number;
       zero_fit_median_pred_over_actual_ratio: number;
+      direct_system_incl_wte_sensitivity?: {
+        zero_fit_pearson_r_log1p: number;
+        zero_fit_r2_log1p: number;
+        zero_fit_median_ape_pct: number;
+        zero_fit_median_pred_over_actual_ratio: number;
+      };
+      scale_baselines?: {
+        raw_density_r2: number;
+        raw_total_ghg_r2: number;
+        per_ton_msw_r2: number;
+        fixed_0_5_intensity_r2_log1p: number;
+        scope_note: string;
+      };
+      flag_definitions?: Record<string, string>;
+      eurostat_pre1995_examples?: Record<string, number | null>;
       input_provenance_subset: {
         role: string;
         criterion: string;

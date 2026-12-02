@@ -15,15 +15,17 @@ from .dynamics import CityProfile, PolicyScenario, SimulationOutput, WasteDynami
 def _scale_city_scenario_capacity(
     city: CityProfile,
     scenario: PolicyScenario,
-    cap_mult: float,
+    legacy_cap_mult: float,
+    sanitary_cap_mult: float | None = None,
 ) -> tuple[CityProfile, PolicyScenario]:
+    san_mult = legacy_cap_mult if sanitary_cap_mult is None else sanitary_cap_mult
     c2 = (
-        replace(city, landfill_remaining_capacity_tons=max(city.landfill_remaining_capacity_tons * cap_mult, 0.0))
+        replace(city, landfill_remaining_capacity_tons=max(city.landfill_remaining_capacity_tons * legacy_cap_mult, 0.0))
         if city.landfill_remaining_capacity_tons is not None
         else city
     )
     s2 = (
-        replace(scenario, expansion_capacity_tons=max(scenario.expansion_capacity_tons * cap_mult, 0.0))
+        replace(scenario, expansion_capacity_tons=max(scenario.expansion_capacity_tons * san_mult, 0.0))
         if scenario.expansion_capacity_tons > 0.0
         else scenario
     )
@@ -169,19 +171,31 @@ def run_oat_tornado(
 
 
 def _compute_prcc(X: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Partial Rank Correlation Coefficient for each predictor column in X against y."""
+    """Partial Rank Correlation Coefficient for each predictor column in X against y (zero-variance safe)."""
     n, k = X.shape
+    if float(np.std(y)) < 1e-12:
+        return np.zeros(k, dtype=float)
     rx = np.column_stack([rankdata(X[:, j], method="average") for j in range(k)])
     ry = rankdata(y, method="average")
+    if float(np.std(ry)) < 1e-12:
+        return np.zeros(k, dtype=float)
 
     prccs = np.zeros(k, dtype=float)
+    ry_norm = float(np.linalg.norm(ry - float(np.mean(ry))))
     for j in range(k):
+        if float(np.std(rx[:, j])) < 1e-12:
+            prccs[j] = 0.0
+            continue
         others = [idx for idx in range(k) if idx != j]
         design = np.column_stack([np.ones(n), rx[:, others]]) if others else np.ones((n, 1))
         beta_x, *_ = np.linalg.lstsq(design, rx[:, j], rcond=None)
         beta_y, *_ = np.linalg.lstsq(design, ry, rcond=None)
         res_x = rx[:, j] - design @ beta_x
         res_y = ry - design @ beta_y
+        rx_norm = float(np.linalg.norm(rx[:, j] - float(np.mean(rx[:, j]))))
+        if float(np.linalg.norm(res_x)) < 1e-10 * rx_norm or float(np.linalg.norm(res_y)) < 1e-10 * ry_norm:
+            prccs[j] = 0.0
+            continue
         denom = float(np.linalg.norm(res_x) * np.linalg.norm(res_y))
         if denom < 1e-12:
             prccs[j] = 0.0
@@ -195,19 +209,25 @@ def _rank_target_drivers(
     driver_names: tuple[str, ...],
     y: np.ndarray,
 ) -> list[dict[str, Any]]:
+    y_var_ok = float(np.std(y)) >= 1e-12
     prccs = _compute_prcc(X, y)
     rows: list[dict[str, Any]] = []
     for j, name in enumerate(driver_names):
-        if float(np.std(y)) < 1e-12 or float(np.std(X[:, j])) < 1e-12:
+        col_var_ok = float(np.std(X[:, j])) >= 1e-12
+        defined = bool(y_var_ok and col_var_ok)
+        if not defined:
             rho = 0.0
+            prcc_val = 0.0
         else:
             rho_raw = float(spearmanr(X[:, j], y).statistic)
             rho = 0.0 if not math.isfinite(rho_raw) else rho_raw
+            prcc_val = float(prccs[j])
         rows.append(
             {
                 "driver": name,
                 "spearman_rho": round(rho, 4),
-                "prcc": round(float(prccs[j]), 4),
+                "prcc": round(prcc_val, 4),
+                "defined": defined,
             }
         )
     rows.sort(key=lambda r: abs(r["prcc"]), reverse=True)
@@ -222,7 +242,7 @@ def run_rank_sensitivity(
     n_paths: int = 200,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Monte Carlo global rank sensitivity (Spearman rho + PRCC) across 6 uncertain drivers."""
+    """Monte Carlo global rank sensitivity (Spearman rho + PRCC) with decoupled legacy/sanitary capacity uncertainty."""
     rng = np.random.default_rng(seed)
     g = city.growth_rate if scenario.growth_rate is None else scenario.growth_rate
     c = city.per_capita_growth if scenario.per_capita_growth is None else scenario.per_capita_growth
@@ -233,7 +253,8 @@ def run_rank_sensitivity(
         "doc_f_mult",
         "open_burn_mult",
         "ef_pm25_mult",
-        "capacity_mult",
+        "legacy_cap_mult",
+        "sanitary_cap_mult",
         "mean_realized_growth",
     )
     X = np.zeros((n_paths, len(driver_names)), dtype=float)
@@ -241,18 +262,24 @@ def run_rank_sensitivity(
     y_dry = np.zeros(n_paths, dtype=float)
     y_ov = np.zeros(n_paths, dtype=float)
 
+    has_legacy_cap = city.landfill_remaining_capacity_tons is not None
+    has_sanitary_cap = (
+        scenario.capacity_expansion_year is not None and scenario.expansion_capacity_tons > 0.0
+    )
+
     for i in range(n_paths):
         k_m = float(np.clip(rng.normal(1.0, 0.20), 0.50, 1.60))
         df_m = float(np.clip(rng.normal(1.0, 0.15), 0.65, 1.35))
         ob_m = float(np.clip(rng.normal(1.0, 0.20), 0.40, 1.60))
         pm_m = float(np.clip(math.exp(rng.normal(0.0, 0.35)), 0.40, 2.50))
-        cap_m = float(np.clip(rng.normal(1.0, 0.15), 0.70, 1.30))
+        leg_cap_m = float(np.clip(rng.normal(1.0, 0.15), 0.70, 1.30)) if has_legacy_cap else 1.0
+        san_cap_m = float(np.clip(rng.normal(1.0, 0.15), 0.70, 1.30)) if has_sanitary_cap else 1.0
 
         annual_g = rng.normal(mu_g, 0.015, size=years)
         jumps = (rng.random(size=years) < 0.069) * rng.normal(0.0, 0.045, size=years)
         g_seq = (annual_g + jumps).tolist()
 
-        c_i, s_i = _scale_city_scenario_capacity(city, scenario, cap_m)
+        c_i, s_i = _scale_city_scenario_capacity(city, scenario, leg_cap_m, san_cap_m)
         out = model.simulate(
             c_i,
             s_i,
@@ -264,7 +291,7 @@ def run_rank_sensitivity(
             growth_overrides=g_seq,
         )
         ghg_val, dry_val, ov_val = _eval_outcomes(out)
-        X[i, :] = [k_m, df_m, ob_m, pm_m, cap_m, float(np.mean(g_seq))]
+        X[i, :] = [k_m, df_m, ob_m, pm_m, leg_cap_m, san_cap_m, float(np.mean(g_seq))]
         y_ghg[i] = ghg_val
         y_dry[i] = dry_val
         y_ov[i] = ov_val

@@ -24,8 +24,8 @@ class TestWebV2TypeScriptParity(unittest.TestCase):
 
         self.assertIsNone(re.search(r":\s*-0\.0(?=[,\s}])", raw))
         bundle = json.loads(raw)
-        self.assertEqual(bundle["meta"]["model_version"], "2.1.0")
-        self.assertEqual(bundle["meta"]["schema_version"], "2.1.0")
+        self.assertEqual(bundle["meta"]["model_version"], "2.2.0")
+        self.assertEqual(bundle["meta"]["schema_version"], "2.2.0")
         self.assertEqual(bundle["validation_126"]["summary"]["n_countries"], 126)
         self.assertEqual(len(bundle["validation_126"]["countries"]), 126)
         self.assertEqual(len(bundle["global_10_cities"]["cities"]), 10)
@@ -116,6 +116,10 @@ process.stdout.write(JSON.stringify(results));
             "cumulative_ghg_t_co2e",
             "ghg_4a_landfill_legacy_t_co2e",
             "ghg_4a_landfill_sanitary_t_co2e",
+            "ghg_4c_open_burn_t_co2e",
+            "ghg_wte_energy_t_co2e",
+            "pm25_loading_kg_km2_yr",
+            "pm25_box_delta_c_ug_m3",
             "pm25_box_dry_peak_delta_c_ug_m3",
             "overflow_tons_yr",
             "remaining_capacity_tons",
@@ -124,6 +128,7 @@ process.stdout.write(JSON.stringify(results));
         )
         for py_case, ts_case in zip(py_expected, ts_results):
             tag = py_case["tag"]
+            self.assertEqual(len(ts_case["trajectory"]), len(py_case["trajectory"]), msg=f"{tag} traj len")
             self.assertEqual(ts_case["first_overflow_year"], py_case["first_overflow_year"], msg=tag)
             self.assertAlmostEqual(
                 ts_case["cumulative_ghg_t_co2e"],
@@ -138,9 +143,125 @@ process.stdout.write(JSON.stringify(results));
                     tv = ts_pt[k]
                     if pv is None:
                         self.assertIsNone(tv, msg=f"{tag} yr={yr} {k}")
+                    elif "ug_m3" in k:
+                        tol = max(1e-3, abs(pv) * 5e-4)
+                        self.assertAlmostEqual(tv, pv, delta=tol, msg=f"{tag} yr={yr} {k}: {tv} vs {pv}")
                     else:
                         tol = max(0.5, abs(pv) * 5e-4)
                         self.assertAlmostEqual(tv, pv, delta=tol, msg=f"{tag} yr={yr} {k}: {tv} vs {pv}")
+
+    def test_typescript_validation_and_zero_capacity_parity(self) -> None:
+        mass_ts = ROOT / "web-simulator" / "src" / "engine" / "v2" / "massBalance.ts"
+        dynamics_ts = ROOT / "web-simulator" / "src" / "engine" / "v2" / "dynamics.ts"
+        bundle_path = ROOT / "web-simulator" / "src" / "data" / "v2_model_bundle.json"
+        bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+        base_city = bundle["city_presets"]["vientiane_prefecture_field_2024"]
+        base_sc = bundle["scenarios"]["bau_km32_overflow"]
+
+        ts_script = f"""
+import {{ allocateWasteMass, validateComposition }} from {json.dumps(mass_ts.as_uri())};
+import {{ WasteDynamicModel }} from {json.dumps(dynamics_ts.as_uri())};
+
+let threw90 = false;
+try {{
+  validateComposition({{ food: 0.9, garden: 0, paper: 0, wood: 0, textiles: 0, plastic: 0, other_inert: 0 }});
+}} catch {{
+  threw90 = true;
+}}
+
+let threwBio = false;
+try {{
+  allocateWasteMass(100, {{ food: 1, garden: 0, paper: 0, wood: 0, textiles: 0, plastic: 0, other_inert: 0 }}, {{
+    formal_collection_rate: 1.0,
+    informal_capture: {{}},
+    food_animal_feed_share: 0.0,
+    compost_share_of_collected_bio: 0.7,
+    ad_share_of_collected_bio: 0.6,
+    wte_share_of_collected_residual: 0.0,
+    open_burn_share_of_uncollected: 0.0,
+    overflow_burn_share: 0.0,
+  }}, null);
+}} catch {{
+  threwBio = true;
+}}
+
+let threwUnknown = false;
+try {{
+  validateComposition({{ food: 1.0, garden: 0, paper: 0, wood: 0, textiles: 0, plastic: 0, other_inert: 0, bogus: 0 }});
+}} catch {{
+  threwUnknown = true;
+}}
+
+const alloc100k = allocateWasteMass(
+  100003,
+  {{ food: 1, garden: 0, paper: 0, wood: 0, textiles: 0, plastic: 0, other_inert: 0 }},
+  {{
+    formal_collection_rate: 1.0,
+    informal_capture: {{}},
+    food_animal_feed_share: 0.0,
+    compost_share_of_collected_bio: 0.2,
+    ad_share_of_collected_bio: 0.8,
+    wte_share_of_collected_residual: 0.0,
+    open_burn_share_of_uncollected: 0.0,
+    overflow_burn_share: 0.0,
+  }},
+  null,
+);
+
+const city = {{ ...{json.dumps(base_city)}, landfill_remaining_capacity_tons: null }};
+const sc = {{
+  ...{json.dumps(base_sc)},
+  target_routing: {{ ...{json.dumps(base_city)}.base_routing, formal_collection_rate: 1.0 }},
+  ramp_years: 0,
+  capacity_expansion_year: 0,
+  expansion_capacity_tons: 0.0,
+  legacy_closure_policy: "close_on_expansion",
+}};
+const out = new WasteDynamicModel("AR5", 0, "piecewise").simulate(city, sc, 2);
+const scPosT0 = {{
+  ...sc,
+  expansion_capacity_tons: 1.0,
+}};
+const outPosT0 = new WasteDynamicModel("AR5", 0, "piecewise").simulate(city, scPosT0, 1);
+process.stdout.write(JSON.stringify({{
+  threw90,
+  threwBio,
+  threwUnknown,
+  alloc100k_landfilled: alloc100k.total_landfilled_tons,
+  yr0_landfilled: out.trajectory[0].landfilled_tons_yr,
+  yr1_landfilled: out.trajectory[1].landfilled_tons_yr,
+  yr1_san_ghg: out.trajectory[1].ghg_4a_landfill_sanitary_t_co2e,
+  yr1_overflow: out.trajectory[1].overflow_tons_yr,
+  yr1_rem_cap: out.trajectory[1].remaining_capacity_tons,
+  pos_t0_landfilled: outPosT0.trajectory[0].landfilled_tons_yr,
+  pos_t0_rem_cap: outPosT0.trajectory[0].remaining_capacity_tons,
+  pos_t0_first_ov: outPosT0.first_overflow_year,
+}}));
+"""
+        with tempfile.TemporaryDirectory() as tmpd:
+            p = Path(tmpd) / "val_check.ts"
+            p.write_text(ts_script, encoding="utf-8")
+            proc = subprocess.run(
+                ["node", "--experimental-strip-types", str(p)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            res = json.loads(proc.stdout)
+
+        self.assertTrue(res["threw90"])
+        self.assertTrue(res["threwBio"])
+        self.assertTrue(res["threwUnknown"])
+        self.assertEqual(res["alloc100k_landfilled"], 0.0)
+        self.assertEqual(res["yr0_landfilled"], 0.0)
+        self.assertEqual(res["yr1_landfilled"], 0.0)
+        self.assertEqual(res["yr1_san_ghg"], 0.0)
+        self.assertGreater(res["yr1_overflow"], 0.0)
+        self.assertEqual(res["yr1_rem_cap"], 0.0)
+        self.assertAlmostEqual(res["pos_t0_landfilled"], 1.0, places=3)
+        self.assertEqual(res["pos_t0_rem_cap"], 0.0)
+        self.assertEqual(res["pos_t0_first_ov"], 0)
 
 
 if __name__ == "__main__":

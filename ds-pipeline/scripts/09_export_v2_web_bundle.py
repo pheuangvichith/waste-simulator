@@ -47,6 +47,7 @@ from waste_model.benchmark import _evaluate_126_countries  # noqa: E402
 from waste_model.cli import (  # noqa: E402
     _collect_dataset_checksums,
     _get_git_commit,
+    _get_git_dirty,
     _get_package_versions,
 )
 from waste_model.config import (  # noqa: E402
@@ -86,66 +87,6 @@ def _sanitize_json(obj: Any) -> Any:
     return obj
 
 
-def _stochastic_with_annual_fan(
-    model: WasteDynamicModel,
-    city: CityProfile,
-    scenario: PolicyScenario,
-    years: int = 15,
-    n_paths: int = 150,
-    seed: int = 42,
-) -> dict[str, Any]:
-    """Compute scalar stochastic summary plus per-year P05/P50/P95 GHG density fan."""
-    rng = np.random.default_rng(seed)
-    g = city.growth_rate if scenario.growth_rate is None else scenario.growth_rate
-    c = city.per_capita_growth if scenario.per_capita_growth is None else scenario.per_capita_growth
-    mu_g = (1.0 + g) * (1.0 + c) - 1.0
-
-    ghg_dens = np.zeros((n_paths, years + 1), dtype=float)
-    pm25_dry = np.zeros((n_paths, years + 1), dtype=float)
-    overflow_years: list[int] = []
-
-    for i in range(n_paths):
-        k_m = float(np.clip(rng.normal(1.0, 0.20), 0.50, 1.60))
-        df_m = float(np.clip(rng.normal(1.0, 0.15), 0.65, 1.35))
-        ob_m = float(np.clip(rng.normal(1.0, 0.20), 0.40, 1.60))
-        pm_m = float(np.clip(math.exp(rng.normal(0.0, 0.35)), 0.40, 2.50))
-
-        annual_g = rng.normal(mu_g, 0.015, size=years)
-        jumps = (rng.random(size=years) < 0.069) * rng.normal(0.0, 0.045, size=years)
-        g_seq = (annual_g + jumps).tolist()
-
-        out = model.simulate(
-            city,
-            scenario,
-            years=years,
-            k_mult=k_m,
-            doc_f_mult=df_m,
-            open_burn_mult=ob_m,
-            ef_pm25_mult=pm_m,
-            growth_overrides=g_seq,
-        )
-        ghg_dens[i, :] = [pt["ghg_density_t_km2_yr"] for pt in out.trajectory]
-        pm25_dry[i, :] = [pt["pm25_box_dry_peak_delta_c_ug_m3"] for pt in out.trajectory]
-        if out.first_overflow_year is not None:
-            overflow_years.append(out.first_overflow_year)
-
-    return {
-        "n_paths": n_paths,
-        "seed": seed,
-        "prob_capacity_overflow": round(len(overflow_years) / float(n_paths), 4),
-        "median_overflow_year": float(np.median(overflow_years)) if overflow_years else None,
-        "yr15_ghg_density_p05": round(float(np.percentile(ghg_dens[:, -1], 5)), 3),
-        "yr15_ghg_density_p50": round(float(np.percentile(ghg_dens[:, -1], 50)), 3),
-        "yr15_ghg_density_p95": round(float(np.percentile(ghg_dens[:, -1], 95)), 3),
-        "yr15_dry_peak_dc_p05": round(float(np.percentile(pm25_dry[:, -1], 5)), 4),
-        "yr15_dry_peak_dc_p50": round(float(np.percentile(pm25_dry[:, -1], 50)), 4),
-        "yr15_dry_peak_dc_p95": round(float(np.percentile(pm25_dry[:, -1], 95)), 4),
-        "annual_ghg_density_p05": [round(float(x), 3) for x in np.percentile(ghg_dens, 5, axis=0)],
-        "annual_ghg_density_p50": [round(float(x), 3) for x in np.percentile(ghg_dens, 50, axis=0)],
-        "annual_ghg_density_p95": [round(float(x), 3) for x in np.percentile(ghg_dens, 95, axis=0)],
-    }
-
-
 def main() -> None:
     clean_csv = DS_PIPELINE / "data" / "processed" / "clean_merged_dataset.csv"
     coords_json = DS_PIPELINE / "data" / "processed" / "country_coords.json"
@@ -165,7 +106,7 @@ def main() -> None:
         "luang_prabang_urban_2024": CityProfile.from_json(lp_city_json).to_dict(),
     }
 
-    # Precompute Vientiane Prefecture (5 scenarios x stochastic fan + OAT + PRCC)
+    # Precompute Vientiane Prefecture (5 scenarios x joint stochastic fan + OAT + PRCC)
     vte_city = CityProfile.from_preset("vientiane_prefecture_field_2024")
     precomputed_vientiane: dict[str, Any] = {}
     for sk, sc in VIENTIANE_SCENARIOS.items():
@@ -181,7 +122,15 @@ def main() -> None:
             "cumulative_overflow_tons": out.cumulative_overflow_tons,
             "multi_denominator_yr_end": compute_multi_denominator_profile(out, -1),
             "trajectory": out.trajectory,
-            "stochastic": _stochastic_with_annual_fan(model, vte_city, sc, years=15, n_paths=150, seed=42),
+            "stochastic": model.run_stochastic(
+                vte_city,
+                sc,
+                years=15,
+                n_paths=150,
+                seed=42,
+                include_capacity_uncertainty=True,
+                return_annual_fan=True,
+            ),
             "sensitivity_oat_tornado": run_oat_tornado(model, vte_city, sc, years=15),
             "sensitivity_rank_prcc": run_rank_sensitivity(model, vte_city, sc, years=15, n_paths=150, seed=42),
         }
@@ -261,6 +210,7 @@ def main() -> None:
             "schema_version": SCHEMA_VERSION,
             "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "git_commit": _get_git_commit(ROOT_DIR),
+            "git_dirty": _get_git_dirty(ROOT_DIR),
             "package_versions": _get_package_versions(),
             "dataset_checksums": _collect_dataset_checksums(ROOT_DIR),
             "primary_validation_metric": "All 126 countries (zero statistical parameter fitting)",
@@ -322,7 +272,7 @@ def main() -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     serialized = json.dumps(clean_bundle, indent=2, allow_nan=False) + "\n"
     out_path.write_text(serialized, encoding="utf-8")
-    print(f"[OK] Exported v2.1.0 web bundle -> {out_path} ({len(serialized):,} bytes)")
+    print(f"[OK] Exported v{MODEL_VERSION} web bundle -> {out_path} ({len(serialized):,} bytes)")
 
 
 if __name__ == "__main__":

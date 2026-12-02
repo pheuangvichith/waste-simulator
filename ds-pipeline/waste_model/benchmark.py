@@ -174,13 +174,16 @@ def _build_eurostat_spinup_fn(
     series: dict[str, float],
     base_year: int = 2018,
 ) -> Callable[[int], TreatmentRouting]:
+    filtered_series = {str(k): float(v) for k, v in series.items() if int(k) <= base_year}
+    if not filtered_series:
+        raise ValueError(f"Eurostat history has no observations <= base_year={base_year}")
     rec_frac = sum(comp[f] * base_routing.informal_capture.get(f, 0.0) for f in FRACTION_ORDER)
     bio_share = comp["food"] + comp["garden"]
     bio_rec_rate = base_routing.compost_share_of_collected_bio + base_routing.ad_share_of_collected_bio
     bio_rec_frac = bio_share * bio_rec_rate
 
     def _routing_u(u: int) -> TreatmentRouting:
-        lf_target = min(max(_interp_year_series(series, base_year + u), 0.0), 1.0)
+        lf_target = min(max(_interp_year_series(filtered_series, base_year + u), 0.0), 1.0)
         rem_budget = max(1.0 - lf_target, 0.0)
         tot_recovery = rec_frac + bio_rec_frac
         scale = min(1.0, rem_budget / tot_recovery) if tot_recovery > 1e-6 else 1.0
@@ -247,6 +250,9 @@ def _evaluate_126_countries(
 
     y_actual: list[float] = []
     y_pred: list[float] = []
+    y_pred_incl_wte: list[float] = []
+    msw_totals: list[float] = []
+    area_totals: list[float] = []
     per_country: list[dict[str, Any]] = []
     qc_flags_list: list[dict[str, Any]] = []
     input_prov_flags: list[bool] = []
@@ -288,7 +294,7 @@ def _evaluate_126_countries(
         # 1) Separate material recycling (plastic/paper/inert/textiles) vs biological (food+garden -> compost/AD)
         #    and separate formal disposal (pct_landfill + bio + WTE) from generic collection_rate.
         rec_pool_share = max(comp["plastic"] + comp["paper"] + comp["other_inert"] + comp["textiles"], 1e-6)
-        rec_capture = min(pct_mat_rec / rec_pool_share, 0.95)
+        rec_capture = min(pct_mat_rec / rec_pool_share, 1.0)
         inf_cap = {k: rec_capture for k in ("plastic", "paper", "other_inert", "textiles")}
         actual_rec = rec_capture * rec_pool_share
 
@@ -307,8 +313,8 @@ def _evaluate_126_countries(
             raw_comp = pct_compost / bio_denom
             raw_ad = pct_ad / bio_denom
             tot_bio_rate = raw_comp + raw_ad
-            if tot_bio_rate > 0.95:
-                scale_bio = 0.95 / tot_bio_rate
+            if tot_bio_rate > 1.0:
+                scale_bio = 1.0 / tot_bio_rate
                 compost_of_bio = raw_comp * scale_bio
                 ad_of_bio = raw_ad * scale_bio
             else:
@@ -320,7 +326,7 @@ def _evaluate_126_countries(
 
         actual_bio_treated = coll_rem * bio_share * (compost_of_bio + ad_of_bio)
         coll_non_bio = max(coll_rem * rem_after_rec - actual_bio_treated, 1e-6)
-        wte_of_res = min(pct_inc / coll_non_bio, 0.95) if coll_rem > 1e-6 else 0.0
+        wte_of_res = min(pct_inc / coll_non_bio, 1.0) if coll_rem > 1e-6 else 0.0
 
         # 2) On unlandfilled remainder: split open burning, IPCC rural aerobic scattered (MCF=0), and shallow dumps
         # Only truly UNCOLLECTED rural waste scatters aerobically; waste picked up by municipal trucks enters shallow dumps (MCF=0.40).
@@ -368,14 +374,21 @@ def _evaluate_126_countries(
         )
 
         hist_fn = None
-        if iso in eurostat_countries and eurostat_countries[iso]:
+        if iso in eurostat_countries and any(int(y) <= 2018 for y in eurostat_countries[iso]):
             hist_fn = _build_eurostat_spinup_fn(routing, comp, eurostat_countries[iso], base_year=2018)
             eurostat_applied_n += 1
 
         sc = PolicyScenario(scenario_id="steady", label="Steady", target_routing=routing, ramp_years=1, ramp_mode="linear")
         out = model.simulate(city, sc, years=0, historical_routing_fn=hist_fn)
-        pred_val = float(out.trajectory[0]["ghg_density_t_km2_yr"])
+        pred_incl_wte_val = float(out.trajectory[0]["ghg_density_t_km2_yr"])
+        # EDGAR solid-waste target covers IPCC Waste 4.A-4.C (excludes 1.A WTE with energy recovery)
+        pred_val = round(
+            max(float(out.trajectory[0]["total_ghg_t_co2e"]) - float(out.trajectory[0]["ghg_wte_energy_t_co2e"]), 0.0)
+            / max(area_km2, 1e-6),
+            4,
+        )
         act_val = float(row["solid_waste_ghg_t_km2_yr"])
+        realized_lf_share = float(out.trajectory[0]["landfilled_tons_yr"]) / max(msw_tons_yr, 1e-6)
 
         edgar_per_ton = (act_val * area_km2) / max(msw_tons_yr, 1e-6)
         c_flags: list[str] = []
@@ -394,6 +407,9 @@ def _evaluate_126_countries(
 
         y_actual.append(act_val)
         y_pred.append(pred_val)
+        y_pred_incl_wte.append(pred_incl_wte_val)
+        msw_totals.append(msw_tons_yr)
+        area_totals.append(area_km2)
         input_prov_flags.append(bool(has_observed_comp))
         per_country.append(
             {
@@ -407,12 +423,37 @@ def _evaluate_126_countries(
                 "qc_flagged": len(c_flags) > 0,
                 "qc_flags": c_flags,
                 "has_observed_comp": bool(has_observed_comp),
+                "reported_landfill_share": round(pct_lf, 4),
+                "realized_landfill_share": round(realized_lf_share, 4),
             }
         )
 
     act_arr = np.asarray(y_actual, dtype=float)
     pred_arr = np.asarray(y_pred, dtype=float)
+    pred_incl_wte_arr = np.asarray(y_pred_incl_wte, dtype=float)
+    msw_arr = np.asarray(msw_totals, dtype=float)
+    area_arr = np.asarray(area_totals, dtype=float)
     all_metrics = _compute_regression_metrics(act_arr, pred_arr)
+    direct_system_incl_wte = _compute_regression_metrics(act_arr, pred_incl_wte_arr)
+
+    act_total_arr = act_arr * area_arr
+    pred_total_arr = pred_arr * area_arr
+    act_per_ton = act_total_arr / np.maximum(msw_arr, 1e-6)
+    pred_per_ton = pred_total_arr / np.maximum(msw_arr, 1e-6)
+    msw_density_arr = msw_arr / np.maximum(area_arr, 1e-6)
+    fixed_05_density = 0.5 * msw_density_arr
+    scale_baselines = {
+        "raw_density_r2": round(float(r2_score(act_arr, pred_arr)), 4),
+        "raw_total_ghg_r2": round(float(r2_score(act_total_arr, pred_total_arr)), 4),
+        "per_ton_msw_r2": round(float(r2_score(act_per_ton, pred_per_ton)), 4),
+        "fixed_0_5_intensity_r2_log1p": round(
+            float(r2_score(np.log1p(act_arr), np.log1p(fixed_05_density))), 4
+        ),
+        "scope_note": (
+            "All 126 zero-fit R2(log1p) reflects cross-sectional spatial inventory agreement driven substantially by "
+            "waste volume/density and shared IPCC FOD/World Bank/Eurostat lineage with EDGAR; per-ton intensity skill is low."
+        ),
+    }
 
     input_prov_mask = np.asarray(input_prov_flags, dtype=bool)
     input_prov_n = int(np.sum(input_prov_mask))
@@ -449,8 +490,15 @@ def _evaluate_126_countries(
         "gwp_profile": gwp_profile,
         "climate_source": climate_source,
         "spin_up_mode": spin_up_mode,
+        "sector_boundary": "IPCC Waste 4.A-4.C (excludes 1.A WTE energy recovery)",
         "eurostat_history_applied_n": eurostat_applied_n,
         **all_metrics,
+        "direct_system_incl_wte_sensitivity": direct_system_incl_wte,
+        "scale_baselines": scale_baselines,
+        "flag_definitions": {
+            "edgar_exceeds_msw_carbon_ceiling": "Plausibility screen: EDGAR AR5 solid-waste GHG > 2.0 t CO2e/t MSW (not an absolute physical impossibility cap; pure plastic open-burning exceeds 2.0 t/t).",
+            "hic_unreported_disposal_vs_low_edgar": "HIC row with <1% reported landfill & incineration yet EDGAR < 0.15 t CO2e/t MSW.",
+        },
         "input_provenance_subset": {
             "role": "input_only_provenance_subset",
             "criterion": (
@@ -472,6 +520,10 @@ def _evaluate_126_countries(
         "leave_one_flag_group_out": leave_one_flag_group_out,
         "data_quality_flags": qc_flags_list,
         "laos_check": lao_row,
+        "eurostat_pre1995_examples": {
+            iso: next((r["ratio"] for r in per_country if r["iso3"] == iso), None)
+            for iso in ("SWE", "FIN", "NLD")
+        },
         "by_ipcc_climate_zone": _stratify_errors(per_country, "ipcc_zone"),
         "by_income_tier": _stratify_errors(per_country, "income_id"),
         "top_5_overpredicted": list(reversed(by_ratio[-5:])),

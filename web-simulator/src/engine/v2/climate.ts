@@ -17,7 +17,7 @@ export function classifyIpccClimate(
     throw new Error(`Invalid climate parameters: mat_c=${matC}, map_mm=${mapMm}`);
   }
   if (matC > 20.0) {
-    return mapMm > 1000.0 ? "tropical_wet" : "tropical_dry";
+    return mapMm >= 1000.0 ? "tropical_wet" : "tropical_dry";
   }
   if (mapPetRatio !== null) {
     return mapPetRatio > 1.0 ? "temperate_boreal_wet" : "temperate_boreal_dry";
@@ -75,12 +75,17 @@ export function computeDrySeasonPeakBoxPm25(
   pm25LoadingKgKm2Yr: number,
   areaKm2: number,
   climate: ClimateProfile,
+  wtePm25LoadingKgKm2Yr = 0.0,
 ): BoxModelResult {
+  if (wtePm25LoadingKgKm2Yr < 0 || !Number.isFinite(wtePm25LoadingKgKm2Yr)) {
+    throw new Error(`Invalid wtePm25LoadingKgKm2Yr: ${wtePm25LoadingKgKm2Yr}`);
+  }
   const vcDry =
     climate.dry_season_vc_harmonic_m2_s !== null && climate.dry_season_vc_harmonic_m2_s !== undefined
       ? climate.dry_season_vc_harmonic_m2_s
       : climate.vc_harmonic_m2_s * 0.6;
-  const qPeak = pm25LoadingKgKm2Yr * climate.dry_season_burn_intensity_mult;
+  const qPeak =
+    pm25LoadingKgKm2Yr * climate.dry_season_burn_intensity_mult + wtePm25LoadingKgKm2Yr;
   const res = computeBoxModelPm25Increment(qPeak, areaKm2, vcDry);
   res.burn_intensity_mult = roundDigits(climate.dry_season_burn_intensity_mult, 2);
   return res;

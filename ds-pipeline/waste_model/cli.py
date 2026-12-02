@@ -15,6 +15,7 @@ from typing import Any
 
 from .benchmark import (
     compare_climate_sources_126,
+    compare_spinup_modes_126,
     compute_multi_denominator_profile,
     triangulate_laos_inventories,
     validate_physics_against_126_countries,
@@ -40,6 +41,19 @@ def _get_git_commit(root: Path) -> str:
         return "unknown"
 
 
+def _get_git_dirty(root: Path) -> bool:
+    try:
+        out = subprocess.check_output(
+            ["git", "status", "--porcelain"],
+            cwd=root,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        return bool(out.strip())
+    except Exception:
+        return False
+
+
 def _get_package_versions() -> dict[str, str]:
     pkgs = ("numpy", "pandas", "scikit-learn", "scipy")
     out: dict[str, str] = {}
@@ -56,9 +70,11 @@ def _collect_dataset_checksums(root: Path) -> dict[str, str]:
         "clean_merged_dataset.csv": root / "ds-pipeline" / "data" / "processed" / "clean_merged_dataset.csv",
         "country_coords.json": root / "ds-pipeline" / "data" / "processed" / "country_coords.json",
         "nasa_power_126_countries.json": root / "ds-pipeline" / "data" / "raw" / "nasa_power" / "nasa_power_126_countries.json",
+        "nasa_power_10_global_cities.json": root / "ds-pipeline" / "data" / "raw" / "nasa_power" / "nasa_power_10_global_cities.json",
         "eurostat_eu_landfill_history.json": root / "ds-pipeline" / "data" / "raw" / "eurostat" / "eurostat_eu_landfill_history.json",
         "climatetrace_lao_waste.json": root / "ds-pipeline" / "data" / "raw" / "climate_trace" / "climatetrace_lao_waste.json",
         "wb_what_a_waste_country.csv": root / "ds-pipeline" / "data" / "raw" / "worldbank_what_a_waste" / "wb_what_a_waste_country.csv",
+        "wb_what_a_waste_city.csv": root / "ds-pipeline" / "data" / "raw" / "worldbank_what_a_waste" / "wb_what_a_waste_city.csv",
     }
     checksums: dict[str, str] = {}
     for name, path in targets.items():
@@ -88,6 +104,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sensitivity", action="store_true", help="Run OAT Tornado + Spearman/PRCC rank sensitivity")
     parser.add_argument("--validate-126", action="store_true")
     parser.add_argument("--compare-climate-126", action="store_true", help="A/B compare proxy vs NASA POWER on 126 countries")
+    parser.add_argument("--compare-spinup-126", action="store_true", help="A/B compare piecewise vs constant 100-yr spin-up on 126 countries")
     parser.add_argument("--triangulate-lao", action="store_true")
     parser.add_argument("--compare-climates", action="store_true")
     parser.add_argument("--global-10-cities", action="store_true", help="Run 10-city global stress test (WB + NASA POWER)")
@@ -121,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
         "schema_version": SCHEMA_VERSION,
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "git_commit": _get_git_commit(root),
+        "git_dirty": _get_git_dirty(root),
         "python_version": platform.python_version(),
         "package_versions": _get_package_versions(),
         "dataset_checksums": _collect_dataset_checksums(root),
@@ -255,6 +273,22 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  By IPCC Zone: {npw['by_ipcc_climate_zone']}")
         print(f"  By Income   : {npw['by_income_tier']}")
         print(f"  Reclassified: {cmp126['reclassified_examples'][:6]}")
+
+    if args.compare_spinup_126:
+        spin126 = compare_spinup_modes_126(
+            clean_csv,
+            coords_json,
+            gwp_profile=args.gwp,
+            nasa_power_cache=nasa_cache if nasa_cache.exists() else None,
+            eurostat_cache=eurostat_cache if eurostat_cache.exists() else None,
+        )
+        report["spinup_comparison_126"] = spin126
+        print(
+            f"\n=== 126-Country A/B: Piecewise vs Constant 100-yr Spin-Up ==="
+            f"\n  Piecewise R2(log1p)={spin126['piecewise']['zero_fit_r2_log1p']:.4f} | "
+            f"Constant R2(log1p)={spin126['constant']['zero_fit_r2_log1p']:.4f} | "
+            f"Delta={spin126['delta_r2_log1p']:+.4f}"
+        )
 
     if args.triangulate_lao:
         tri = triangulate_laos_inventories(clean_csv, coords_json, ct_json, gwp_profile=args.gwp)
