@@ -6,8 +6,8 @@ import type {
   WasteFractionParams,
 } from "./types.ts";
 
-export const MODEL_VERSION = "2.1.0";
-export const SCHEMA_VERSION = "2.1.0";
+export const MODEL_VERSION = "2.2.0";
+export const SCHEMA_VERSION = "2.2.0";
 
 export const FRACTION_ORDER: readonly FractionKey[] = [
   "food",
@@ -33,8 +33,10 @@ export const GWP_PROFILES: Record<
   GwpProfile,
   { ch4_biogenic: number; ch4_fossil: number; n2o: number }
 > = {
+  // AR5 follows UNFCCC / EDGAR reporting convention (excludes AR5 Table 8.A.1 fossil CH4=30)
   AR5: { ch4_biogenic: 28.0, ch4_fossil: 28.0, n2o: 265.0 },
-  AR6: { ch4_biogenic: 27.0, ch4_fossil: 29.8, n2o: 273.0 },
+  // AR6 follows IPCC AR6 WGI Errata (Oct 2025) GWP100 values
+  AR6: { ch4_biogenic: 25.3, ch4_fossil: 28.1, n2o: 267.0 },
 };
 
 export const WASTE_FRACTIONS: Record<FractionKey, WasteFractionParams> = {

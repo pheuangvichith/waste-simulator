@@ -8,7 +8,7 @@ from typing import Any
 
 from .config import IPCC_K_RATES
 
-# Unit conversion: 1 kg / km2 / yr -> 1e-6 ug/m2 / 31,536,000 s = 3.170979e-5 ug / m2 / s
+# Unit conversion: 1 kg / km2 / yr -> 1e3 ug/m2 / 31,536,000 s = 3.170979e-5 ug / m2 / s
 _KG_KM2_YR_TO_UG_M2_S: float = 1e9 / (1e6 * 365.0 * 86400.0)
 
 
@@ -91,7 +91,7 @@ def classify_ipcc_climate(mat_c: float, map_mm: float, map_pet_ratio: float | No
     if not (math.isfinite(mat_c) and math.isfinite(map_mm)) or map_mm < 0.0:
         raise ValueError(f"Invalid climate parameters: mat_c={mat_c}, map_mm={map_mm}")
     if mat_c > 20.0:
-        return "tropical_wet" if map_mm > 1000.0 else "tropical_dry"
+        return "tropical_wet" if map_mm >= 1000.0 else "tropical_dry"
     if map_pet_ratio is not None:
         return "temperate_boreal_wet" if map_pet_ratio > 1.0 else "temperate_boreal_dry"
     # Standard annual P > ~450-500 mm proxy for MAP/PET > 1 when PET is unavailable in cool climates
@@ -147,18 +147,24 @@ def compute_dry_season_peak_box_pm25(
     pm25_loading_kg_km2_yr: float,
     area_km2: float,
     climate: ClimateProfile,
+    wte_pm25_loading_kg_km2_yr: float = 0.0,
 ) -> dict[str, Any]:
     """
     Screening-level seasonal dispersion sensitivity for dry-season inversion / stagnant valley conditions.
-    Applies dry-season harmonic Ventilation Coefficient and burn-intensity flux concentration
-    without modifying annual emitted mass (NOT a validated local ambient AQI monitor).
+    Applies dry-season harmonic Ventilation Coefficient and scales ONLY open-burning loading
+    with dry_season_burn_intensity_mult (keeping controlled WTE stack loading unscaled).
+    (NOT a validated local ambient AQI monitor.)
     """
+    if wte_pm25_loading_kg_km2_yr < 0.0 or not math.isfinite(wte_pm25_loading_kg_km2_yr):
+        raise ValueError(
+            f"wte_pm25_loading_kg_km2_yr must be finite >= 0, got {wte_pm25_loading_kg_km2_yr}"
+        )
     vc_dry = (
         climate.dry_season_vc_harmonic_m2_s
         if climate.dry_season_vc_harmonic_m2_s is not None
         else climate.vc_harmonic_m2_s * 0.6
     )
-    q_peak = pm25_loading_kg_km2_yr * climate.dry_season_burn_intensity_mult
+    q_peak = pm25_loading_kg_km2_yr * climate.dry_season_burn_intensity_mult + wte_pm25_loading_kg_km2_yr
     res = compute_box_model_pm25_increment(q_peak, area_km2, vc_dry)
     res["burn_intensity_mult"] = round(climate.dry_season_burn_intensity_mult, 2)
     return res

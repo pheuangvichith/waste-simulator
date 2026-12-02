@@ -26,6 +26,7 @@ import type {
   CityProfile,
   GwpProfile,
   MassAllocation,
+  MultiDenominatorProfile,
   PolicyScenario,
   RampMode,
   SimulationOutput,
@@ -45,6 +46,25 @@ function interpAlpha(t: number, rampYears: number, mode: RampMode): number {
   const s1 = 1.0 / (1.0 + Math.exp(-0.5 * kSteep));
   const st = 1.0 / (1.0 + Math.exp(-kSteep * (x - 0.5)));
   return Math.min(Math.max((st - s0) / (s1 - s0), 0.0), 1.0);
+}
+
+function effectiveRemainingCapacity(
+  expandedApplied: boolean,
+  closurePolicy: "fill_legacy_first" | "close_on_expansion",
+  legacyClosed: boolean,
+  legacyRemCap: number | null,
+  sanitaryRemCap: number | null,
+): number | null {
+  if (!expandedApplied) {
+    return legacyRemCap;
+  }
+  if (closurePolicy === "close_on_expansion" || legacyClosed) {
+    return sanitaryRemCap;
+  }
+  if (legacyRemCap === null || sanitaryRemCap === null) {
+    return null;
+  }
+  return legacyRemCap + sanitaryRemCap;
 }
 
 function lerp(a: number, b: number, alpha: number): number {
@@ -113,7 +133,7 @@ export class WasteDynamicModel {
   private historicalMswSeries(baseMswYr: number, histGrowthRate: number): Map<number, number> {
     const series = new Map<number, number>();
     if (this.spinUpYears <= 0) return series;
-    if (this.spinUpMode === "constant" || Math.abs(histGrowthRate) < 1e-12) {
+    if (this.spinUpMode === "constant") {
       for (let u = -this.spinUpYears; u < 0; u++) {
         series.set(u, baseMswYr * Math.pow(1.0 + histGrowthRate, u));
       }
@@ -139,11 +159,13 @@ export class WasteDynamicModel {
       alloc.total_composted_tons * BIO_TREATMENT_EF.compost_n2o_t_per_t_wet +
       alloc.total_ad_tons * BIO_TREATMENT_EF.ad_n2o_t_per_t_wet;
 
-    let fossilCo24c = 0.0;
-    let memoBiogenicCo2 = 0.0;
     let dryBurnedTons = 0.0;
-    let ch44cFossil = 0.0;
-    let ch44cBiogenic = 0.0;
+    let cTotalOb = 0.0;
+    let cFossilOb = 0.0;
+    let mCombOb = 0.0;
+    let cTotalWte = 0.0;
+    let cFossilWte = 0.0;
+    let mCombWte = 0.0;
     const ofBurn = THERMAL_EF.open_burn_of;
     const ofWte = THERMAL_EF.wte_of;
 
@@ -152,30 +174,62 @@ export class WasteDynamicModel {
       const mb = alloc.open_burned[f];
       const mw = alloc.wte_incinerated[f];
       dryBurnedTons += mb * wf.dm;
-      const cBurn = mb * wf.dm * wf.cf * ofBurn;
-      const cWte = mw * wf.dm * wf.cf * ofWte;
-      fossilCo24c += (cBurn * wf.fcf + cWte * wf.fcf) * C_TO_CO2;
-      memoBiogenicCo2 += (cBurn * (1.0 - wf.fcf) + cWte * (1.0 - wf.fcf)) * C_TO_CO2;
-      const ch4F =
-        mb * THERMAL_EF.open_burn_ch4_t_per_t_wet + mw * THERMAL_EF.wte_ch4_t_per_t_wet;
-      ch44cFossil += ch4F * wf.fcf;
-      ch44cBiogenic += ch4F * (1.0 - wf.fcf);
+      if (wf.cf > 0.0) {
+        mCombOb += mb;
+        const cObF = mb * wf.dm * wf.cf;
+        cTotalOb += cObF;
+        cFossilOb += cObF * wf.fcf;
+
+        mCombWte += mw;
+        const cWteF = mw * wf.dm * wf.cf;
+        cTotalWte += cWteF;
+        cFossilWte += cWteF * wf.fcf;
+      }
     }
 
-    const n2o4c =
-      dryBurnedTons * THERMAL_EF.open_burn_n2o_t_per_t_dry +
-      alloc.total_wte_tons * THERMAL_EF.wte_n2o_t_per_t_wet;
+    const ch4ObTotal = mCombOb * THERMAL_EF.open_burn_ch4_t_per_t_wet;
+    const fFossilOb = cTotalOb > 0.0 ? cFossilOb / cTotalOb : 0.0;
+    const ch4ObFossil = ch4ObTotal * fFossilOb;
+    const ch4ObBiogenic = ch4ObTotal * (1.0 - fFossilOb);
 
-    const pm25ObKg = alloc.total_open_burned_tons * AIR_OPEN_BURN_EF_KG_PER_TON.pm25;
+    const ch4WteTotal = mCombWte * THERMAL_EF.wte_ch4_t_per_t_wet;
+    const fFossilWte = cTotalWte > 0.0 ? cFossilWte / cTotalWte : 0.0;
+    const ch4WteFossil = ch4WteTotal * fFossilWte;
+    const ch4WteBiogenic = ch4WteTotal * (1.0 - fFossilWte);
+
+    const ch4ToC = 12.0 / 16.0;
+    const fossilCo2Ob = Math.max(cFossilOb * ofBurn - ch4ObFossil * ch4ToC, 0.0) * C_TO_CO2;
+    const fossilCo2Wte = Math.max(cFossilWte * ofWte - ch4WteFossil * ch4ToC, 0.0) * C_TO_CO2;
+
+    const cBioOb = Math.max(cTotalOb - cFossilOb, 0.0);
+    const cBioWte = Math.max(cTotalWte - cFossilWte, 0.0);
+    const memoBiogenicCo2 =
+      (Math.max(cBioOb * ofBurn - ch4ObBiogenic * ch4ToC, 0.0) +
+        Math.max(cBioWte * ofWte - ch4WteBiogenic * ch4ToC, 0.0)) *
+      C_TO_CO2;
+
+    const n2oOb = dryBurnedTons * THERMAL_EF.open_burn_n2o_t_per_t_dry;
+    const n2oWte = alloc.total_wte_tons * THERMAL_EF.wte_n2o_t_per_t_wet;
+
+    const ghg4cOpenBurn =
+      fossilCo2Ob +
+      ch4ObFossil * this.gwp.ch4_fossil +
+      ch4ObBiogenic * this.gwp.ch4_biogenic +
+      n2oOb * this.gwp.n2o;
+    const ghgWteEnergy =
+      fossilCo2Wte +
+      ch4WteFossil * this.gwp.ch4_fossil +
+      ch4WteBiogenic * this.gwp.ch4_biogenic +
+      n2oWte * this.gwp.n2o;
+
+    const pm25ObKg = dryBurnedTons * AIR_OPEN_BURN_EF_KG_PER_TON.pm25;
     const pm25WteKg = alloc.total_wte_tons * WTE_PM25_KG_PER_TON;
 
     return {
       ghg_4b_co2e_t: ch44b * this.gwp.ch4_biogenic + n2o4b * this.gwp.n2o,
-      ghg_4c_co2e_t:
-        fossilCo24c +
-        ch44cFossil * this.gwp.ch4_fossil +
-        ch44cBiogenic * this.gwp.ch4_biogenic +
-        n2o4c * this.gwp.n2o,
+      ghg_4c_open_burn_co2e_t: ghg4cOpenBurn,
+      ghg_wte_energy_co2e_t: ghgWteEnergy,
+      ghg_4c_co2e_t: ghg4cOpenBurn + ghgWteEnergy,
       memo_biogenic_co2_t: memoBiogenicCo2,
       pm25_kg: pm25ObKg + pm25WteKg,
       pm25_ob_kg: pm25ObKg,
@@ -185,6 +239,9 @@ export class WasteDynamicModel {
 
   simulate(city: CityProfile, scenario: PolicyScenario, years = 15): SimulationOutput {
     const closurePolicy = scenario.legacy_closure_policy ?? "fill_legacy_first";
+    if (!Number.isFinite(scenario.expansion_capacity_tons) || scenario.expansion_capacity_tons < 0.0) {
+      throw new Error(`Invalid expansion_capacity_tons: ${scenario.expansion_capacity_tons}`);
+    }
     const kRates = getDecayRates(city.climate);
     const keep = {} as Record<BiodegradablePool, number>;
     const decompFrac = {} as Record<BiodegradablePool, number>;
@@ -252,13 +309,13 @@ export class WasteDynamicModel {
         t >= scenario.capacity_expansion_year
       ) {
         expandedApplied = true;
-        if (scenario.expansion_capacity_tons > 0.0 || legacyRemCap !== null) {
-          sanitaryRemCap = scenario.expansion_capacity_tons;
-        }
         if (closurePolicy === "close_on_expansion") {
           legacyRemCap = 0.0;
           legacyClosed = true;
           legacyClosedYear = t;
+          sanitaryRemCap = scenario.expansion_capacity_tons;
+        } else if (scenario.expansion_capacity_tons > 0.0 || legacyRemCap !== null) {
+          sanitaryRemCap = scenario.expansion_capacity_tons;
         }
       }
 
@@ -321,23 +378,22 @@ export class WasteDynamicModel {
         decompOd[p] = ddocOd[p] * decompFrac[p];
       }
 
-      let totalRemCap: number | null;
-      if (!expandedApplied) {
-        totalRemCap = legacyRemCap;
-      } else if (closurePolicy === "close_on_expansion") {
-        totalRemCap = sanitaryRemCap;
-      } else if (legacyRemCap !== null && sanitaryRemCap !== null) {
-        totalRemCap = legacyRemCap + sanitaryRemCap;
-      } else {
-        totalRemCap = null;
-      }
+      const totalRemCap = effectiveRemainingCapacity(
+        expandedApplied,
+        closurePolicy,
+        legacyClosed,
+        legacyRemCap,
+        sanitaryRemCap,
+      );
 
-      const alloc = allocateWasteMass(mCur, comp, curRouting, t > 0 ? totalRemCap : null);
+      const enforceCapNow = t > 0 || (expandedApplied && scenario.capacity_expansion_year === 0);
+      const capForAlloc = enforceCapNow ? totalRemCap : null;
+      const alloc = allocateWasteMass(mCur, comp, curRouting, capForAlloc);
       const totalLf = alloc.total_landfilled_tons;
       let landfilledLegacy = 0.0;
       let landfilledSanitary = 0.0;
 
-      if (t === 0) {
+      if (t === 0 && !enforceCapNow) {
         if (expandedApplied && closurePolicy === "close_on_expansion") {
           landfilledLegacy = 0.0;
           landfilledSanitary = totalLf;
@@ -369,15 +425,17 @@ export class WasteDynamicModel {
         landfilledSanitary = 0.0;
       }
 
-      if (t > 0 && alloc.landfill_overflow_tons > 1e-6 && firstOverflowYear === null) {
+      if (enforceCapNow && alloc.landfill_overflow_tons > 1e-6 && firstOverflowYear === null) {
         firstOverflowYear = t;
       }
 
-      let remCap: number | null;
-      if (!expandedApplied) remCap = legacyRemCap;
-      else if (legacyRemCap !== null && sanitaryRemCap !== null) remCap = legacyRemCap + sanitaryRemCap;
-      else if (sanitaryRemCap !== null) remCap = sanitaryRemCap;
-      else remCap = legacyRemCap;
+      const remCap = effectiveRemainingCapacity(
+        expandedApplied,
+        closurePolicy,
+        legacyClosed,
+        legacyRemCap,
+        sanitaryRemCap,
+      );
 
       let legFrac: number;
       let mcfLfActive: number;
@@ -419,12 +477,19 @@ export class WasteDynamicModel {
       const scope3T = city.landfill_inside_boundary ? 0.0 : ghg4aLfT;
       const scope1T = city.landfill_inside_boundary ? totalGhgT : totalGhgT - scope3T;
 
-      const pm25LoadingKm2 = inst.pm25_kg / city.area_km2;
+      const pm25ObLoadingKm2 = inst.pm25_ob_kg / city.area_km2;
+      const pm25WteLoadingKm2 = inst.pm25_wte_kg / city.area_km2;
+      const pm25LoadingKm2 = pm25ObLoadingKm2 + pm25WteLoadingKm2;
       const pm25LowKm2 = (inst.pm25_ob_kg * efLowRatio + inst.pm25_wte_kg) / city.area_km2;
       const pm25HighKm2 = (inst.pm25_ob_kg * efHighRatio + inst.pm25_wte_kg) / city.area_km2;
 
       const box = computeBoxModelPm25Increment(pm25LoadingKm2, city.area_km2, city.climate.vc_harmonic_m2_s);
-      const boxDry = computeDrySeasonPeakBoxPm25(pm25LoadingKm2, city.area_km2, city.climate);
+      const boxDry = computeDrySeasonPeakBoxPm25(
+        pm25ObLoadingKm2,
+        city.area_km2,
+        city.climate,
+        pm25WteLoadingKm2,
+      );
 
       if (t > 0) {
         cumGhg += totalGhgT;
@@ -461,6 +526,8 @@ export class WasteDynamicModel {
         ghg_4a_landfill_t_co2e: roundDigits(ghg4aLfT, 1),
         ghg_4a_open_dump_t_co2e: roundDigits(ghg4aOdT, 1),
         ghg_4b_bio_t_co2e: roundDigits(inst.ghg_4b_co2e_t, 1),
+        ghg_4c_open_burn_t_co2e: roundDigits(inst.ghg_4c_open_burn_co2e_t, 1),
+        ghg_wte_energy_t_co2e: roundDigits(inst.ghg_wte_energy_co2e_t, 1),
         ghg_4c_thermal_t_co2e: roundDigits(inst.ghg_4c_co2e_t, 1),
         total_ghg_t_co2e: roundDigits(totalGhgT, 1),
         cumulative_ghg_t_co2e: roundDigits(cumGhg, 1),
@@ -493,7 +560,10 @@ export class WasteDynamicModel {
   }
 }
 
-export function computeMultiDenominatorProfile(sim: SimulationOutput, yearIdx = -1) {
+export function computeMultiDenominatorProfile(
+  sim: SimulationOutput,
+  yearIdx = -1,
+): MultiDenominatorProfile {
   const idx = yearIdx < 0 ? sim.trajectory.length + yearIdx : yearIdx;
   const pt = sim.trajectory[idx];
   const t = pt.year;

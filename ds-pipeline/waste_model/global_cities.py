@@ -29,6 +29,8 @@ GLOBAL_10_CITY_SPECS: tuple[dict[str, Any], ...] = (
         "area_km2": 3920.0,
         "lat": 17.9757,
         "lon": 102.6331,
+        "landfill_inside_boundary": True,
+        "boundary_note": "Vientiane Capital Prefecture (GGGI 2024 proj. 1,167 t/d; KM32 landfill inside 3,920 km2 boundary).",
         "landfill_mcf_key": "unmanaged_deep",
         "landfill_ox_key": "unmanaged",
         "base_lfg_capture_efficiency": 0.0,
@@ -42,6 +44,8 @@ GLOBAL_10_CITY_SPECS: tuple[dict[str, Any], ...] = (
         "area_km2": 1568.7,
         "lat": 13.7563,
         "lon": 100.5018,
+        "landfill_inside_boundary": True,
+        "boundary_note": "WB 2.0 Bangkok survey (11,479 t/d; BMA 2024 municipal series ~9,238 t/d).",
         "landfill_mcf_key": "managed_anaerobic",
         "landfill_ox_key": "managed_covered",
         "base_lfg_capture_efficiency": 0.35,
@@ -55,6 +59,8 @@ GLOBAL_10_CITY_SPECS: tuple[dict[str, Any], ...] = (
         "area_km2": 306.4,
         "lat": 23.8103,
         "lon": 90.4125,
+        "landfill_inside_boundary": True,
+        "boundary_note": "WB 2.0 survey (3,903 t/d in 306.4 km2; JICA FY2023 expanded DNCC+DSCC ~7,321 t/d).",
         "landfill_mcf_key": "unmanaged_deep",
         "landfill_ox_key": "unmanaged",
         "base_lfg_capture_efficiency": 0.0,
@@ -68,6 +74,8 @@ GLOBAL_10_CITY_SPECS: tuple[dict[str, Any], ...] = (
         "area_km2": 1484.0,
         "lat": 28.6139,
         "lon": 77.2090,
+        "landfill_inside_boundary": True,
+        "boundary_note": "WB 2.0 NCT survey (8,390 t/d; MCD recent economic survey ~11,000 t/d).",
         "landfill_mcf_key": "unmanaged_deep",
         "landfill_ox_key": "unmanaged",
         "base_lfg_capture_efficiency": 0.0,
@@ -81,6 +89,8 @@ GLOBAL_10_CITY_SPECS: tuple[dict[str, Any], ...] = (
         "area_km2": 1973.0,
         "lat": 24.7136,
         "lon": 46.6753,
+        "landfill_inside_boundary": True,
+        "boundary_note": "WB 2.0 survey (12,000 t/d; Riyadh VLR ~9,863 t/d collected).",
         "landfill_mcf_key": "managed_anaerobic",
         "landfill_ox_key": "managed_covered",
         "base_lfg_capture_efficiency": 0.10,
@@ -94,6 +104,8 @@ GLOBAL_10_CITY_SPECS: tuple[dict[str, Any], ...] = (
         "area_km2": 696.0,
         "lat": -1.2921,
         "lon": 36.8219,
+        "landfill_inside_boundary": True,
+        "boundary_note": "WB 2.0 survey (33% open dump Dandora + 62% unaccounted + 5% recycling; 0% sanitary landfill).",
         "landfill_mcf_key": "unmanaged_deep",
         "landfill_ox_key": "unmanaged",
         "base_lfg_capture_efficiency": 0.0,
@@ -107,6 +119,8 @@ GLOBAL_10_CITY_SPECS: tuple[dict[str, Any], ...] = (
         "area_km2": 189.0,
         "lat": 0.3476,
         "lon": 32.5825,
+        "landfill_inside_boundary": True,
+        "boundary_note": "WB 2.0 KCCA survey (2,301 t/d; Kiteezi disposal site ~13 km north).",
         "landfill_mcf_key": "unmanaged_deep",
         "landfill_ox_key": "unmanaged",
         "base_lfg_capture_efficiency": 0.0,
@@ -120,6 +134,8 @@ GLOBAL_10_CITY_SPECS: tuple[dict[str, Any], ...] = (
         "area_km2": 188.0,
         "lat": 59.3293,
         "lon": 18.0686,
+        "landfill_inside_boundary": True,
+        "boundary_note": "WB 2.0 survey (1,094 t/d total vs SVOA service-stream; 71.1% WTE).",
         "landfill_mcf_key": "managed_anaerobic",
         "landfill_ox_key": "managed_covered",
         "base_lfg_capture_efficiency": 0.50,
@@ -133,6 +149,8 @@ GLOBAL_10_CITY_SPECS: tuple[dict[str, Any], ...] = (
         "area_km2": 641.0,
         "lat": -33.4489,
         "lon": -70.6693,
+        "landfill_inside_boundary": True,
+        "boundary_note": "WB 2.0 survey pairs 7.0M regional pop / 8,417 t/d with 641 km2 urban core (SUBDERE 52-commune metro ~9,229 t/d).",
         "landfill_mcf_key": "managed_anaerobic",
         "landfill_ox_key": "managed_covered",
         "base_lfg_capture_efficiency": 0.45,
@@ -146,6 +164,8 @@ GLOBAL_10_CITY_SPECS: tuple[dict[str, Any], ...] = (
         "area_km2": 630.2,
         "lat": 43.6532,
         "lon": -79.3832,
+        "landfill_inside_boundary": False,
+        "boundary_note": "Residual waste exported ~200 km outside city boundary to Green Lane Landfill (Southwold); WB 2.0 omits existing AD.",
         "landfill_mcf_key": "managed_anaerobic",
         "landfill_ox_key": "managed_covered",
         "base_lfg_capture_efficiency": 0.50,
@@ -177,15 +197,22 @@ def _wb_row_to_composition(row: pd.Series) -> dict[str, float]:
     metal_v = _fval(row, "composition_metal_percent")
     other_v = _fval(row, "composition_other_percent")
 
-    raw["food"] = (food_v / 100.0) if food_v is not None else fb["food"]
-    raw["garden"] = (garden_v / 100.0) if garden_v is not None else (0.0 if food_v is not None and food_v > 65.0 else fb["garden"])
-    raw["wood"] = (wood_v / 100.0) if wood_v is not None else fb["wood"]
-    raw["paper"] = (paper_v / 100.0) if paper_v is not None else fb["paper"]
-    raw["textiles"] = (rubber_v / 100.0) if rubber_v is not None else fb["textiles"]
-    raw["plastic"] = (plastic_v / 100.0) if plastic_v is not None else fb["plastic"]
+    reported_vals = [v for v in (food_v, garden_v, wood_v, paper_v, plastic_v, rubber_v, glass_v, metal_v, other_v) if v is not None]
+    reported_complete = sum(reported_vals) >= 95.0
+
+    raw["food"] = (food_v / 100.0) if food_v is not None else (0.0 if reported_complete else fb["food"])
+    raw["garden"] = (
+        (garden_v / 100.0)
+        if garden_v is not None
+        else (0.0 if (reported_complete or (food_v is not None and food_v > 65.0)) else fb["garden"])
+    )
+    raw["wood"] = (wood_v / 100.0) if wood_v is not None else (0.0 if reported_complete else fb["wood"])
+    raw["paper"] = (paper_v / 100.0) if paper_v is not None else (0.0 if reported_complete else fb["paper"])
+    raw["textiles"] = (rubber_v / 100.0) if rubber_v is not None else (0.0 if reported_complete else fb["textiles"])
+    raw["plastic"] = (plastic_v / 100.0) if plastic_v is not None else (0.0 if reported_complete else fb["plastic"])
 
     inerts = [v / 100.0 for v in (glass_v, metal_v, other_v) if v is not None]
-    raw["other_inert"] = sum(inerts) if inerts else fb["other_inert"]
+    raw["other_inert"] = sum(inerts) if inerts else (0.0 if reported_complete else fb["other_inert"])
 
     tot = sum(max(raw[k], 0.0) for k in FRACTION_ORDER)
     normed = {k: max(raw[k], 0.0) / tot for k in FRACTION_ORDER}
@@ -196,37 +223,72 @@ def _wb_row_to_routing(row: pd.Series, comp: dict[str, float]) -> TreatmentRouti
     inc = str(row.get("income_id", "LMC"))
     rec_pct = (_fval(row, "waste_treatment_recycling_percent") or 0.0) / 100.0
     compost_pct = (_fval(row, "waste_treatment_compost_percent") or 0.0) / 100.0
+    ad_pct = (_fval(row, "waste_treatment_anaerobic_digestion_percent") or 0.0) / 100.0
     wte_pct = (_fval(row, "waste_treatment_incineration_percent") or 0.0) / 100.0
+    ctrl_lf_pct = (_fval(row, "waste_treatment_controlled_landfill_percent") or 0.0) / 100.0
+    san_lf_pct = (_fval(row, "waste_treatment_sanitary_landfill_landfill_gas_system_percent") or 0.0) / 100.0
+    unsp_lf_pct = (_fval(row, "waste_treatment_landfill_unspecified_percent") or 0.0) / 100.0
     open_dump_pct = (_fval(row, "waste_treatment_open_dump_percent") or 0.0) / 100.0
+    other_pct = (_fval(row, "waste_treatment_other_percent") or 0.0) / 100.0
     unacc_pct = (_fval(row, "waste_treatment_unaccounted_for_percent") or 0.0) / 100.0
 
-    coll_cov = _fval(row, "waste_collection_coverage_total_percent_of_waste_percent_of_waste")
-    if coll_cov is None:
-        coll_cov = _fval(row, "waste_collection_coverage_total_percent_of_population_percent_of_population")
-    if coll_cov is not None:
-        coll = min(max(coll_cov / 100.0, 0.15), 0.99)
-    else:
-        inferred = 1.0 - max(open_dump_pct, 0.0) if inc == "HIC" else 1.0 - min(open_dump_pct + unacc_pct, 0.85)
-        coll = min(max(inferred, 0.95 if inc == "HIC" else 0.40), 0.99)
+    lf_pct = ctrl_lf_pct + san_lf_pct + unsp_lf_pct
+    treat_total = rec_pct + compost_pct + ad_pct + wte_pct + lf_pct + open_dump_pct + other_pct + unacc_pct
+    if 0.90 <= treat_total <= 1.10 and treat_total > 0.0:
+        norm = 1.0 / treat_total
+        rec_pct *= norm
+        compost_pct *= norm
+        ad_pct *= norm
+        wte_pct *= norm
+        lf_pct *= norm
 
     rec_pool = max(comp["plastic"] + comp["paper"] + comp["other_inert"] + comp["textiles"], 1e-6)
-    rec_capture = min(rec_pct / rec_pool, 0.95)
+    rec_capture = min(rec_pct / rec_pool, 1.0)
     inf_cap = {k: rec_capture for k in ("plastic", "paper", "other_inert", "textiles")}
+    actual_rec = rec_capture * rec_pool
+    rem_after_rec = max(1.0 - actual_rec, 1e-6)
 
-    rem_after_rec = max(1.0 - rec_pct, 1e-6)
-    coll_rem = min(max(coll, 0.15), 0.99)
+    formal_reported = lf_pct + compost_pct + ad_pct + wte_pct
+    if 0.90 <= treat_total <= 1.10:
+        # Preserve observed reported disposal & bio/WTE routes directly without inventing landfill from population coverage
+        coll_rem = min(max(formal_reported / rem_after_rec, 0.0), 1.0)
+    else:
+        coll_cov = _fval(row, "waste_collection_coverage_total_percent_of_waste_percent_of_waste")
+        if coll_cov is None:
+            coll_cov = _fval(row, "waste_collection_coverage_total_percent_of_population_percent_of_population")
+        if coll_cov is not None:
+            coll_rem = min(max(coll_cov / 100.0, 0.0), 1.0)
+        else:
+            inferred = 1.0 - max(open_dump_pct, 0.0) if inc == "HIC" else 1.0 - min(open_dump_pct + unacc_pct, 0.85)
+            coll_rem = min(max(inferred, 0.95 if inc == "HIC" else 0.40), 1.0)
 
     bio_share = max(comp["food"] + comp["garden"], 1e-6)
-    compost_of_bio = min(compost_pct / max(coll_rem * bio_share, 1e-6), 0.90)
+    bio_denom = max(coll_rem * bio_share, 1e-6)
+    if coll_rem > 1e-6:
+        raw_comp = compost_pct / bio_denom
+        raw_ad = ad_pct / bio_denom
+        tot_bio_rate = raw_comp + raw_ad
+        if tot_bio_rate > 1.0:
+            scale_bio = 1.0 / tot_bio_rate
+            compost_of_bio = raw_comp * scale_bio
+            ad_of_bio = raw_ad * scale_bio
+        else:
+            compost_of_bio = raw_comp
+            ad_of_bio = raw_ad
+    else:
+        compost_of_bio = 0.0
+        ad_of_bio = 0.0
 
-    coll_non_bio = max(coll_rem * max(rem_after_rec - compost_pct, 1e-6), 1e-6)
-    wte_of_res = min(wte_pct / coll_non_bio, 0.95)
+    actual_bio = coll_rem * bio_share * (compost_of_bio + ad_of_bio)
+    coll_non_bio = max(coll_rem * rem_after_rec - actual_bio, 1e-6)
+    wte_of_res = min(wte_pct / coll_non_bio, 1.0) if coll_rem > 1e-6 else 0.0
 
     burn_share = 0.05 if inc == "HIC" else (0.30 if inc == "UMC" else 0.55)
     return TreatmentRouting(
         formal_collection_rate=coll_rem,
         informal_capture=inf_cap,
         compost_share_of_collected_bio=compost_of_bio,
+        ad_share_of_collected_bio=ad_of_bio,
         wte_share_of_collected_residual=wte_of_res,
         open_burn_share_of_uncollected=burn_share,
         overflow_burn_share=0.25,
@@ -279,7 +341,7 @@ def build_global_10_city_profiles(
                 growth_rate=float(spec["growth_rate"]),
                 per_capita_growth=float(spec["per_capita_growth"]),
                 hist_growth_rate=float(spec["growth_rate"]),
-                landfill_inside_boundary=True,
+                landfill_inside_boundary=bool(spec.get("landfill_inside_boundary", True)),
                 landfill_remaining_capacity_tons=None,
                 landfill_mcf_key=str(spec["landfill_mcf_key"]),
                 landfill_ox_key=str(spec["landfill_ox_key"]),
@@ -292,6 +354,8 @@ def build_global_10_city_profiles(
             "ipcc_zone": classify_ipcc_climate(clim.mat_c, clim.map_mm),
             "lat": float(spec["lat"]),
             "lon": float(spec["lon"]),
+            "landfill_inside_boundary": bool(city.landfill_inside_boundary),
+            "boundary_note": str(spec.get("boundary_note", "")),
         }
 
     return profiles, meta_by_id
@@ -300,15 +364,17 @@ def build_global_10_city_profiles(
 def _build_policy_upgrade_scenario(city: CityProfile) -> PolicyScenario:
     base = city.base_routing
     new_inf = {
-        k: min(max(base.informal_capture.get(k, 0.0), 0.15) + 0.15, 0.85)
+        k: max(base.informal_capture.get(k, 0.0), min(max(base.informal_capture.get(k, 0.0), 0.15) + 0.15, 0.85))
         for k in ("plastic", "paper", "other_inert", "textiles")
     }
+    target_comp = max(base.compost_share_of_collected_bio, 0.25)
+    target_ad = min(max(base.ad_share_of_collected_bio, 0.10), max(1.0 - target_comp, 0.0))
     target = TreatmentRouting(
-        formal_collection_rate=min(base.formal_collection_rate + 0.20, 0.98),
+        formal_collection_rate=max(base.formal_collection_rate, min(base.formal_collection_rate + 0.20, 0.98)),
         informal_capture=new_inf,
         food_animal_feed_share=base.food_animal_feed_share,
-        compost_share_of_collected_bio=max(base.compost_share_of_collected_bio, 0.25),
-        ad_share_of_collected_bio=max(base.ad_share_of_collected_bio, 0.10),
+        compost_share_of_collected_bio=target_comp,
+        ad_share_of_collected_bio=target_ad,
         wte_share_of_collected_residual=base.wte_share_of_collected_residual,
         open_burn_share_of_uncollected=round(base.open_burn_share_of_uncollected * 0.40, 4),
         overflow_burn_share=0.15,
@@ -369,6 +435,12 @@ def run_global_10_city_stress_test(
             anomalies.append(f"t_co2e_per_ton_out_of_range={prof_b['t_co2e_per_ton_msw']}")
         if p15_p["pm25_loading_kg_km2_yr"] > p15_b["pm25_loading_kg_km2_yr"] + 1e-6:
             anomalies.append("policy_pm25_exceeds_bau")
+        if sc_pol.target_routing.formal_collection_rate + 1e-9 < city.base_routing.formal_collection_rate:
+            anomalies.append("policy_collection_regression")
+        base_rec_share = out_bau.trajectory[0]["recycled_tons_yr"] / max(out_bau.trajectory[0]["msw_generated_tons_yr"], 1e-6)
+        pol_rec_share = p15_p["recycled_tons_yr"] / max(p15_p["msw_generated_tons_yr"], 1e-6)
+        if pol_rec_share + 1e-4 < base_rec_share:
+            anomalies.append("policy_recycling_regression")
 
         ok = len(anomalies) == 0
         if not ok:
@@ -402,6 +474,8 @@ def run_global_10_city_stress_test(
                 "policy_pm25_delta_pct": round((pm_p - pm_b) / max(pm_b, 1e-6) * 100.0, 1),
                 "bau_yr15_ann_box_dc_ug_m3": float(p15_b["pm25_box_delta_c_ug_m3"]),
                 "bau_yr15_dry_peak_dc_ug_m3": float(p15_b["pm25_box_dry_peak_delta_c_ug_m3"]),
+                "landfill_inside_boundary": meta["landfill_inside_boundary"],
+                "boundary_note": meta["boundary_note"],
                 "invariants_ok": ok,
                 "anomalies": anomalies,
             }
@@ -411,6 +485,7 @@ def run_global_10_city_stress_test(
         "n_cities": len(results),
         "years": years,
         "gwp_profile": gwp_profile,
+        "test_role": "synthetic_cross_climate_stress_test_on_wb_city_surveys",
         "all_invariants_passed": all_ok,
         "ipcc_zones_covered": sorted(zones_seen),
         "income_tiers_covered": sorted(incomes_seen),

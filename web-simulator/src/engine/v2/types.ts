@@ -74,6 +74,7 @@ export interface CityProfile {
   landfill_ox_key: string;
   base_lfg_capture_efficiency: number;
   open_dump_mcf_key: string;
+  provenance?: Record<string, string>;
 }
 
 export interface PolicyScenario {
@@ -147,6 +148,8 @@ export interface TrajectoryPoint {
   ghg_4a_landfill_t_co2e: number;
   ghg_4a_open_dump_t_co2e: number;
   ghg_4b_bio_t_co2e: number;
+  ghg_4c_open_burn_t_co2e: number;
+  ghg_wte_energy_t_co2e: number;
   ghg_4c_thermal_t_co2e: number;
   total_ghg_t_co2e: number;
   cumulative_ghg_t_co2e: number;
@@ -174,6 +177,21 @@ export interface SimulationOutput {
   cumulative_scope3_ghg_t_co2e: number;
   cumulative_pm25_tons: number;
   cumulative_overflow_tons: number;
+}
+
+export interface MultiDenominatorProfile {
+  scenario_id: string;
+  year: number;
+  spatial_scale: string;
+  kg_msw_per_cap_day: number;
+  t_co2e_per_ton_msw: number;
+  t_co2e_per_capita_yr: number;
+  t_co2e_per_km2_yr: number;
+  pct_material_and_bio_recovery: number;
+  scope1_in_boundary_share_pct: number;
+  pm25_box_delta_c_ug_m3: number;
+  pm25_box_dry_peak_delta_c_ug_m3: number;
+  holzworth_stagnation_risk: string;
 }
 
 export interface Country126Row {
@@ -289,11 +307,27 @@ export interface V2ModelBundle {
       gwp_profile: string;
       climate_source: string;
       spin_up_mode: SpinUpMode;
+      sector_boundary?: string;
       eurostat_history_applied_n: number;
       zero_fit_pearson_r_log1p: number;
       zero_fit_r2_log1p: number;
       zero_fit_median_ape_pct: number;
       zero_fit_median_pred_over_actual_ratio: number;
+      direct_system_incl_wte_sensitivity?: {
+        zero_fit_pearson_r_log1p: number;
+        zero_fit_r2_log1p: number;
+        zero_fit_median_ape_pct: number;
+        zero_fit_median_pred_over_actual_ratio: number;
+      };
+      scale_baselines?: {
+        raw_density_r2: number;
+        raw_total_ghg_r2: number;
+        per_ton_msw_r2: number;
+        fixed_0_5_intensity_r2_log1p: number;
+        scope_note: string;
+      };
+      flag_definitions?: Record<string, string>;
+      eurostat_pre1995_examples?: Record<string, number | null>;
       input_provenance_subset: {
         role: string;
         criterion: string;

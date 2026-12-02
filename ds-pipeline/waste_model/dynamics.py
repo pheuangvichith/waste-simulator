@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -57,6 +57,22 @@ def _interp_alpha(t: int, ramp_years: int, mode: str) -> float:
     raise ValueError(f"Unknown ramp_mode {mode!r}; expected 'linear' or 's_curve'")
 
 
+def _effective_remaining_capacity(
+    expanded_applied: bool,
+    closure_policy: str,
+    legacy_closed: bool,
+    legacy_rem_cap: float | None,
+    sanitary_rem_cap: float | None,
+) -> float | None:
+    if not expanded_applied:
+        return legacy_rem_cap
+    if closure_policy == "close_on_expansion" or legacy_closed:
+        return sanitary_rem_cap
+    if legacy_rem_cap is None or sanitary_rem_cap is None:
+        return None
+    return legacy_rem_cap + sanitary_rem_cap
+
+
 def _lerp(a: float, b: float, alpha: float) -> float:
     return a + alpha * (b - a)
 
@@ -83,6 +99,7 @@ class CityProfile:
     landfill_ox_key: str = "unmanaged"
     base_lfg_capture_efficiency: float = 0.0
     open_dump_mcf_key: str = "unmanaged_shallow"
+    provenance: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def from_preset(cls, preset_id: str) -> "CityProfile":
@@ -100,6 +117,9 @@ class CityProfile:
             overflow_burn_share=float(cfg["overflow_burn_share"]),
         )
         cap = cfg["km32_remaining_capacity_tons"]
+        prov = dict(cfg.get("provenance_notes", {})) if isinstance(cfg.get("provenance_notes"), dict) else {}
+        if "source" in cfg:
+            prov["source"] = str(cfg["source"])
         return cls(
             preset_id=preset_id,
             name=str(cfg["name"]),
@@ -118,6 +138,7 @@ class CityProfile:
             landfill_mcf_key=str(cfg["landfill_mcf_key"]),
             landfill_ox_key=str(cfg["landfill_ox_key"]),
             base_lfg_capture_efficiency=float(cfg["lfg_capture_efficiency"]),
+            provenance=prov,
         )
 
     @classmethod
@@ -159,6 +180,10 @@ class CityProfile:
             climate = CLIMATE_PRESETS[cp_key]
 
         cap = raw.get("landfill_remaining_capacity_tons", raw.get("km32_remaining_capacity_tons"))
+        raw_prov = raw.get("provenance", raw.get("provenance_notes", {}))
+        prov = dict(raw_prov) if isinstance(raw_prov, dict) else {}
+        if "source" in raw:
+            prov["source"] = str(raw["source"])
         return cls(
             preset_id=str(raw.get("preset_id", Path(path).stem)),
             name=str(raw["name"]),
@@ -180,6 +205,7 @@ class CityProfile:
                 raw.get("base_lfg_capture_efficiency", raw.get("lfg_capture_efficiency", 0.0))
             ),
             open_dump_mcf_key=str(raw.get("open_dump_mcf_key", "unmanaged_shallow")),
+            provenance=prov,
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -349,7 +375,7 @@ class WasteDynamicModel:
         """Reconstruct backward historical MSW (u = -spin_up_years..-1) without unbounded compounding."""
         if self.spin_up_years <= 0:
             return {}
-        if self.spin_up_mode == "constant" or abs(hist_growth_rate) < 1e-12:
+        if self.spin_up_mode == "constant":
             return {
                 u: base_msw_yr * ((1.0 + hist_growth_rate) ** u)
                 for u in range(-self.spin_up_years, 0)
@@ -404,7 +430,7 @@ class WasteDynamicModel:
         self,
         alloc: Any,
     ) -> dict[str, float]:
-        """Compute IPCC 4.B bio, IPCC 2019 4.C open burn + WTE, biogenic memo, and Wiedinmyer PM2.5."""
+        """Compute IPCC 4.B bio, separated 4.C open burn + 1.A WTE Energy, biogenic memo, and dry-basis Wiedinmyer air EFs."""
         # 4.B Biological treatment (wet-weight EFs from IPCC Corrigenda Table 4.1)
         ch4_4b = (
             alloc.total_composted_tons * BIO_TREATMENT_EF["compost_ch4_t_per_t_wet"]
@@ -415,12 +441,15 @@ class WasteDynamicModel:
             + alloc.total_ad_tons * BIO_TREATMENT_EF["ad_n2o_t_per_t_wet"]
         )
 
-        # 4.C Thermal (Open burn OF=0.71, wet CH4, dry N2O; WTE OF=1.00)
-        fossil_co2_4c = 0.0
-        memo_biogenic_co2 = 0.0
+        # Separated 4.C Open Burn (OF=0.71, wet CH4 on combustible mass, dry N2O) vs WTE Energy (OF=1.00)
         dry_burned_tons = 0.0
-        ch4_4c_fossil = 0.0
-        ch4_4c_biogenic = 0.0
+        c_total_ob = 0.0
+        c_fossil_ob = 0.0
+        m_comb_ob = 0.0
+        c_total_wte = 0.0
+        c_fossil_wte = 0.0
+        m_comb_wte = 0.0
+
         of_burn = THERMAL_EF["open_burn_of"]
         of_wte = THERMAL_EF["wte_of"]
         for f in FRACTION_ORDER:
@@ -428,38 +457,71 @@ class WasteDynamicModel:
             mb = alloc.open_burned[f]
             mw = alloc.wte_incinerated[f]
             dry_burned_tons += mb * wf.dm
-            c_burn = mb * wf.dm * wf.cf * of_burn
-            c_wte = mw * wf.dm * wf.cf * of_wte
-            fossil_co2_4c += (c_burn * wf.fcf + c_wte * wf.fcf) * C_TO_CO2
-            memo_biogenic_co2 += (c_burn * (1.0 - wf.fcf) + c_wte * (1.0 - wf.fcf)) * C_TO_CO2
-            ch4_f = (
-                mb * THERMAL_EF["open_burn_ch4_t_per_t_wet"]
-                + mw * THERMAL_EF["wte_ch4_t_per_t_wet"]
-            )
-            ch4_4c_fossil += ch4_f * wf.fcf
-            ch4_4c_biogenic += ch4_f * (1.0 - wf.fcf)
+            if wf.cf > 0.0:
+                m_comb_ob += mb
+                c_ob_f = mb * wf.dm * wf.cf
+                c_total_ob += c_ob_f
+                c_fossil_ob += c_ob_f * wf.fcf
 
-        n2o_4c = (
-            dry_burned_tons * THERMAL_EF["open_burn_n2o_t_per_t_dry"]
-            + alloc.total_wte_tons * THERMAL_EF["wte_n2o_t_per_t_wet"]
+                m_comb_wte += mw
+                c_wte_f = mw * wf.dm * wf.cf
+                c_total_wte += c_wte_f
+                c_fossil_wte += c_wte_f * wf.fcf
+
+        # Carbon-weighted fossil vs biogenic CH4 split on combustible thermal streams (inert cf=0 emits 0 CH4)
+        ch4_ob_total = m_comb_ob * THERMAL_EF["open_burn_ch4_t_per_t_wet"]
+        f_fossil_ob = (c_fossil_ob / c_total_ob) if c_total_ob > 0.0 else 0.0
+        ch4_ob_fossil = ch4_ob_total * f_fossil_ob
+        ch4_ob_biogenic = ch4_ob_total * (1.0 - f_fossil_ob)
+
+        ch4_wte_total = m_comb_wte * THERMAL_EF["wte_ch4_t_per_t_wet"]
+        f_fossil_wte = (c_fossil_wte / c_total_wte) if c_total_wte > 0.0 else 0.0
+        ch4_wte_fossil = ch4_wte_total * f_fossil_wte
+        ch4_wte_biogenic = ch4_wte_total * (1.0 - f_fossil_wte)
+
+        # Reconcile oxidized fossil CO2 against emitted fossil CH4 carbon (prevents double counting at OF=1.0)
+        ch4_to_c = 12.0 / 16.0
+        fossil_co2_ob = max(c_fossil_ob * of_burn - ch4_ob_fossil * ch4_to_c, 0.0) * C_TO_CO2
+        fossil_co2_wte = max(c_fossil_wte * of_wte - ch4_wte_fossil * ch4_to_c, 0.0) * C_TO_CO2
+
+        c_bio_ob = max(c_total_ob - c_fossil_ob, 0.0)
+        c_bio_wte = max(c_total_wte - c_fossil_wte, 0.0)
+        memo_biogenic_co2 = (
+            max(c_bio_ob * of_burn - ch4_ob_biogenic * ch4_to_c, 0.0)
+            + max(c_bio_wte * of_wte - ch4_wte_biogenic * ch4_to_c, 0.0)
+        ) * C_TO_CO2
+
+        n2o_ob = dry_burned_tons * THERMAL_EF["open_burn_n2o_t_per_t_dry"]
+        n2o_wte = alloc.total_wte_tons * THERMAL_EF["wte_n2o_t_per_t_wet"]
+
+        ghg_4c_open_burn = (
+            fossil_co2_ob
+            + ch4_ob_fossil * self.gwp["ch4_fossil"]
+            + ch4_ob_biogenic * self.gwp["ch4_biogenic"]
+            + n2o_ob * self.gwp["n2o"]
+        )
+        ghg_wte_energy = (
+            fossil_co2_wte
+            + ch4_wte_fossil * self.gwp["ch4_fossil"]
+            + ch4_wte_biogenic * self.gwp["ch4_biogenic"]
+            + n2o_wte * self.gwp["n2o"]
         )
 
-        pm25_ob_kg = alloc.total_open_burned_tons * AIR_OPEN_BURN_EF_KG_PER_TON["pm25"]
+        # Wiedinmyer et al. (2014) dry-mass open-burning EFs applied strictly to dry_burned_tons (sum_f m_f * dm_f)
+        pm25_ob_kg = dry_burned_tons * AIR_OPEN_BURN_EF_KG_PER_TON["pm25"]
         pm25_wte_kg = alloc.total_wte_tons * WTE_PM25_KG_PER_TON
         pm25_kg = pm25_ob_kg + pm25_wte_kg
-        pm10_kg = alloc.total_open_burned_tons * AIR_OPEN_BURN_EF_KG_PER_TON["pm10"]
-        bc_kg = alloc.total_open_burned_tons * AIR_OPEN_BURN_EF_KG_PER_TON["bc"]
-        co_kg = alloc.total_open_burned_tons * AIR_OPEN_BURN_EF_KG_PER_TON["co"]
+        pm10_kg = dry_burned_tons * AIR_OPEN_BURN_EF_KG_PER_TON["pm10"]
+        bc_kg = dry_burned_tons * AIR_OPEN_BURN_EF_KG_PER_TON["bc"]
+        co_kg = dry_burned_tons * AIR_OPEN_BURN_EF_KG_PER_TON["co"]
 
         return {
             "ghg_4b_co2e_t": ch4_4b * self.gwp["ch4_biogenic"] + n2o_4b * self.gwp["n2o"],
-            "ghg_4c_co2e_t": (
-                fossil_co2_4c
-                + ch4_4c_fossil * self.gwp["ch4_fossil"]
-                + ch4_4c_biogenic * self.gwp["ch4_biogenic"]
-                + n2o_4c * self.gwp["n2o"]
-            ),
+            "ghg_4c_open_burn_co2e_t": ghg_4c_open_burn,
+            "ghg_wte_energy_co2e_t": ghg_wte_energy,
+            "ghg_4c_co2e_t": ghg_4c_open_burn + ghg_wte_energy,
             "memo_biogenic_co2_t": memo_biogenic_co2,
+            "dry_burned_tons": dry_burned_tons,
             "pm25_kg": pm25_kg,
             "pm25_ob_kg": pm25_ob_kg,
             "pm25_wte_kg": pm25_wte_kg,
@@ -505,6 +567,10 @@ class WasteDynamicModel:
             raise ValueError(
                 f"Unknown legacy_closure_policy {scenario.legacy_closure_policy!r}; "
                 "choose 'fill_legacy_first' or 'close_on_expansion'"
+            )
+        if not math.isfinite(scenario.expansion_capacity_tons) or scenario.expansion_capacity_tons < 0.0:
+            raise ValueError(
+                f"expansion_capacity_tons must be finite >= 0, got {scenario.expansion_capacity_tons!r}"
             )
 
         # Historical FOD spin-up into legacy cell stock (IPCC Vol. 5 Ch. 3 Eq. 3.2-3.4, 100 yrs)
@@ -558,12 +624,13 @@ class WasteDynamicModel:
                 and t >= scenario.capacity_expansion_year
             ):
                 expanded_applied = True
-                if scenario.expansion_capacity_tons > 0.0 or legacy_rem_cap is not None:
-                    sanitary_rem_cap = float(scenario.expansion_capacity_tons)
                 if scenario.legacy_closure_policy == "close_on_expansion":
                     legacy_rem_cap = 0.0
                     legacy_closed = True
                     legacy_closed_year = t
+                    sanitary_rem_cap = float(scenario.expansion_capacity_tons)
+                elif scenario.expansion_capacity_tons > 0.0 or legacy_rem_cap is not None:
+                    sanitary_rem_cap = float(scenario.expansion_capacity_tons)
 
             if (
                 expanded_applied
@@ -647,24 +714,25 @@ class WasteDynamicModel:
             decomp_lf_sanitary = {p: ddoc_lf_sanitary[p] * decomp_frac[p] for p in BIODEGRADABLE_POOLS}
             decomp_od = {p: ddoc_od[p] * decomp_frac[p] for p in BIODEGRADABLE_POOLS}
 
-            if not expanded_applied:
-                total_rem_cap = legacy_rem_cap
-            elif scenario.legacy_closure_policy == "close_on_expansion":
-                total_rem_cap = sanitary_rem_cap
-            elif legacy_rem_cap is not None and sanitary_rem_cap is not None:
-                total_rem_cap = legacy_rem_cap + sanitary_rem_cap
-            else:
-                total_rem_cap = None
+            total_rem_cap = _effective_remaining_capacity(
+                expanded_applied,
+                scenario.legacy_closure_policy,
+                legacy_closed,
+                legacy_rem_cap,
+                sanitary_rem_cap,
+            )
 
-            # t=0 is the baseline annual snapshot (does not consume future remaining capacity); t=1..years count toward the horizon
+            # t=0 is baseline annual snapshot unless expansion is explicitly scheduled at year 0
+            enforce_cap_now = (t > 0) or (expanded_applied and scenario.capacity_expansion_year == 0)
+            cap_for_alloc = total_rem_cap if enforce_cap_now else None
             alloc = allocate_waste_mass(
                 m_cur,
                 comp,
                 cur_routing,
-                remaining_landfill_capacity_tons=(total_rem_cap if t > 0 else None),
+                remaining_landfill_capacity_tons=cap_for_alloc,
             )
             total_lf = alloc.total_landfilled_tons
-            if t == 0:
+            if t == 0 and not enforce_cap_now:
                 if expanded_applied and scenario.legacy_closure_policy == "close_on_expansion":
                     landfilled_legacy = 0.0
                     landfilled_sanitary = total_lf
@@ -691,17 +759,16 @@ class WasteDynamicModel:
                 landfilled_legacy = total_lf
                 landfilled_sanitary = 0.0
 
-            if t > 0 and alloc.landfill_overflow_tons > 1e-6 and first_overflow_year is None:
+            if enforce_cap_now and alloc.landfill_overflow_tons > 1e-6 and first_overflow_year is None:
                 first_overflow_year = t
 
-            if not expanded_applied:
-                rem_cap = legacy_rem_cap
-            elif legacy_rem_cap is not None and sanitary_rem_cap is not None:
-                rem_cap = legacy_rem_cap + sanitary_rem_cap
-            elif sanitary_rem_cap is not None:
-                rem_cap = sanitary_rem_cap
-            else:
-                rem_cap = legacy_rem_cap
+            rem_cap = _effective_remaining_capacity(
+                expanded_applied,
+                scenario.legacy_closure_policy,
+                legacy_closed,
+                legacy_rem_cap,
+                sanitary_rem_cap,
+            )
 
             if total_lf > 1e-9:
                 leg_frac = landfilled_legacy / total_lf
@@ -741,15 +808,22 @@ class WasteDynamicModel:
                 scope3_t = ghg_4a_lf_t
                 scope1_t = total_ghg_t - scope3_t
 
-            pm25_kg_adj = inst["pm25_kg"] * ef_pm25_mult
-            pm25_loading_km2 = pm25_kg_adj / city.area_km2
-            pm25_low_km2 = (inst["pm25_ob_kg"] * ef_low_ratio + inst["pm25_wte_kg"]) * ef_pm25_mult / city.area_km2
-            pm25_high_km2 = (inst["pm25_ob_kg"] * ef_high_ratio + inst["pm25_wte_kg"]) * ef_pm25_mult / city.area_km2
+            pm25_ob_loading_km2 = (inst["pm25_ob_kg"] * ef_pm25_mult) / city.area_km2
+            pm25_wte_loading_km2 = inst["pm25_wte_kg"] / city.area_km2
+            pm25_loading_km2 = pm25_ob_loading_km2 + pm25_wte_loading_km2
+            pm25_low_km2 = (inst["pm25_ob_kg"] * ef_low_ratio * ef_pm25_mult + inst["pm25_wte_kg"]) / city.area_km2
+            pm25_high_km2 = (inst["pm25_ob_kg"] * ef_high_ratio * ef_pm25_mult + inst["pm25_wte_kg"]) / city.area_km2
+            pm25_kg_adj = inst["pm25_ob_kg"] * ef_pm25_mult + inst["pm25_wte_kg"]
 
             box = compute_box_model_pm25_increment(
                 pm25_loading_km2, city.area_km2, city.climate.vc_harmonic_m2_s
             )
-            box_dry = compute_dry_season_peak_box_pm25(pm25_loading_km2, city.area_km2, city.climate)
+            box_dry = compute_dry_season_peak_box_pm25(
+                pm25_ob_loading_km2,
+                city.area_km2,
+                city.climate,
+                wte_pm25_loading_kg_km2_yr=pm25_wte_loading_km2,
+            )
 
             if t > 0:
                 cum_ghg += total_ghg_t
@@ -783,6 +857,8 @@ class WasteDynamicModel:
                     "ghg_4a_landfill_t_co2e": round(ghg_4a_lf_t, 1),
                     "ghg_4a_open_dump_t_co2e": round(ghg_4a_od_t, 1),
                     "ghg_4b_bio_t_co2e": round(inst["ghg_4b_co2e_t"], 1),
+                    "ghg_4c_open_burn_t_co2e": round(inst["ghg_4c_open_burn_co2e_t"], 1),
+                    "ghg_wte_energy_t_co2e": round(inst["ghg_wte_energy_co2e_t"], 1),
                     "ghg_4c_thermal_t_co2e": round(inst["ghg_4c_co2e_t"], 1),
                     "total_ghg_t_co2e": round(total_ghg_t, 1),
                     "cumulative_ghg_t_co2e": round(cum_ghg, 1),
@@ -820,8 +896,10 @@ class WasteDynamicModel:
         years: int = 15,
         n_paths: int = 300,
         seed: int = 42,
+        include_capacity_uncertainty: bool = True,
+        return_annual_fan: bool = False,
     ) -> dict[str, Any]:
-        """Integrated stochastic ensemble combining parameter uncertainty + growth volatility + jumps."""
+        """Integrated conditional stochastic ensemble combining parameter uncertainty + independent capacity + growth volatility + jumps."""
         rng = np.random.default_rng(seed)
         g = city.growth_rate if scenario.growth_rate is None else scenario.growth_rate
         c = city.per_capita_growth if scenario.per_capita_growth is None else scenario.per_capita_growth
@@ -830,22 +908,42 @@ class WasteDynamicModel:
         ghg_dens = np.zeros((n_paths, years + 1), dtype=float)
         pm25_load = np.zeros((n_paths, years + 1), dtype=float)
         box_dc = np.zeros((n_paths, years + 1), dtype=float)
+        dry_dc = np.zeros((n_paths, years + 1), dtype=float)
         overflow_years: list[int] = []
 
         for i in range(n_paths):
             k_m = float(np.clip(rng.normal(1.0, 0.20), 0.50, 1.60))
             df_m = float(np.clip(rng.normal(1.0, 0.15), 0.65, 1.35))
             ob_m = float(np.clip(rng.normal(1.0, 0.20), 0.40, 1.60))
-            # Kodros (2016) / Wiedinmyer (2014) lognormal factor-of-2 uncertainty around 9.8 kg/t
+            # Kodros (2016) / Wiedinmyer (2014) lognormal factor-of-2 uncertainty around 9.8 kg/t dry
             pm_m = float(np.clip(math.exp(rng.normal(0.0, 0.35)), 0.40, 2.50))
+
+            if include_capacity_uncertainty:
+                leg_cap_m = float(np.clip(rng.normal(1.0, 0.15), 0.70, 1.30))
+                san_cap_m = float(np.clip(rng.normal(1.0, 0.15), 0.70, 1.30))
+                c_i = (
+                    replace(
+                        city,
+                        landfill_remaining_capacity_tons=max(city.landfill_remaining_capacity_tons * leg_cap_m, 0.0),
+                    )
+                    if city.landfill_remaining_capacity_tons is not None
+                    else city
+                )
+                s_i = (
+                    replace(scenario, expansion_capacity_tons=max(scenario.expansion_capacity_tons * san_cap_m, 0.0))
+                    if scenario.expansion_capacity_tons > 0.0
+                    else scenario
+                )
+            else:
+                c_i, s_i = city, scenario
 
             annual_g = rng.normal(mu_g, 0.015, size=years)
             jumps = (rng.random(size=years) < 0.069) * rng.normal(0.0, 0.045, size=years)
             g_seq = (annual_g + jumps).tolist()
 
             out = self.simulate(
-                city,
-                scenario,
+                c_i,
+                s_i,
                 years=years,
                 k_mult=k_m,
                 doc_f_mult=df_m,
@@ -856,20 +954,45 @@ class WasteDynamicModel:
             ghg_dens[i, :] = [pt["ghg_density_t_km2_yr"] for pt in out.trajectory]
             pm25_load[i, :] = [pt["pm25_loading_kg_km2_yr"] for pt in out.trajectory]
             box_dc[i, :] = [pt["pm25_box_delta_c_ug_m3"] for pt in out.trajectory]
+            dry_dc[i, :] = [pt["pm25_box_dry_peak_delta_c_ug_m3"] for pt in out.trajectory]
             if out.first_overflow_year is not None:
                 overflow_years.append(out.first_overflow_year)
 
-        return {
+        p_ov = len(overflow_years) / float(n_paths)
+        p_ov_se = math.sqrt(p_ov * (1.0 - p_ov) / float(n_paths)) if n_paths > 0 else 0.0
+
+        ghg_end = [round(float(v), 3) for v in np.percentile(ghg_dens[:, -1], [5, 50, 95])]
+        pm_end = [round(float(v), 2) for v in np.percentile(pm25_load[:, -1], [5, 50, 95])]
+        dry_end = [round(float(v), 4) for v in np.percentile(dry_dc[:, -1], [5, 50, 95])]
+
+        res: dict[str, Any] = {
             "n_paths": n_paths,
+            "horizon_years": years,
             "seed": seed,
-            "prob_capacity_overflow": round(len(overflow_years) / float(n_paths), 4),
+            "include_capacity_uncertainty": include_capacity_uncertainty,
+            "conditional_note": (
+                "Conditional on fixed composition, LFG capture schedule, commissioning year, and ventilation normals."
+            ),
+            "prob_capacity_overflow": round(p_ov, 4),
+            "prob_capacity_overflow_se": round(p_ov_se, 4),
             "median_overflow_year": float(np.median(overflow_years)) if overflow_years else None,
-            "yr15_ghg_density_p05": round(float(np.percentile(ghg_dens[:, -1], 5)), 3),
-            "yr15_ghg_density_p50": round(float(np.percentile(ghg_dens[:, -1], 50)), 3),
-            "yr15_ghg_density_p95": round(float(np.percentile(ghg_dens[:, -1], 95)), 3),
-            "yr15_pm25_loading_p05": round(float(np.percentile(pm25_load[:, -1], 5)), 2),
-            "yr15_pm25_loading_p50": round(float(np.percentile(pm25_load[:, -1], 50)), 2),
-            "yr15_pm25_loading_p95": round(float(np.percentile(pm25_load[:, -1], 95)), 2),
+            "yr_end_ghg_density_p05": ghg_end[0],
+            "yr_end_ghg_density_p50": ghg_end[1],
+            "yr_end_ghg_density_p95": ghg_end[2],
+            "yr15_ghg_density_p05": ghg_end[0],
+            "yr15_ghg_density_p50": ghg_end[1],
+            "yr15_ghg_density_p95": ghg_end[2],
+            "yr15_pm25_loading_p05": pm_end[0],
+            "yr15_pm25_loading_p50": pm_end[1],
+            "yr15_pm25_loading_p95": pm_end[2],
             "yr15_box_delta_c_p50_ug_m3": round(float(np.percentile(box_dc[:, -1], 50)), 4),
             "yr15_box_delta_c_p95_ug_m3": round(float(np.percentile(box_dc[:, -1], 95)), 4),
+            "yr15_dry_peak_dc_p05": dry_end[0],
+            "yr15_dry_peak_dc_p50": dry_end[1],
+            "yr15_dry_peak_dc_p95": dry_end[2],
         }
+        if return_annual_fan:
+            res["annual_ghg_density_p05"] = [round(float(x), 3) for x in np.percentile(ghg_dens, 5, axis=0)]
+            res["annual_ghg_density_p50"] = [round(float(x), 3) for x in np.percentile(ghg_dens, 50, axis=0)]
+            res["annual_ghg_density_p95"] = [round(float(x), 3) for x in np.percentile(ghg_dens, 95, axis=0)]
+        return res

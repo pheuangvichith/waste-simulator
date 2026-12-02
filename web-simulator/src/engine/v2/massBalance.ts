@@ -11,6 +11,11 @@ function requireUnitRate(val: number, name: string): number {
 export function validateComposition(
   composition: Record<string, number>,
 ): Record<FractionKey, number> {
+  for (const key of Object.keys(composition)) {
+    if (!FRACTION_ORDER.includes(key as FractionKey)) {
+      throw new Error(`Unknown waste fraction '${key}'`);
+    }
+  }
   const cleaned = {} as Record<FractionKey, number>;
   let total = 0;
   for (const frac of FRACTION_ORDER) {
@@ -21,11 +26,13 @@ export function validateComposition(
     cleaned[frac] = val;
     total += val;
   }
-  if (total <= 0.0) {
-    throw new Error("Composition shares must sum to > 0");
+  if (Math.abs(total - 1.0) > 1e-4) {
+    throw new Error(`Composition fractions must sum to 1.0, got ${total.toFixed(6)}`);
   }
-  for (const frac of FRACTION_ORDER) {
-    cleaned[frac] = cleaned[frac] / total;
+  if (total > 0.0) {
+    for (const frac of FRACTION_ORDER) {
+      cleaned[frac] = cleaned[frac] / total;
+    }
   }
   return cleaned;
 }
@@ -68,8 +75,17 @@ export function allocateWasteMass(
     routing.aerobic_scattered_share_of_uncollected ?? 0.0,
     "aerobic_scattered_share_of_uncollected",
   );
+  if (compR + adR > 1.0 + 1e-9) {
+    throw new Error("compost_share_of_collected_bio + ad_share_of_collected_bio must be <= 1.0");
+  }
   if (burnR + scatR > 1.0 + 1e-9) {
     throw new Error("open_burn_share_of_uncollected + aerobic_scattered_share_of_uncollected must be <= 1.0");
+  }
+  for (const [frac, rate] of Object.entries(routing.informal_capture ?? {})) {
+    if (!FRACTION_ORDER.includes(frac as FractionKey)) {
+      throw new Error(`Unknown waste fraction in informal_capture: ${frac}`);
+    }
+    requireUnitRate(Number(rate), `informal_capture[${frac}]`);
   }
 
   let totalLfRouted = 0;
@@ -87,10 +103,10 @@ export function allocateWasteMass(
 
     const mRec = mGen * rInf;
     const mFeed = mGen * rFeed;
-    const mRem = mGen - mRec - mFeed;
+    const mRem = Math.max(mGen - mRec - mFeed, 0.0);
 
     const mColl = mRem * collR;
-    const mUncoll = mRem - mColl;
+    const mUncoll = Math.max(mRem - mColl, 0.0);
 
     let mComp = 0;
     let mAd = 0;
@@ -98,11 +114,11 @@ export function allocateWasteMass(
     if (BIO_ORGANIC_POOLS.has(f)) {
       mComp = mColl * compR;
       mAd = mColl * adR;
-      mCollRes = mColl - mComp - mAd;
+      mCollRes = Math.max(mColl - mComp - mAd, 0.0);
     }
 
     const mWte = mCollRes * wteR;
-    const mLf = mCollRes - mWte;
+    const mLf = Math.max(mCollRes - mWte, 0.0);
 
     const mBurn = mUncoll * burnR;
     const mScat = mUncoll * scatR;
@@ -129,7 +145,7 @@ export function allocateWasteMass(
     const acceptRatio = totalLfRouted > 0.0 ? remainingLandfillCapacityTons / totalLfRouted : 0.0;
     for (const f of FRACTION_ORDER) {
       const mAcc = lfRouted[f] * acceptRatio;
-      const mOv = lfRouted[f] - mAcc;
+      const mOv = Math.max(lfRouted[f] - mAcc, 0.0);
       overflowTons += mOv;
       landfilled[f] = mAcc;
       openBurn[f] += mOv * ovBurnR;
@@ -138,6 +154,28 @@ export function allocateWasteMass(
   } else {
     for (const f of FRACTION_ORDER) {
       landfilled[f] = lfRouted[f];
+    }
+  }
+
+  const tol = Math.max(1e-6, totalTons * 1e-9);
+  for (const f of FRACTION_ORDER) {
+    const fates = [
+      recycled[f],
+      animalFeed[f],
+      composted[f],
+      ad[f],
+      wte[f],
+      landfilled[f],
+      openBurn[f],
+      openDump[f],
+      aerobicScattered[f],
+    ];
+    if (fates.some((v) => !Number.isFinite(v) || v < -1e-12)) {
+      throw new Error(`Negative or non-finite fate for fraction '${f}'`);
+    }
+    const sumFates = fates.reduce((acc, v) => acc + v, 0);
+    if (Math.abs(sumFates - gen[f]) > tol) {
+      throw new Error(`Mass conservation violated for fraction '${f}': ${sumFates} != ${gen[f]}`);
     }
   }
 

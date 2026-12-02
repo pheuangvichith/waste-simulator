@@ -40,5 +40,9 @@
   "landfill_mcf_key": "unmanaged_deep",
   "landfill_ox_key": "unmanaged",
   "base_lfg_capture_efficiency": 0.0,
-  "source": "GGGI Vientiane Strategy (2021), JICA Data Collection Survey, WB PWMP P510198 (2024-2025)"
+  "source": "GGGI Vientiane Strategy (2021/2024 proj.), JICA Survey, WB PWMP P510198 (2024-2025)",
+  "provenance": {
+    "measured_or_published": "Prefecture area 3,920 km2, GGGI 2024 proj. 1,167 t/d & 1,028,914 pop; GGGI 2020 31% hh contracted, PWMP 44% reaching KM32 at ~400 t/d (5-7 yr = 0.73-1.02 Mt); GGGI 44.3% food, 22.7% combined garden+wood.",
+    "scenario_assumptions": "Post-recovery formal_collection_rate=0.40; KM32 remaining=1.05 Mt upper-range scenario assumption; garden/wood split (0.167/0.060); textiles=0.04; open_burn_share=0.55; Phase-2 1.50 Mt Yr2 (vs PWMP 1.15M m3 design)."
+  }
 }
