@@ -1,10 +1,15 @@
-"""CLI entry point for the v2.0 Unified Closed-Loop Dynamic Waste Model."""
+"""CLI entry point for the v2.1 Unified Closed-Loop Dynamic Waste Model."""
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import importlib.metadata
 import json
-from dataclasses import asdict
+import platform
+import subprocess
+from dataclasses import asdict, replace
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -15,14 +20,59 @@ from .benchmark import (
     validate_physics_against_126_countries,
 )
 from .climate import CLIMATE_PRESETS, ClimateProfile
+from .config import MODEL_VERSION, SCHEMA_VERSION
 from .dynamics import CityProfile, VIENTIANE_SCENARIOS, WasteDynamicModel
 from .external_data import fetch_nasa_power_climate
 from .global_cities import run_global_10_city_stress_test
 from .sensitivity import run_oat_tornado, run_rank_sensitivity
 
 
+def _get_git_commit(root: Path) -> str:
+    try:
+        out = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=root,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        return out.strip() or "unknown"
+    except Exception:
+        return "unknown"
+
+
+def _get_package_versions() -> dict[str, str]:
+    pkgs = ("numpy", "pandas", "scikit-learn", "scipy")
+    out: dict[str, str] = {}
+    for pkg in pkgs:
+        try:
+            out[pkg] = importlib.metadata.version(pkg)
+        except importlib.metadata.PackageNotFoundError:
+            out[pkg] = "not_installed"
+    return out
+
+
+def _collect_dataset_checksums(root: Path) -> dict[str, str]:
+    targets = {
+        "clean_merged_dataset.csv": root / "ds-pipeline" / "data" / "processed" / "clean_merged_dataset.csv",
+        "country_coords.json": root / "ds-pipeline" / "data" / "processed" / "country_coords.json",
+        "nasa_power_126_countries.json": root / "ds-pipeline" / "data" / "raw" / "nasa_power" / "nasa_power_126_countries.json",
+        "eurostat_eu_landfill_history.json": root / "ds-pipeline" / "data" / "raw" / "eurostat" / "eurostat_eu_landfill_history.json",
+        "climatetrace_lao_waste.json": root / "ds-pipeline" / "data" / "raw" / "climate_trace" / "climatetrace_lao_waste.json",
+        "wb_what_a_waste_country.csv": root / "ds-pipeline" / "data" / "raw" / "worldbank_what_a_waste" / "wb_what_a_waste_country.csv",
+    }
+    checksums: dict[str, str] = {}
+    for name, path in targets.items():
+        if path.exists():
+            h = hashlib.sha256()
+            with path.open("rb") as fh:
+                for chunk in iter(lambda: fh.read(65536), b""):
+                    h.update(chunk)
+            checksums[name] = h.hexdigest()
+    return checksums
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Waste Simulator v2.0 Unified Dynamic Model")
+    parser = argparse.ArgumentParser(description=f"Waste Simulator v{MODEL_VERSION} Unified Dynamic Model")
     parser.add_argument("--preset", default="vientiane_prefecture_field_2024")
     parser.add_argument("--city-config", default=None, help="Path to custom city JSON config")
     parser.add_argument(
@@ -53,30 +103,9 @@ def main(argv: list[str] | None = None) -> int:
         city = CityProfile.from_json(args.city_config, climate_override=climate_override)
     else:
         base_city = CityProfile.from_preset(args.preset)
-        if climate_override is not None:
-            city = CityProfile(
-                preset_id=base_city.preset_id,
-                name=base_city.name,
-                spatial_scale=base_city.spatial_scale,
-                area_km2=base_city.area_km2,
-                population=base_city.population,
-                msw_tons_per_day=base_city.msw_tons_per_day,
-                composition=base_city.composition,
-                base_routing=base_city.base_routing,
-                climate=climate_override,
-                growth_rate=base_city.growth_rate,
-                per_capita_growth=base_city.per_capita_growth,
-                hist_growth_rate=base_city.hist_growth_rate,
-                landfill_inside_boundary=base_city.landfill_inside_boundary,
-                landfill_remaining_capacity_tons=base_city.landfill_remaining_capacity_tons,
-                landfill_mcf_key=base_city.landfill_mcf_key,
-                landfill_ox_key=base_city.landfill_ox_key,
-                base_lfg_capture_efficiency=base_city.base_lfg_capture_efficiency,
-                open_dump_mcf_key=base_city.open_dump_mcf_key,
-            )
-        else:
-            city = base_city
+        city = replace(base_city, climate=climate_override) if climate_override is not None else base_city
 
+    root = Path(__file__).resolve().parents[2]
     model = WasteDynamicModel(gwp_profile=args.gwp, spin_up_years=100)
     print(
         f"=== City: {city.name} (scale={city.spatial_scale}, area={city.area_km2} km2, "
@@ -88,7 +117,13 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     report: dict[str, Any] = {
-        "model_version": "2.0-rc1",
+        "model_version": MODEL_VERSION,
+        "schema_version": SCHEMA_VERSION,
+        "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "git_commit": _get_git_commit(root),
+        "python_version": platform.python_version(),
+        "package_versions": _get_package_versions(),
+        "dataset_checksums": _collect_dataset_checksums(root),
         "gwp_profile": args.gwp,
         "years": args.years,
         "city": city.to_dict(),
@@ -157,21 +192,11 @@ def main(argv: list[str] | None = None) -> int:
         sc_bau = VIENTIANE_SCENARIOS["bau_km32_overflow"]
         reloc: dict[str, Any] = {}
         for ckey, cprof in CLIMATE_PRESETS.items():
-            c_city = CityProfile(
+            c_city = replace(
+                city,
                 preset_id=f"{city.preset_id}_{ckey}",
                 name=f"{city.preset_id} @ {cprof.name}",
-                spatial_scale=city.spatial_scale,
-                area_km2=city.area_km2,
-                population=city.population,
-                msw_tons_per_day=city.msw_tons_per_day,
-                composition=city.composition,
-                base_routing=city.base_routing,
                 climate=cprof,
-                growth_rate=city.growth_rate,
-                per_capita_growth=city.per_capita_growth,
-                hist_growth_rate=city.hist_growth_rate,
-                landfill_inside_boundary=city.landfill_inside_boundary,
-                landfill_remaining_capacity_tons=city.landfill_remaining_capacity_tons,
             )
             out_c = model.simulate(c_city, sc_bau, years=args.years)
             pt15 = out_c.trajectory[-1]
@@ -187,7 +212,6 @@ def main(argv: list[str] | None = None) -> int:
             )
         report["climate_relocation"] = reloc
 
-    root = Path(__file__).resolve().parents[2]
     clean_csv = root / "ds-pipeline" / "data" / "processed" / "clean_merged_dataset.csv"
     coords_json = root / "ds-pipeline" / "data" / "processed" / "country_coords.json"
     nasa_cache = root / "ds-pipeline" / "data" / "raw" / "nasa_power" / "nasa_power_126_countries.json"

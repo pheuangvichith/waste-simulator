@@ -11,6 +11,8 @@ if str(ROOT / "ds-pipeline") not in sys.path:
 
 from waste_model import (  # noqa: E402
     CLIMATE_PRESETS,
+    MODEL_VERSION,
+    SCHEMA_VERSION,
     VIENTIANE_SCENARIOS,
     CityProfile,
     PolicyScenario,
@@ -19,6 +21,7 @@ from waste_model import (  # noqa: E402
     allocate_waste_mass,
     classify_ipcc_climate,
     compare_climate_sources_126,
+    compare_spinup_modes_126,
     compute_box_model_pm25_increment,
     compute_dry_season_peak_box_pm25,
     compute_multi_denominator_profile,
@@ -28,12 +31,17 @@ from waste_model import (  # noqa: E402
     run_global_10_city_stress_test,
     run_oat_tornado,
     run_rank_sensitivity,
+    save_eurostat_cache,
     triangulate_laos_inventories,
     validate_physics_against_126_countries,
 )
-from waste_model.benchmark import _build_eurostat_spinup_fn, _evaluate_126_countries  # noqa: E402
+from waste_model.benchmark import (  # noqa: E402
+    _build_eurostat_spinup_fn,
+    _evaluate_126_countries,
+    _load_wb_separated_recovery,
+)
 from waste_model.cli import main as cli_main  # noqa: E402
-from waste_model.config import C_TO_CH4, F_CH4, FRACTION_ORDER  # noqa: E402
+from waste_model.config import C_TO_CH4, F_CH4, FRACTION_ORDER, THERMAL_EF  # noqa: E402
 
 
 class TestWasteModelV2(unittest.TestCase):
@@ -380,7 +388,13 @@ class TestWasteModelV2(unittest.TestCase):
             )
             self.assertEqual(rc, 0)
             rep = json.loads(out_json.read_text(encoding="utf-8"))
-            self.assertEqual(rep["model_version"], "2.0-rc1")
+            self.assertEqual(rep["model_version"], MODEL_VERSION)
+            self.assertEqual(rep["schema_version"], SCHEMA_VERSION)
+            self.assertIn("generated_utc", rep)
+            self.assertIn("git_commit", rep)
+            self.assertIn("python_version", rep)
+            self.assertIn("package_versions", rep)
+            self.assertIn("dataset_checksums", rep)
             self.assertIn("integrated_policy_action", rep["scenarios"])
             self.assertIn("sensitivity_oat_tornado", rep["scenarios"]["integrated_policy_action"])
             self.assertEqual(rep["validation_126"]["climate_source"], "nasa_power_merra2")
@@ -446,7 +460,7 @@ class TestWasteModelV2(unittest.TestCase):
         model = WasteDynamicModel(gwp_profile="AR5", spin_up_years=100)
         sc = PolicyScenario(scenario_id="s", label="s", target_routing=r_modern, ramp_years=1)
         out_static = model.simulate(swe_city, sc, years=0)
-        hist_fn = _build_eurostat_spinup_fn(r_modern, comp, es["countries"]["SWE"], base_year=2024)
+        hist_fn = _build_eurostat_spinup_fn(r_modern, comp, es["countries"]["SWE"], base_year=2018)
         out_hist = model.simulate(swe_city, sc, years=0, historical_routing_fn=hist_fn)
         self.assertGreater(
             out_hist.trajectory[0]["ghg_4a_landfill_t_co2e"],
@@ -523,6 +537,221 @@ class TestWasteModelV2(unittest.TestCase):
         self.assertEqual(len(clim.monthly_ws10m_ms or ()), 12)
         box = compute_box_model_pm25_increment(200.0, 3920.0, clim.vc_harmonic_m2_s)
         self.assertEqual(box["dispersion_tier"], "screening_level_box_model")
+
+    def test_separated_material_recycling_vs_compost_and_ad_126(self) -> None:
+        clean_csv = ROOT / "ds-pipeline" / "data" / "processed" / "clean_merged_dataset.csv"
+        coords_json = ROOT / "ds-pipeline" / "data" / "processed" / "country_coords.json"
+        rec_map = _load_wb_separated_recovery(clean_csv)
+        self.assertGreater(len(rec_map), 100)
+        self.assertIn("DEU", rec_map)
+        self.assertGreater(rec_map["DEU"]["compost"], 0.10)
+        self.assertGreater(rec_map["DEU"]["mat_rec"], 0.20)
+
+        import pandas as pd  # noqa: PLC0415
+
+        df = pd.read_csv(clean_csv)
+        deu_pct_rec = float(df.loc[df["iso3c"] == "DEU", "pct_recycle"].iloc[0])
+        sum_deu = rec_map["DEU"]["mat_rec"] + rec_map["DEU"]["compost"] + rec_map["DEU"]["ad"]
+        self.assertAlmostEqual(sum_deu, deu_pct_rec, delta=1e-4)
+
+        res = validate_physics_against_126_countries(clean_csv, coords_json)
+        self.assertEqual(res["input_provenance_subset"]["role"], "input_only_provenance_subset")
+        self.assertEqual(res["qc_clean_subset"]["role"], "target_audited_sensitivity_non_primary")
+        self.assertIn("leave_one_flag_group_out", res)
+        self.assertIn("edgar_exceeds_msw_carbon_ceiling", res["leave_one_flag_group_out"])
+
+    def test_eurostat_2018_spinup_has_no_post_2018_leakage(self) -> None:
+        es_path = ROOT / "ds-pipeline" / "data" / "raw" / "eurostat" / "eurostat_eu_landfill_history.json"
+        clean_csv = ROOT / "ds-pipeline" / "data" / "processed" / "clean_merged_dataset.csv"
+        coords_json = ROOT / "ds-pipeline" / "data" / "processed" / "country_coords.json"
+
+        orig = json.loads(es_path.read_text(encoding="utf-8"))
+        mutated_future = json.loads(json.dumps(orig))
+        mutated_past = json.loads(json.dumps(orig))
+        for yr in ("2019", "2020", "2021", "2022", "2023", "2024"):
+            if yr in mutated_future["countries"]["SWE"]:
+                mutated_future["countries"]["SWE"][yr] = 0.99
+        for yr in ("2010", "2012", "2015", "2016", "2017"):
+            if yr in mutated_past["countries"]["SWE"]:
+                mutated_past["countries"]["SWE"][yr] = 0.95
+
+        base_res = validate_physics_against_126_countries(clean_csv, coords_json, eurostat_cache=es_path)
+        _, base_rows = _evaluate_126_countries(clean_csv, coords_json, eurostat_cache=es_path)
+        with tempfile.TemporaryDirectory() as tmpd:
+            fut_p = Path(tmpd) / "es_future.json"
+            past_p = Path(tmpd) / "es_past.json"
+            save_eurostat_cache(mutated_future, fut_p)
+            save_eurostat_cache(mutated_past, past_p)
+            fut_res = validate_physics_against_126_countries(clean_csv, coords_json, eurostat_cache=fut_p)
+            past_res = validate_physics_against_126_countries(clean_csv, coords_json, eurostat_cache=past_p)
+            _, fut_rows = _evaluate_126_countries(clean_csv, coords_json, eurostat_cache=fut_p)
+            _, past_rows = _evaluate_126_countries(clean_csv, coords_json, eurostat_cache=past_p)
+
+        self.assertEqual(fut_res["zero_fit_r2_log1p"], base_res["zero_fit_r2_log1p"])
+        self.assertEqual(fut_res["by_income_tier"], base_res["by_income_tier"])
+        swe_base = next(r["predicted"] for r in base_rows if r["iso3"] == "SWE")
+        swe_fut = next(r["predicted"] for r in fut_rows if r["iso3"] == "SWE")
+        swe_past = next(r["predicted"] for r in past_rows if r["iso3"] == "SWE")
+        self.assertEqual(swe_fut, swe_base)
+        self.assertGreater(swe_past, swe_base)
+
+    def test_dual_capacity_fill_legacy_first_vs_close_on_expansion(self) -> None:
+        comp = {
+            "food": 0.50, "garden": 0.15, "paper": 0.10, "wood": 0.05,
+            "textiles": 0.05, "plastic": 0.10, "other_inert": 0.05,
+        }
+        routing = TreatmentRouting(formal_collection_rate=1.0, open_burn_share_of_uncollected=0.0)
+        city = CityProfile(
+            preset_id="dual_cap_test",
+            name="Dual Cap Test",
+            spatial_scale="urban_district",
+            area_km2=100.0,
+            population=200_000,
+            msw_tons_per_day=100_000.0 / 365.0,
+            composition=comp,
+            base_routing=routing,
+            climate=CLIMATE_PRESETS["vientiane_tropical_wet"],
+            growth_rate=0.0,
+            per_capita_growth=0.0,
+            hist_growth_rate=0.0,
+            landfill_remaining_capacity_tons=250_000.0,
+            landfill_mcf_key="unmanaged_deep",
+            landfill_ox_key="unmanaged",
+        )
+        sc_fill = PolicyScenario(
+            scenario_id="fill_first",
+            label="Fill Legacy First",
+            target_routing=routing,
+            ramp_years=0,
+            capacity_expansion_year=2,
+            expansion_capacity_tons=300_000.0,
+            expansion_mcf_key="managed_anaerobic",
+            expansion_ox_key="managed_covered",
+            legacy_closure_policy="fill_legacy_first",
+        )
+        sc_close = PolicyScenario(
+            scenario_id="close_exp",
+            label="Close on Expansion",
+            target_routing=routing,
+            ramp_years=0,
+            capacity_expansion_year=2,
+            expansion_capacity_tons=300_000.0,
+            expansion_mcf_key="managed_anaerobic",
+            expansion_ox_key="managed_covered",
+            legacy_closure_policy="close_on_expansion",
+        )
+        model = WasteDynamicModel(gwp_profile="AR5", spin_up_years=20)
+        out_fill = model.simulate(city, sc_fill, years=6)
+        out_close = model.simulate(city, sc_close, years=6)
+
+        # Yr 2 under fill_legacy_first still fills remaining 150k -> 50k in legacy, 50k in sanitary only at Yr 3!
+        t2_fill = out_fill.trajectory[2]
+        t3_fill = out_fill.trajectory[3]
+        self.assertEqual(t2_fill["landfilled_legacy_tons_yr"], 100_000.0)
+        self.assertEqual(t2_fill["landfilled_sanitary_tons_yr"], 0.0)
+        self.assertEqual(t3_fill["landfilled_legacy_tons_yr"], 50_000.0)
+        self.assertEqual(t3_fill["landfilled_sanitary_tons_yr"], 50_000.0)
+        self.assertEqual(t3_fill["legacy_remaining_capacity_tons"], 0.0)
+        self.assertEqual(t3_fill["sanitary_remaining_capacity_tons"], 250_000.0)
+
+        # Under close_on_expansion, Year 2 immediately closes legacy and routes 100% into sanitary
+        t2_close = out_close.trajectory[2]
+        self.assertEqual(t2_close["landfilled_legacy_tons_yr"], 0.0)
+        self.assertEqual(t2_close["landfilled_sanitary_tons_yr"], 100_000.0)
+        self.assertEqual(t2_close["legacy_remaining_capacity_tons"], 0.0)
+        self.assertEqual(t2_close["sanitary_remaining_capacity_tons"], 200_000.0)
+        self.assertEqual(out_close.first_overflow_year, 5)
+        self.assertEqual(out_fill.first_overflow_year, 6)
+
+    def test_piecewise_spinup_bounds_negative_growth(self) -> None:
+        m_pw = WasteDynamicModel(gwp_profile="AR5", spin_up_years=100, spin_up_mode="piecewise")
+        m_const = WasteDynamicModel(gwp_profile="AR5", spin_up_years=100, spin_up_mode="constant")
+        s_pw = m_pw._historical_msw_series(1000.0, -0.02)
+        s_const = m_const._historical_msw_series(1000.0, -0.02)
+        self.assertEqual(s_pw[-1], 1000.0)
+        self.assertEqual(s_pw[-24], 1000.0)
+        self.assertLess(s_pw[-100], 1000.0)
+        self.assertGreater(s_const[-100], 7000.0)
+
+        clean_csv = ROOT / "ds-pipeline" / "data" / "processed" / "clean_merged_dataset.csv"
+        coords_json = ROOT / "ds-pipeline" / "data" / "processed" / "country_coords.json"
+        cmp_spin = compare_spinup_modes_126(clean_csv, coords_json)
+        self.assertIn("piecewise", cmp_spin)
+        self.assertIn("constant", cmp_spin)
+
+    def test_ar6_thermal_ch4_fossil_vs_biogenic_split(self) -> None:
+        routing = TreatmentRouting(formal_collection_rate=0.0, open_burn_share_of_uncollected=1.0)
+        city_wood = CityProfile(
+            preset_id="wood_test",
+            name="Pure Wood",
+            spatial_scale="urban_district",
+            area_km2=100.0,
+            population=10_000,
+            msw_tons_per_day=100.0 / 365.0,
+            composition={f: (1.0 if f == "wood" else 0.0) for f in FRACTION_ORDER},
+            base_routing=routing,
+            climate=CLIMATE_PRESETS["vientiane_tropical_wet"],
+            growth_rate=0.0,
+            per_capita_growth=0.0,
+            hist_growth_rate=0.0,
+        )
+        city_plastic = CityProfile(
+            preset_id="plastic_test",
+            name="Pure Plastic",
+            spatial_scale="urban_district",
+            area_km2=100.0,
+            population=10_000,
+            msw_tons_per_day=100.0 / 365.0,
+            composition={f: (1.0 if f == "plastic" else 0.0) for f in FRACTION_ORDER},
+            base_routing=routing,
+            climate=CLIMATE_PRESETS["vientiane_tropical_wet"],
+            growth_rate=0.0,
+            per_capita_growth=0.0,
+            hist_growth_rate=0.0,
+        )
+        sc = PolicyScenario(scenario_id="s", label="s", target_routing=routing, ramp_years=0)
+        m_ar6 = WasteDynamicModel(gwp_profile="AR6", spin_up_years=0)
+        out_wood = m_ar6.simulate(city_wood, sc, years=0)
+        out_plastic = m_ar6.simulate(city_plastic, sc, years=0)
+
+        ch4_t = 100.0 * THERMAL_EF["open_burn_ch4_t_per_t_wet"]
+        n2o_wood = 100.0 * 0.85 * THERMAL_EF["open_burn_n2o_t_per_t_dry"]
+        expected_wood = ch4_t * 27.0 + n2o_wood * 273.0
+        self.assertAlmostEqual(out_wood.trajectory[0]["ghg_4c_thermal_t_co2e"], expected_wood, delta=0.2)
+        self.assertGreater(out_plastic.trajectory[0]["ghg_4c_thermal_t_co2e"], 200.0)
+
+    def test_cli_compare_climates_preserves_landfill_fields(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpd:
+            out_json = Path(tmpd) / "clim.json"
+            rc = cli_main(
+                [
+                    "--preset",
+                    "vientiane_prefecture_field_2024",
+                    "--compare-climates",
+                    "--export-json",
+                    str(out_json),
+                ]
+            )
+            self.assertEqual(rc, 0)
+            raw = out_json.read_text(encoding="utf-8")
+            self.assertNotIn(Path.home().name, raw)
+            self.assertNotIn("/home/", raw)
+            rep = json.loads(raw)
+            self.assertIn("climate_relocation", rep)
+            self.assertIn("riyadh_arid_dry", rep["climate_relocation"])
+            # Direct verify: custom base_lfg_capture_efficiency must change relocation output identically across replace()
+            base_city = CityProfile.from_preset("vientiane_prefecture_field_2024")
+            from dataclasses import replace  # noqa: PLC0415
+
+            c_lfg = replace(base_city, base_lfg_capture_efficiency=0.75)
+            model = WasteDynamicModel(gwp_profile="AR5", spin_up_years=100)
+            sc = VIENTIANE_SCENARIOS["bau_km32_overflow"]
+            out_default = model.simulate(replace(base_city, climate=CLIMATE_PRESETS["riyadh_arid_dry"]), sc, years=15)
+            out_high_lfg = model.simulate(replace(c_lfg, climate=CLIMATE_PRESETS["riyadh_arid_dry"]), sc, years=15)
+            self.assertLess(
+                out_high_lfg.trajectory[-1]["ghg_density_t_km2_yr"],
+                out_default.trajectory[-1]["ghg_density_t_km2_yr"],
+            )
 
 
 if __name__ == "__main__":

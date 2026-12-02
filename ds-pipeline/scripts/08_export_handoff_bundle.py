@@ -286,9 +286,28 @@ def main() -> None:
         ROOT_DIR / "MODEL_CARD.md",
         rep_out / "MODEL_CARD.md",
         replacements=[
+            ("(ds-pipeline/waste_model/MODEL_CARD_V2.md)", "(MODEL_CARD_V2.md)"),
             ("[MANIFEST.json](ds-pipeline/data/raw/MANIFEST.json)", "`ds-pipeline/data/raw/MANIFEST.json`"),
             ("[geo_engine_presets.json](web-simulator/src/data/geo_engine_presets.json)", "[geo_engine_presets.json](../web-handoff/geo_engine_presets.json)"),
             ("[ipcc_fod_process.py](ds-pipeline/engine/ipcc_fod_process.py)", "`ds-pipeline/engine/ipcc_fod_process.py`"),
+        ],
+    )
+    copy_markdown_rewritten(
+        ROOT_DIR / "ds-pipeline" / "waste_model" / "MODEL_CARD_V2.md",
+        rep_out / "MODEL_CARD_V2.md",
+        replacements=[
+            ("([mass_balance.py](mass_balance.py))", "(`ds-pipeline/waste_model/mass_balance.py`)"),
+            ("([dynamics.py](dynamics.py))", "(`ds-pipeline/waste_model/dynamics.py`)"),
+            ("([config.py](config.py), [climate.py](climate.py))", "(`ds-pipeline/waste_model/config.py`, `ds-pipeline/waste_model/climate.py`)"),
+            ("([climate.py](climate.py))", "(`ds-pipeline/waste_model/climate.py`)"),
+            ("([global_cities.py](global_cities.py))", "(`ds-pipeline/waste_model/global_cities.py`)"),
+            ("[nasa_power_126_countries.json](../data/raw/nasa_power/nasa_power_126_countries.json)", "`ds-pipeline/data/raw/nasa_power/nasa_power_126_countries.json`"),
+            ("[nasa_power_10_global_cities.json](../data/raw/nasa_power/nasa_power_10_global_cities.json)", "`ds-pipeline/data/raw/nasa_power/nasa_power_10_global_cities.json`"),
+            ("[eurostat_eu_landfill_history.json](../data/raw/eurostat/eurostat_eu_landfill_history.json)", "`ds-pipeline/data/raw/eurostat/eurostat_eu_landfill_history.json`"),
+            ("[climatetrace_lao_waste.json](../data/raw/climate_trace/climatetrace_lao_waste.json)", "`ds-pipeline/data/raw/climate_trace/climatetrace_lao_waste.json`"),
+            ("[MANIFEST.json](../data/raw/MANIFEST.json)", "`ds-pipeline/data/raw/MANIFEST.json`"),
+            ("[cities/vientiane_prefecture_2024.json](cities/vientiane_prefecture_2024.json)", "`ds-pipeline/waste_model/cities/vientiane_prefecture_2024.json`"),
+            ("[cities/luang_prabang_urban_2024.json](cities/luang_prabang_urban_2024.json)", "`ds-pipeline/waste_model/cities/luang_prabang_urban_2024.json`"),
         ],
     )
     copy_markdown_rewritten(
@@ -307,6 +326,7 @@ def main() -> None:
             ("(../presentation-assets/summary_report.md)", "(../presentation/01_summary_report_numbers.md)"),
             ("(../presentation-assets/story_and_methodology_plain.md)", "(../presentation/02_story_and_methodology_plain.md)"),
             ("(../MODEL_CARD.md)", "(MODEL_CARD.md)"),
+            ("(../ds-pipeline/waste_model/MODEL_CARD_V2.md)", "(MODEL_CARD_V2.md)"),
             ("[geo_waste_engine.py](../ds-pipeline/engine/geo_waste_engine.py)", "`geo_waste_engine.py`"),
             ("[ipcc_fod_process.py](../ds-pipeline/engine/ipcc_fod_process.py)", "`ipcc_fod_process.py`"),
             ("[07_scientific_hardening.py](../ds-pipeline/scripts/07_scientific_hardening.py)", "`07_scientific_hardening.py`"),
@@ -350,6 +370,7 @@ def main() -> None:
         "sic-waste-simulator-handoff/datasets/geo_climate_engine_results.json",
         "sic-waste-simulator-handoff/datasets/scientific_hardening_results.json",
         "sic-waste-simulator-handoff/reports/MODEL_CARD.md",
+        "sic-waste-simulator-handoff/reports/MODEL_CARD_V2.md",
         "sic-waste-simulator-handoff/reports/phase2_entropy_stochastic_report.md",
         "sic-waste-simulator-handoff/reports/phase2_geo_climate_engine_report.md",
         "sic-waste-simulator-handoff/reports/phase2_scientific_hardening_report.md",

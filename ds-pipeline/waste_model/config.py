@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+MODEL_VERSION: str = "2.1.0"
+SCHEMA_VERSION: str = "2.1.0"
+
 FRACTION_ORDER: tuple[str, ...] = (
     "food",
     "garden",

@@ -24,6 +24,51 @@ from .external_data import (
 from .mass_balance import TreatmentRouting, validate_composition
 
 
+WB_TREATMENT_COLS: tuple[str, ...] = (
+    "waste_treatment_anaerobic_digestion_percent",
+    "waste_treatment_compost_percent",
+    "waste_treatment_controlled_landfill_percent",
+    "waste_treatment_incineration_percent",
+    "waste_treatment_landfill_unspecified_percent",
+    "waste_treatment_open_dump_percent",
+    "waste_treatment_other_percent",
+    "waste_treatment_recycling_percent",
+    "waste_treatment_sanitary_landfill_landfill_gas_system_percent",
+    "waste_treatment_unaccounted_for_percent",
+    "waste_treatment_waterways_marine_percent",
+)
+
+
+def _load_wb_separated_recovery(clean_csv: Path) -> dict[str, dict[str, float]]:
+    """
+    Separate material recycling, composting, and anaerobic digestion directly from
+    raw World Bank What a Waste 2.0 using the same 90-110% valid-treatment rescale rule.
+    """
+    raw_wb = clean_csv.resolve().parents[1] / "raw" / "worldbank_what_a_waste" / "wb_what_a_waste_country.csv"
+    if not raw_wb.exists():
+        return {}
+    wb = pd.read_csv(raw_wb)
+    if "iso3c" not in wb.columns or not set(WB_TREATMENT_COLS).issubset(wb.columns):
+        return {}
+
+    treat_num = wb[list(WB_TREATMENT_COLS)].apply(pd.to_numeric, errors="coerce")
+    treat_any = treat_num.notna().any(axis=1)
+    treat_raw_sum = treat_num.fillna(0.0).sum(axis=1)
+    valid = treat_any & (treat_raw_sum >= 90.0) & (treat_raw_sum <= 110.0)
+
+    out: dict[str, dict[str, float]] = {}
+    for idx in wb.index[valid]:
+        iso = str(wb.at[idx, "iso3c"]).strip().upper()
+        scale = 100.0 / float(treat_raw_sum.at[idx])
+        row_t = treat_num.loc[idx].fillna(0.0) * scale
+        out[iso] = {
+            "mat_rec": float(row_t["waste_treatment_recycling_percent"]) / 100.0,
+            "compost": float(row_t["waste_treatment_compost_percent"]) / 100.0,
+            "ad": float(row_t["waste_treatment_anaerobic_digestion_percent"]) / 100.0,
+        }
+    return out
+
+
 def _row_to_composition(row: pd.Series) -> dict[str, float]:
     inc = str(row.get("income_id", "LMC"))
     base = dict(INCOME_FALLBACK_COMPOSITION.get(inc, INCOME_FALLBACK_COMPOSITION["LMC"]))
@@ -127,7 +172,7 @@ def _build_eurostat_spinup_fn(
     base_routing: TreatmentRouting,
     comp: dict[str, float],
     series: dict[str, float],
-    base_year: int = 2024,
+    base_year: int = 2018,
 ) -> Callable[[int], TreatmentRouting]:
     rec_frac = sum(comp[f] * base_routing.informal_capture.get(f, 0.0) for f in FRACTION_ORDER)
     bio_share = comp["food"] + comp["garden"]
@@ -181,10 +226,12 @@ def _evaluate_126_countries(
     gwp_profile: str = "AR5",
     nasa_power_cache: Path | None = None,
     eurostat_cache: Path | None = None,
+    spin_up_mode: str = "piecewise",
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     df = pd.read_csv(clean_csv)
     coords = json.loads(coords_json.read_text(encoding="utf-8"))
-    model = WasteDynamicModel(gwp_profile=gwp_profile, spin_up_years=100)
+    wb_recovery = _load_wb_separated_recovery(clean_csv)
+    model = WasteDynamicModel(gwp_profile=gwp_profile, spin_up_years=100, spin_up_mode=spin_up_mode)
 
     nasa_countries: dict[str, dict[str, Any]] = {}
     climate_source = "latitude_proxy"
@@ -202,6 +249,7 @@ def _evaluate_126_countries(
     y_pred: list[float] = []
     per_country: list[dict[str, Any]] = []
     qc_flags_list: list[dict[str, Any]] = []
+    input_prov_flags: list[bool] = []
     eurostat_applied_n = 0
 
     for _, row in df.iterrows():
@@ -210,13 +258,25 @@ def _evaluate_126_countries(
         reg = str(row.get("region_id", ""))
         lat = float(coords.get(iso, [18.0, 102.0])[0])
         comp = _row_to_composition(row)
+        has_observed_comp = (
+            pd.notna(row.get("comp_organic_pct"))
+            and pd.notna(row.get("comp_paper_wood_pct"))
+            and pd.notna(row.get("comp_plastic_pct"))
+        )
         if iso in nasa_countries:
             climate = climate_profile_from_cache_entry(iso, nasa_countries[iso])
         else:
             climate = _row_to_climate(row, lat)
         ipcc_zone = classify_ipcc_climate(climate.mat_c, climate.map_mm)
 
-        pct_rec = float(np.clip(row.get("pct_recycle", 0.0), 0.0, 0.90))
+        if iso in wb_recovery:
+            pct_mat_rec = float(np.clip(wb_recovery[iso]["mat_rec"], 0.0, 0.90))
+            pct_compost = float(np.clip(wb_recovery[iso]["compost"], 0.0, 0.90))
+            pct_ad = float(np.clip(wb_recovery[iso]["ad"], 0.0, 0.90))
+        else:
+            pct_mat_rec = float(np.clip(row.get("pct_recycle", 0.0), 0.0, 0.90))
+            pct_compost = float(np.clip(row.get("pct_compost", 0.0), 0.0, 0.90))
+            pct_ad = float(np.clip(row.get("pct_ad", 0.0), 0.0, 0.90))
         pct_inc = float(np.clip(row.get("pct_incineration", 0.0), 0.0, 0.90))
         pct_ctrl = float(np.clip(row.get("pct_controlled", 0.0), 0.0, 0.95))
         pct_lf = float(np.clip(row.get("pct_landfill", 0.0), 0.0, 1.0))
@@ -225,25 +285,41 @@ def _evaluate_126_countries(
         urb_frac = float(np.clip(row.get("urban_pop_pct", 0.5) if pd.notna(row.get("urban_pop_pct")) else 0.5, 0.15, 1.0))
 
         # Map country shares into component-specific TreatmentRouting without double-counting:
-        # 1) Separate formal disposal (pct_landfill + bio + WTE) from generic collection_rate,
-        #    so countries with pct_landfill=0 (e.g. IND) are not falsely routed to deep MCF=0.80 landfill.
+        # 1) Separate material recycling (plastic/paper/inert/textiles) vs biological (food+garden -> compost/AD)
+        #    and separate formal disposal (pct_landfill + bio + WTE) from generic collection_rate.
         rec_pool_share = max(comp["plastic"] + comp["paper"] + comp["other_inert"] + comp["textiles"], 1e-6)
-        rec_capture = min(pct_rec / rec_pool_share, 0.95)
+        rec_capture = min(pct_mat_rec / rec_pool_share, 0.95)
         inf_cap = {k: rec_capture for k in ("plastic", "paper", "other_inert", "textiles")}
+        actual_rec = rec_capture * rec_pool_share
 
-        rem_after_rec = max(1.0 - pct_rec, 1e-6)
-        compost_frac_total = max(pct_ctrl - pct_rec - pct_inc, 0.0)
+        rem_after_rec = max(1.0 - actual_rec, 1e-6)
+        bio_treat_total = pct_compost + pct_ad
         if inc == "HIC" and (pct_lf + pct_ctrl) < 0.05 and coll > 0.8:
             formal_treated_non_rec = coll * rem_after_rec
             coll_rem = min(coll, 1.0)
         else:
-            formal_treated_non_rec = min(pct_lf + compost_frac_total + pct_inc, rem_after_rec)
+            formal_treated_non_rec = min(pct_lf + bio_treat_total + pct_inc, rem_after_rec)
             coll_rem = min(formal_treated_non_rec / rem_after_rec, 1.0)
 
         bio_share = max((comp["food"] + comp["garden"]), 1e-6)
-        compost_of_bio = min(compost_frac_total / max(coll_rem * bio_share, 1e-6), 0.90) if coll_rem > 1e-6 else 0.0
+        bio_denom = max(coll_rem * bio_share, 1e-6)
+        if coll_rem > 1e-6:
+            raw_comp = pct_compost / bio_denom
+            raw_ad = pct_ad / bio_denom
+            tot_bio_rate = raw_comp + raw_ad
+            if tot_bio_rate > 0.95:
+                scale_bio = 0.95 / tot_bio_rate
+                compost_of_bio = raw_comp * scale_bio
+                ad_of_bio = raw_ad * scale_bio
+            else:
+                compost_of_bio = raw_comp
+                ad_of_bio = raw_ad
+        else:
+            compost_of_bio = 0.0
+            ad_of_bio = 0.0
 
-        coll_non_bio = max(coll_rem * max(rem_after_rec - compost_frac_total, 1e-6), 1e-6)
+        actual_bio_treated = coll_rem * bio_share * (compost_of_bio + ad_of_bio)
+        coll_non_bio = max(coll_rem * rem_after_rec - actual_bio_treated, 1e-6)
         wte_of_res = min(pct_inc / coll_non_bio, 0.95) if coll_rem > 1e-6 else 0.0
 
         # 2) On unlandfilled remainder: split open burning, IPCC rural aerobic scattered (MCF=0), and shallow dumps
@@ -261,6 +337,7 @@ def _evaluate_126_countries(
             formal_collection_rate=coll_rem,
             informal_capture=inf_cap,
             compost_share_of_collected_bio=compost_of_bio,
+            ad_share_of_collected_bio=ad_of_bio,
             wte_share_of_collected_residual=wte_of_res,
             open_burn_share_of_uncollected=burn_share,
             aerobic_scattered_share_of_uncollected=aerobic_share,
@@ -292,7 +369,7 @@ def _evaluate_126_countries(
 
         hist_fn = None
         if iso in eurostat_countries and eurostat_countries[iso]:
-            hist_fn = _build_eurostat_spinup_fn(routing, comp, eurostat_countries[iso], base_year=2024)
+            hist_fn = _build_eurostat_spinup_fn(routing, comp, eurostat_countries[iso], base_year=2018)
             eurostat_applied_n += 1
 
         sc = PolicyScenario(scenario_id="steady", label="Steady", target_routing=routing, ramp_years=1, ramp_mode="linear")
@@ -317,6 +394,7 @@ def _evaluate_126_countries(
 
         y_actual.append(act_val)
         y_pred.append(pred_val)
+        input_prov_flags.append(bool(has_observed_comp))
         per_country.append(
             {
                 "iso3": iso,
@@ -327,6 +405,8 @@ def _evaluate_126_countries(
                 "pct_error": round(abs(pred_val - act_val) / max(act_val, 1e-6) * 100.0, 2),
                 "ratio": round(pred_val / max(act_val, 1e-6), 3),
                 "qc_flagged": len(c_flags) > 0,
+                "qc_flags": c_flags,
+                "has_observed_comp": bool(has_observed_comp),
             }
         )
 
@@ -334,21 +414,62 @@ def _evaluate_126_countries(
     pred_arr = np.asarray(y_pred, dtype=float)
     all_metrics = _compute_regression_metrics(act_arr, pred_arr)
 
+    input_prov_mask = np.asarray(input_prov_flags, dtype=bool)
+    input_prov_n = int(np.sum(input_prov_mask))
+    input_prov_metrics = (
+        _compute_regression_metrics(act_arr[input_prov_mask], pred_arr[input_prov_mask])
+        if input_prov_n >= 2
+        else {}
+    )
+
     clean_mask = np.asarray([not r["qc_flagged"] for r in per_country], dtype=bool)
-    qc_clean_metrics = _compute_regression_metrics(act_arr[clean_mask], pred_arr[clean_mask])
-    lao_row = next(r for r in per_country if r["iso3"] == "LAO")
+    clean_n = int(np.sum(clean_mask))
+    qc_clean_metrics = (
+        _compute_regression_metrics(act_arr[clean_mask], pred_arr[clean_mask])
+        if clean_n >= 2
+        else {}
+    )
+
+    flag_groups: set[str] = {fl for r in per_country for fl in r["qc_flags"]}
+    leave_one_flag_group_out: dict[str, dict[str, Any]] = {}
+    for fg in sorted(flag_groups):
+        fg_mask = np.asarray([fg not in r["qc_flags"] for r in per_country], dtype=bool)
+        fg_n = int(np.sum(fg_mask))
+        leave_one_flag_group_out[fg] = {
+            "n_countries": fg_n,
+            "n_excluded": len(per_country) - fg_n,
+            **(_compute_regression_metrics(act_arr[fg_mask], pred_arr[fg_mask]) if fg_n >= 2 else {}),
+        }
+
+    lao_row = next((r for r in per_country if r["iso3"] == "LAO"), None)
 
     by_ratio = sorted(per_country, key=lambda r: r["ratio"])
     summary = {
         "n_countries": len(per_country),
         "gwp_profile": gwp_profile,
         "climate_source": climate_source,
+        "spin_up_mode": spin_up_mode,
         "eurostat_history_applied_n": eurostat_applied_n,
         **all_metrics,
+        "input_provenance_subset": {
+            "role": "input_only_provenance_subset",
+            "criterion": (
+                "Countries with all three observed World Bank composition groups "
+                "(comp_organic_pct, comp_paper_wood_pct, comp_plastic_pct); zero target filtering."
+            ),
+            "n_countries": input_prov_n,
+            **input_prov_metrics,
+        },
         "qc_clean_subset": {
-            "n_countries": int(np.sum(clean_mask)),
+            "role": "target_audited_sensitivity_non_primary",
+            "note": (
+                "Excludes rows with post-hoc EDGAR target audit flags; "
+                "reported for sensitivity only, not as primary headline accuracy."
+            ),
+            "n_countries": clean_n,
             **qc_clean_metrics,
         },
+        "leave_one_flag_group_out": leave_one_flag_group_out,
         "data_quality_flags": qc_flags_list,
         "laos_check": lao_row,
         "by_ipcc_climate_zone": _stratify_errors(per_country, "ipcc_zone"),
@@ -365,6 +486,7 @@ def validate_physics_against_126_countries(
     gwp_profile: str = "AR5",
     nasa_power_cache: Path | None = None,
     eurostat_cache: Path | None = None,
+    spin_up_mode: str = "piecewise",
 ) -> dict[str, Any]:
     """
     Zero-fit global validation: run pure IPCC 2019 Vol. 5 physics (Year-0 steady-state
@@ -376,6 +498,7 @@ def validate_physics_against_126_countries(
         gwp_profile=gwp_profile,
         nasa_power_cache=nasa_power_cache,
         eurostat_cache=eurostat_cache,
+        spin_up_mode=spin_up_mode,
     )
     return summary
 
@@ -386,13 +509,24 @@ def compare_climate_sources_126(
     nasa_power_cache: Path,
     gwp_profile: str = "AR5",
     eurostat_cache: Path | None = None,
+    spin_up_mode: str = "piecewise",
 ) -> dict[str, Any]:
     """A/B compare 126-country zero-fit physics under latitude proxy vs real NASA POWER MERRA-2 meteorology."""
     proxy_sum, proxy_rows = _evaluate_126_countries(
-        clean_csv, coords_json, gwp_profile=gwp_profile, nasa_power_cache=None, eurostat_cache=eurostat_cache
+        clean_csv,
+        coords_json,
+        gwp_profile=gwp_profile,
+        nasa_power_cache=None,
+        eurostat_cache=eurostat_cache,
+        spin_up_mode=spin_up_mode,
     )
     nasa_sum, nasa_rows = _evaluate_126_countries(
-        clean_csv, coords_json, gwp_profile=gwp_profile, nasa_power_cache=nasa_power_cache, eurostat_cache=eurostat_cache
+        clean_csv,
+        coords_json,
+        gwp_profile=gwp_profile,
+        nasa_power_cache=nasa_power_cache,
+        eurostat_cache=eurostat_cache,
+        spin_up_mode=spin_up_mode,
     )
 
     proxy_by_iso = {r["iso3"]: r for r in proxy_rows}
@@ -413,6 +547,7 @@ def compare_climate_sources_126(
 
     return {
         "gwp_profile": gwp_profile,
+        "spin_up_mode": spin_up_mode,
         "n_countries": nasa_sum["n_countries"],
         "latitude_proxy": proxy_sum,
         "nasa_power_merra2": nasa_sum,
@@ -420,6 +555,40 @@ def compare_climate_sources_126(
         "delta_median_ape_pct": round(nasa_sum["zero_fit_median_ape_pct"] - proxy_sum["zero_fit_median_ape_pct"], 2),
         "n_zone_reclassified": len(reclassified),
         "reclassified_examples": reclassified[:12],
+    }
+
+
+def compare_spinup_modes_126(
+    clean_csv: Path,
+    coords_json: Path,
+    gwp_profile: str = "AR5",
+    nasa_power_cache: Path | None = None,
+    eurostat_cache: Path | None = None,
+) -> dict[str, Any]:
+    """A/B sensitivity check comparing piecewise vs constant 100-year FOD historical spin-up."""
+    pw_sum, _ = _evaluate_126_countries(
+        clean_csv,
+        coords_json,
+        gwp_profile=gwp_profile,
+        nasa_power_cache=nasa_power_cache,
+        eurostat_cache=eurostat_cache,
+        spin_up_mode="piecewise",
+    )
+    const_sum, _ = _evaluate_126_countries(
+        clean_csv,
+        coords_json,
+        gwp_profile=gwp_profile,
+        nasa_power_cache=nasa_power_cache,
+        eurostat_cache=eurostat_cache,
+        spin_up_mode="constant",
+    )
+    return {
+        "gwp_profile": gwp_profile,
+        "n_countries": pw_sum["n_countries"],
+        "piecewise": pw_sum,
+        "constant": const_sum,
+        "delta_r2_log1p": round(pw_sum["zero_fit_r2_log1p"] - const_sum["zero_fit_r2_log1p"], 4),
+        "delta_median_ape_pct": round(pw_sum["zero_fit_median_ape_pct"] - const_sum["zero_fit_median_ape_pct"], 2),
     }
 
 

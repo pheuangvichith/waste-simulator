@@ -1,7 +1,9 @@
 # Project Progress & Baseline Checkpoint (`sic-waste-simulator`)
 
 **โปรเจกต์:** Cross-Regional Waste Density & Waste-Sector Emission Simulator (ศูนย์ SIC 2026 — *"Innovation for Better Society"*)
-**Branches / Tags:** `main` (`v1.7-ds-hardened` → `v2.0-model-ready` → **`v2.1` Audit-Hardened Primary `v2.0` + Legacy `v1.7`**) | See [MODEL_CARD_V2.md](../ds-pipeline/waste_model/MODEL_CARD_V2.md) for the **Primary `v2.0` Physical Model** (`make run-v2`)
+**Branches / Tags:** `main` (`v1.7-ds-hardened` → `v2.0-model-ready` → **`v2.1.0` Final Freeze**) | See [MODEL_CARD_V2.md](../ds-pipeline/waste_model/MODEL_CARD_V2.md) for the **Primary `v2.1.0` Physical Model** (`make run-v2`)
+
+> **v2.1.0 Model Freeze Verification Summary (`All 126` Primary):** `R²(log1p) = 0.7976`, `Pearson r = 0.8979`, `Median APE = 41.06%`, `Lao PDR = 0.942x` (input-only provenance `115` countries: `R² = 0.7912`; target-audited non-primary `119` sensitivity: `R² = 0.8233`). Dual Legacy/Sanitary capacity tracking (`fill_legacy_first` / `close_on_expansion`), separated WB recycling/compost/AD, Eurostat `base_year=2018` spin-up (zero future leakage), piecewise 100-yr spin-up, AR6 `wf.fcf` thermal CH4 split, and full bundle link checks (`40/40` tests passing). Vientiane Field 2024 (`1,167 t/d`): `BAU` Yr15 `104.26 t/km²/yr` (Cum `5,555,653 t`, overflow Yr 6 `2.36 Mt`); `PWMP No-LFG` `123.61 t/km²/yr` (Cum `6,675,977 t`); `Integrated Policy` `85.55 t/km²/yr` (Cum `4,764,576 t`); `Zero-Overflow` `68.05 t/km²/yr` (`0 t` overflow).
 
 ---
 

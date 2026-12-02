@@ -2,6 +2,7 @@
 
 from .benchmark import (
     compare_climate_sources_126,
+    compare_spinup_modes_126,
     compute_multi_denominator_profile,
     triangulate_laos_inventories,
     validate_physics_against_126_countries,
@@ -17,7 +18,9 @@ from .climate import (
 from .config import (
     GWP_PROFILES,
     INCOME_FALLBACK_COMPOSITION,
+    MODEL_VERSION,
     PM25_OPEN_BURN_EF_RANGE_KG_PER_TON,
+    SCHEMA_VERSION,
     VIENTIANE_PRESETS,
     WASTE_FRACTIONS,
 )
@@ -49,9 +52,11 @@ __all__ = [
     "GLOBAL_10_CITY_SPECS",
     "GWP_PROFILES",
     "INCOME_FALLBACK_COMPOSITION",
+    "MODEL_VERSION",
     "MassAllocation",
     "PM25_OPEN_BURN_EF_RANGE_KG_PER_TON",
     "PolicyScenario",
+    "SCHEMA_VERSION",
     "SimulationOutput",
     "TreatmentRouting",
     "VIENTIANE_PRESETS",
@@ -63,6 +68,7 @@ __all__ = [
     "classify_ipcc_climate",
     "climate_profile_from_cache_entry",
     "compare_climate_sources_126",
+    "compare_spinup_modes_126",
     "compute_box_model_pm25_increment",
     "compute_dry_season_peak_box_pm25",
     "compute_multi_denominator_profile",
