@@ -37,8 +37,11 @@ jobs:
           node-version: "22"
       - name: Install Python dependencies
         run: python -m pip install --upgrade pip && pip install -r ds-pipeline/requirements.txt -c ds-pipeline/requirements-constraints.txt
-      - name: Run unit & JS parity tests
+      - name: Run unit & JS/TS parity tests
         run: make test
+      - name: Build web-simulator React DS Dashboard
+        if: matrix.python-version == '3.12'
+        run: cd web-simulator && npm ci && npx tsc --noEmit && npm run build
       - name: Optional full offline & v2 rebuild reproducibility check
         if: github.event_name == 'workflow_dispatch' && inputs.run_offline_rebuild
         run: make run-offline && make run-v2

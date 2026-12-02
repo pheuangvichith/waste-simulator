@@ -330,6 +330,7 @@ def main() -> None:
             ("[geo_waste_engine.py](../ds-pipeline/engine/geo_waste_engine.py)", "`geo_waste_engine.py`"),
             ("[ipcc_fod_process.py](../ds-pipeline/engine/ipcc_fod_process.py)", "`ipcc_fod_process.py`"),
             ("[07_scientific_hardening.py](../ds-pipeline/scripts/07_scientific_hardening.py)", "`07_scientific_hardening.py`"),
+            ("[09_export_v2_web_bundle.py](../ds-pipeline/scripts/09_export_v2_web_bundle.py)", "`09_export_v2_web_bundle.py`"),
             ("[data/README.md](../ds-pipeline/data/README.md)", "`ds-pipeline/data/README.md`"),
             ("[MANIFEST.json](../ds-pipeline/data/raw/MANIFEST.json)", "`ds-pipeline/data/raw/MANIFEST.json`"),
         ],

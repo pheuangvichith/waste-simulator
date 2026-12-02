@@ -84,7 +84,7 @@ The [`notebooks/`](notebooks/) folder has 8 Google Colab notebooks. Each one spl
 |---|---|---|
 | `ds-pipeline/` | **Primary `v2.0` dynamic physics engine** ([waste_model/](ds-pipeline/waste_model/), [MODEL_CARD_V2.md](ds-pipeline/waste_model/MODEL_CARD_V2.md)), legacy `v1.7` empirical scripts (`02_–08_`), raw/processed/exports data & NASA POWER / Climate TRACE / Eurostat caches | [Data Map](ds-pipeline/data/README.md) · [MODEL_CARD_V2.md](ds-pipeline/waste_model/MODEL_CARD_V2.md) · [02_train_and_export.py](ds-pipeline/scripts/02_train_and_export.py) · [07_scientific_hardening.py](ds-pipeline/scripts/07_scientific_hardening.py) |
 | `notebooks/` | 8 multi-cell Google Colab / Jupyter notebooks (`00_`–`07_`) with Open in Colab badges, mirroring the pipeline scripts step by step | [`notebooks/`](notebooks/) · [02_train_and_export.ipynb](notebooks/02_train_and_export.ipynb) · [06_run_geo_climate_engine.ipynb](notebooks/06_run_geo_climate_engine.ipynb) |
-| `web-simulator/` | 100% client-side offline data contract, Draft-07 JSON Schema & JS math spec (`18` keys) | [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) · [model_artifacts.schema.json](web-simulator/model_artifacts.schema.json) · [model_artifacts.json](web-simulator/src/data/model_artifacts.json) |
+| `web-simulator/` | **v2.1.0 React 19 + TypeScript + ECharts + MapLibre DS Dashboard** ([`src/`](web-simulator/src/)) + backward-compatible `v1.7` client contract, Draft-07 JSON Schema & `v2_model_bundle.json` | [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) · [model_artifacts.schema.json](web-simulator/model_artifacts.schema.json) · [v2_model_bundle.json](web-simulator/src/data/v2_model_bundle.json) |
 | `presentation-assets/` | 13 high-resolution (`300 DPI`) PNG charts (`charts/`) & verified numerical pitch reference | [`charts/`](presentation-assets/charts/) · [summary_report.md](presentation-assets/summary_report.md) · [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md) |
 | `docs/` | Master plan, progress checkpoint & 6 technical phase reports (`reports/`) | [PROJECT_PLAN.md](docs/PROJECT_PLAN.md) · [PROGRESS.md](docs/PROGRESS.md) · [`reports/`](docs/reports/) · [MODEL_CARD.md](MODEL_CARD.md) |
 | `tests/` | Automated data manifest SHA-256, JSON schema, IPCC FOD, geo-engine & Node JS parity tests | [tests/](tests/test_models_and_ipcc_physics.py) |
@@ -106,8 +106,12 @@ ds-pipeline/.venv/bin/pip install -r ds-pipeline/requirements.txt -c ds-pipeline
 # Run full automated verification suite immediately offline (requires Node.js on PATH for JS-Python parity test)
 make test
 
-# Run Primary v2.0 Closed-Loop Dynamic Model + 126-country validation + Lao triangulation + 10 global cities
+# Run Primary v2.1.0 Closed-Loop Dynamic Model + 126-country validation + Lao triangulation + 10 global cities
 make run-v2
+
+# Export v2.1.0 Web Data Bundle and launch the React DS Dashboard (Policy Lab, 126-Validation, Global Map, Export)
+ds-pipeline/.venv/bin/python ds-pipeline/scripts/09_export_v2_web_bundle.py
+cd web-simulator && npm install && npm run dev
 
 # Re-run legacy v1.7 empirical modeling, stress tests, geo-climate engine, hardening & team bundle
 make run-offline
