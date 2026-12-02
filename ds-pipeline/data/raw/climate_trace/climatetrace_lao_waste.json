@@ -1,0 +1,1476 @@
+{
+  "country": "LAO",
+  "since": 2021,
+  "to": 2024,
+  "fetched_utc": "2026-12-01T15:29:58Z",
+  "source": "https://api.climatetrace.org/v6",
+  "annual_avg_total_co2e_100yr_t": 167859.647,
+  "latest_year_total_co2e_100yr_t": 174084.98,
+  "subsectors": {
+    "solid-waste-disposal": {
+      "period_co2e_100yr_t": 523263.63,
+      "annual_avg_co2e_100yr_t": 130815.908,
+      "annual_avg_ch4_t": 4845.034,
+      "annual_avg_n2o_t": 0.0,
+      "annual_avg_co2_t": 0.0
+    },
+    "biological-treatment-of-solid-waste-and-biogenic": {
+      "period_co2e_100yr_t": 0.0,
+      "annual_avg_co2e_100yr_t": 0.0,
+      "annual_avg_ch4_t": 0.0,
+      "annual_avg_n2o_t": 0.0,
+      "annual_avg_co2_t": 0.0
+    },
+    "incineration-and-open-burning-of-waste": {
+      "period_co2e_100yr_t": 148174.956,
+      "annual_avg_co2e_100yr_t": 37043.739,
+      "annual_avg_ch4_t": 726.852,
+      "annual_avg_n2o_t": 6.709,
+      "annual_avg_co2_t": 15587.064
+    }
+  },
+  "n_dumpsite_assets": 9,
+  "dumpsite_assets": [
+    {
+      "Id": 46013692,
+      "Name": "Xaythany District, Vientiane Prefecture, Laos",
+      "NativeId": "13284",
+      "Country": "LAO",
+      "Sector": "solid-waste-disposal",
+      "AssetType": "Dumpsite",
+      "ReportingEntity": "climate-trace",
+      "EmissionsSummary": [
+        {
+          "Gas": "co2e_100yr",
+          "ActivityUnits": "t of waste",
+          "Activity": 683585.7989405671,
+          "EmissionsFactorUnits": "t of CO2e_100yr per t of waste",
+          "CapacityUnits": "m2",
+          "Capacity": 34528.91483357407,
+          "CapacityFactor": 19.797488633378215,
+          "EmissionsFactor": 0.014804863056894,
+          "EmissionsQuantity": 10120.39414095257
+        }
+      ],
+      "Owners": null,
+      "Confidence": [
+        {
+          "2022": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2023": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2021": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2026": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2024": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2025": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        }
+      ],
+      "SectorRanks": {
+        "2021": 4505,
+        "2022": 4493,
+        "2023": 4493,
+        "2024": 4455,
+        "2025": 4460,
+        "2026": 4460
+      },
+      "Centroid": {
+        "Geometry": [
+          102.84626605369658,
+          18.07797566275881
+        ],
+        "SRID": 4326
+      }
+    },
+    {
+      "Id": 46013870,
+      "Name": "4, Namtouan, Xayabury District",
+      "NativeId": "13462",
+      "Country": "LAO",
+      "Sector": "solid-waste-disposal",
+      "AssetType": "Dumpsite",
+      "ReportingEntity": "climate-trace",
+      "EmissionsSummary": [
+        {
+          "Gas": "co2e_100yr",
+          "ActivityUnits": "t of waste",
+          "Activity": 563025.890671714,
+          "EmissionsFactorUnits": "t of CO2e_100yr per t of waste",
+          "CapacityUnits": "m2",
+          "Capacity": 12356.984263654527,
+          "CapacityFactor": 45.563373607890426,
+          "EmissionsFactor": 0.007416075291699181,
+          "EmissionsQuantity": 4175.442396397422
+        }
+      ],
+      "Owners": null,
+      "Confidence": [
+        {
+          "2021": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2022": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2023": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2025": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2026": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2024": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        }
+      ],
+      "SectorRanks": {
+        "2021": 6709,
+        "2022": 6714,
+        "2023": 6710,
+        "2024": 6667,
+        "2025": 6667,
+        "2026": 6667
+      },
+      "Centroid": {
+        "Geometry": [
+          101.6664606965474,
+          19.19992488165205
+        ],
+        "SRID": 4326
+      }
+    },
+    {
+      "Id": 46013934,
+      "Name": "2501, Lackpaid, Luang Prabang District",
+      "NativeId": "13526",
+      "Country": "LAO",
+      "Sector": "solid-waste-disposal",
+      "AssetType": "Dumpsite",
+      "ReportingEntity": "climate-trace",
+      "EmissionsSummary": [
+        {
+          "Gas": "co2e_100yr",
+          "ActivityUnits": "t of waste",
+          "Activity": 483288.9983645532,
+          "EmissionsFactorUnits": "t of CO2e_100yr per t of waste",
+          "CapacityUnits": "m2",
+          "Capacity": 10208.33686350708,
+          "CapacityFactor": 47.34257938648382,
+          "EmissionsFactor": 0.007415453084223317,
+          "EmissionsQuantity": 3583.8068934936236
+        }
+      ],
+      "Owners": null,
+      "Confidence": [
+        {
+          "2023": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2021": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2022": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2024": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2025": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2026": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        }
+      ],
+      "SectorRanks": {
+        "2021": 7054,
+        "2022": 7051,
+        "2023": 7042,
+        "2024": 6997,
+        "2025": 6990,
+        "2026": 6990
+      },
+      "Centroid": {
+        "Geometry": [
+          102.08694703471109,
+          19.848924627429927
+        ],
+        "SRID": 4326
+      }
+    },
+    {
+      "Id": 46013993,
+      "Name": "13, Ban Nadon, Thakhek District",
+      "NativeId": "13585",
+      "Country": "LAO",
+      "Sector": "solid-waste-disposal",
+      "AssetType": "Dumpsite",
+      "ReportingEntity": "climate-trace",
+      "EmissionsSummary": [
+        {
+          "Gas": "co2e_100yr",
+          "ActivityUnits": "t of waste",
+          "Activity": 229440.41959967793,
+          "EmissionsFactorUnits": "t of CO2e_100yr per t of waste",
+          "CapacityUnits": "m2",
+          "Capacity": 8592.171146341849,
+          "CapacityFactor": 26.70342753791201,
+          "EmissionsFactor": 0.014821669614015138,
+          "EmissionsQuantity": 3400.69009540743
+        }
+      ],
+      "Owners": null,
+      "Confidence": [
+        {
+          "2025": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2026": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2024": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2021": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2022": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2023": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        }
+      ],
+      "SectorRanks": {
+        "2021": 7179,
+        "2022": 7175,
+        "2023": 7168,
+        "2024": 7130,
+        "2025": 7121,
+        "2026": 7121
+      },
+      "Centroid": {
+        "Geometry": [
+          104.88963998876959,
+          17.352579924805642
+        ],
+        "SRID": 4326
+      }
+    },
+    {
+      "Id": 46014481,
+      "Name": "Savannakhet, Khanthaboury District, Savannakhet Province",
+      "NativeId": "14073",
+      "Country": "LAO",
+      "Sector": "solid-waste-disposal",
+      "AssetType": "Dumpsite",
+      "ReportingEntity": "climate-trace",
+      "EmissionsSummary": [
+        {
+          "Gas": "co2e_100yr",
+          "ActivityUnits": "t of waste",
+          "Activity": 127739.88411701155,
+          "EmissionsFactorUnits": "t of CO2e_100yr per t of waste",
+          "CapacityUnits": "m2",
+          "Capacity": 3198.521591477885,
+          "CapacityFactor": 39.93716486309195,
+          "EmissionsFactor": 0.011796897006039734,
+          "EmissionsQuantity": 1506.934256491836
+        }
+      ],
+      "Owners": null,
+      "Confidence": [
+        {
+          "2026": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2024": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2025": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2022": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2023": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2021": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        }
+      ],
+      "SectorRanks": {
+        "2021": 8824,
+        "2022": 8848,
+        "2023": 8866,
+        "2024": 8841,
+        "2025": 8842,
+        "2026": 8842
+      },
+      "Centroid": {
+        "Geometry": [
+          104.82499805954363,
+          16.540196517707543
+        ],
+        "SRID": 4326
+      }
+    },
+    {
+      "Id": 46014759,
+      "Name": "13, Sanasomboun District, Champasak Province",
+      "NativeId": "14351",
+      "Country": "LAO",
+      "Sector": "solid-waste-disposal",
+      "AssetType": "Dumpsite",
+      "ReportingEntity": "climate-trace",
+      "EmissionsSummary": [
+        {
+          "Gas": "co2e_100yr",
+          "ActivityUnits": "t of waste",
+          "Activity": 73884.42253552166,
+          "EmissionsFactorUnits": "t of CO2e_100yr per t of waste",
+          "CapacityUnits": "m2",
+          "Capacity": 2068.243359704302,
+          "CapacityFactor": 35.723273177139546,
+          "EmissionsFactor": 0.014627168877237291,
+          "EmissionsQuantity": 1080.719925824232
+        }
+      ],
+      "Owners": null,
+      "Confidence": [
+        {
+          "2024": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2025": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2026": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2023": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2021": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2022": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        }
+      ],
+      "SectorRanks": {
+        "2021": 9595,
+        "2022": 9612,
+        "2023": 9620,
+        "2024": 9583,
+        "2025": 9590,
+        "2026": 9590
+      },
+      "Centroid": {
+        "Geometry": [
+          105.72077208339005,
+          15.234695027587694
+        ],
+        "SRID": 4326
+      }
+    },
+    {
+      "Id": 46014999,
+      "Name": "Houayxay, Houaixai District, Bokeo Province",
+      "NativeId": "14591",
+      "Country": "LAO",
+      "Sector": "solid-waste-disposal",
+      "AssetType": "Dumpsite",
+      "ReportingEntity": "climate-trace",
+      "EmissionsSummary": [
+        {
+          "Gas": "co2e_100yr",
+          "ActivityUnits": "t of waste",
+          "Activity": 69009.2794406177,
+          "EmissionsFactorUnits": "t of CO2e_100yr per t of waste",
+          "CapacityUnits": "m2",
+          "Capacity": 1494.348020164154,
+          "CapacityFactor": 46.180192638818525,
+          "EmissionsFactor": 0.011852150931485308,
+          "EmissionsQuantity": 817.908395603247
+        }
+      ],
+      "Owners": null,
+      "Confidence": [
+        {
+          "2024": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2025": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2026": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2023": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2021": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2022": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        }
+      ],
+      "SectorRanks": {
+        "2021": 10109,
+        "2022": 10128,
+        "2023": 10146,
+        "2024": 10137,
+        "2025": 10142,
+        "2026": 10142
+      },
+      "Centroid": {
+        "Geometry": [
+          100.44308656539205,
+          20.268025794357317
+        ],
+        "SRID": 4326
+      }
+    },
+    {
+      "Id": 46015152,
+      "Name": "Pakxan, Paksane District, Bolikhamsai",
+      "NativeId": "14744",
+      "Country": "LAO",
+      "Sector": "solid-waste-disposal",
+      "AssetType": "Dumpsite",
+      "ReportingEntity": "climate-trace",
+      "EmissionsSummary": [
+        {
+          "Gas": "co2e_100yr",
+          "ActivityUnits": "t of waste",
+          "Activity": 48890.9354819503,
+          "EmissionsFactorUnits": "t of CO2e_100yr per t of waste",
+          "CapacityUnits": "m2",
+          "Capacity": 1264.064877831663,
+          "CapacityFactor": 38.67755234669305,
+          "EmissionsFactor": 0.014830433097860092,
+          "EmissionsQuantity": 725.0737477568581
+        }
+      ],
+      "Owners": null,
+      "Confidence": [
+        {
+          "2023": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2021": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2022": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2024": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2025": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2026": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        }
+      ],
+      "SectorRanks": {
+        "2021": 10309,
+        "2022": 10341,
+        "2023": 10353,
+        "2024": 10343,
+        "2025": 10347,
+        "2026": 10347
+      },
+      "Centroid": {
+        "Geometry": [
+          103.7154192245568,
+          18.370545730867175
+        ],
+        "SRID": 4326
+      }
+    },
+    {
+      "Id": 46015281,
+      "Name": "18A, Attapeu, Samakkhixay District",
+      "NativeId": "14873",
+      "Country": "LAO",
+      "Sector": "solid-waste-disposal",
+      "AssetType": "Dumpsite",
+      "ReportingEntity": "climate-trace",
+      "EmissionsSummary": [
+        {
+          "Gas": "co2e_100yr",
+          "ActivityUnits": "t of waste",
+          "Activity": 42832.18694871537,
+          "EmissionsFactorUnits": "t of CO2e_100yr per t of waste",
+          "CapacityUnits": "m2",
+          "Capacity": 1043.232948023398,
+          "CapacityFactor": 41.05716468202911,
+          "EmissionsFactor": 0.014672923316614128,
+          "EmissionsQuantity": 628.4733945813811
+        }
+      ],
+      "Owners": null,
+      "Confidence": [
+        {
+          "2024": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2025": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2026": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2023": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2021": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        },
+        {
+          "2022": [
+            {
+              "activity": "low",
+              "asset_type": "high",
+              "capacity": "high",
+              "capacity_factor": "low",
+              "ch4_emissions": "low",
+              "ch4_emissions_factor": "low",
+              "co2_emissions": "medium",
+              "co2_emissions_factor": "medium",
+              "n2o_emissions": "medium",
+              "n2o_emissions_factor": "medium",
+              "other_gas_emissions": "very low",
+              "other_gas_emissions_factor": "very low",
+              "total_co2e_100yrgwp": "low",
+              "total_co2e_20yrgwp": "low"
+            }
+          ]
+        }
+      ],
+      "SectorRanks": {
+        "2021": 10558,
+        "2022": 10589,
+        "2023": 10600,
+        "2024": 10590,
+        "2025": 10606,
+        "2026": 10606
+      },
+      "Centroid": {
+        "Geometry": [
+          106.77050705724005,
+          14.810221918238886
+        ],
+        "SRID": 4326
+      }
+    }
+  ],
+  "payload_sha256": "a803570208b19a0db1d782a55db190fffccd11d18b990531f4a05979ae79549c"
+}

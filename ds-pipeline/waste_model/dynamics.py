@@ -1,0 +1,751 @@
+"""Unified closed-loop dynamic waste-emission engine (IPCC 2019 Vol. 5 + capacity feedback + Layer-2 box model)."""
+
+from __future__ import annotations
+
+import json
+import math
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from .climate import (
+    CLIMATE_PRESETS,
+    ClimateProfile,
+    compute_box_model_pm25_increment,
+    compute_dry_season_peak_box_pm25,
+    get_decay_rates,
+)
+from .config import (
+    AIR_OPEN_BURN_EF_KG_PER_TON,
+    BIO_TREATMENT_EF,
+    BIODEGRADABLE_POOLS,
+    C_TO_CH4,
+    C_TO_CO2,
+    F_CH4,
+    FRACTION_ORDER,
+    GWP_PROFILES,
+    MCF_DEFAULTS,
+    OX_DEFAULTS,
+    PM25_OPEN_BURN_EF_RANGE_KG_PER_TON,
+    THERMAL_EF,
+    VIENTIANE_PRESETS,
+    WASTE_FRACTIONS,
+    WTE_PM25_KG_PER_TON,
+)
+from .mass_balance import TreatmentRouting, allocate_waste_mass, validate_composition
+
+
+def _interp_alpha(t: int, ramp_years: int, mode: str) -> float:
+    if ramp_years <= 0:
+        return 1.0 if t > 0 else 0.0
+    if t <= 0:
+        return 0.0
+    if t >= ramp_years:
+        return 1.0
+    x = t / float(ramp_years)
+    if mode == "linear":
+        return x
+    if mode == "s_curve":
+        k_steep = 6.0
+        s0 = 1.0 / (1.0 + math.exp(0.5 * k_steep))
+        s1 = 1.0 / (1.0 + math.exp(-0.5 * k_steep))
+        st = 1.0 / (1.0 + math.exp(-k_steep * (x - 0.5)))
+        return float(min(max((st - s0) / (s1 - s0), 0.0), 1.0))
+    raise ValueError(f"Unknown ramp_mode {mode!r}; expected 'linear' or 's_curve'")
+
+
+def _lerp(a: float, b: float, alpha: float) -> float:
+    return a + alpha * (b - a)
+
+
+@dataclass(frozen=True)
+class CityProfile:
+    """City/prefecture waste baseline configuration."""
+
+    preset_id: str
+    name: str
+    spatial_scale: str
+    area_km2: float
+    population: int
+    msw_tons_per_day: float
+    composition: dict[str, float]
+    base_routing: TreatmentRouting
+    climate: ClimateProfile
+    growth_rate: float = 0.035
+    per_capita_growth: float = 0.012
+    hist_growth_rate: float = 0.035
+    landfill_inside_boundary: bool = True
+    landfill_remaining_capacity_tons: float | None = None
+    landfill_mcf_key: str = "unmanaged_deep"
+    landfill_ox_key: str = "unmanaged"
+    base_lfg_capture_efficiency: float = 0.0
+    open_dump_mcf_key: str = "unmanaged_shallow"
+
+    @classmethod
+    def from_preset(cls, preset_id: str) -> "CityProfile":
+        if preset_id not in VIENTIANE_PRESETS:
+            raise KeyError(f"Unknown preset '{preset_id}'. Available: {list(VIENTIANE_PRESETS)}")
+        cfg: dict[str, Any] = VIENTIANE_PRESETS[preset_id]
+        routing = TreatmentRouting(
+            formal_collection_rate=float(cfg["formal_collection_rate"]),
+            informal_capture={str(k): float(v) for k, v in dict(cfg["informal_capture"]).items()},
+            food_animal_feed_share=float(cfg["food_animal_feed_share"]),
+            compost_share_of_collected_bio=float(cfg["compost_share_of_collected_bio"]),
+            ad_share_of_collected_bio=float(cfg["ad_share_of_collected_bio"]),
+            wte_share_of_collected_residual=float(cfg["wte_share_of_collected_residual"]),
+            open_burn_share_of_uncollected=float(cfg["open_burn_share_of_uncollected"]),
+            overflow_burn_share=float(cfg["overflow_burn_share"]),
+        )
+        cap = cfg["km32_remaining_capacity_tons"]
+        return cls(
+            preset_id=preset_id,
+            name=str(cfg["name"]),
+            spatial_scale=str(cfg["spatial_scale"]),
+            area_km2=float(cfg["area_km2"]),
+            population=int(cfg["population"]),
+            msw_tons_per_day=float(cfg["msw_tons_per_day"]),
+            composition=validate_composition(dict(cfg["composition"])),
+            base_routing=routing,
+            climate=CLIMATE_PRESETS[str(cfg["climate_preset"])],
+            growth_rate=float(cfg["growth_rate"]),
+            per_capita_growth=float(cfg["per_capita_growth"]),
+            hist_growth_rate=float(cfg["hist_growth_rate"]),
+            landfill_inside_boundary=bool(cfg["landfill_inside_boundary"]),
+            landfill_remaining_capacity_tons=float(cap) if cap is not None else None,
+            landfill_mcf_key=str(cfg["landfill_mcf_key"]),
+            landfill_ox_key=str(cfg["landfill_ox_key"]),
+            base_lfg_capture_efficiency=float(cfg["lfg_capture_efficiency"]),
+        )
+
+    @classmethod
+    def from_json(
+        cls,
+        path: Path | str,
+        climate_override: ClimateProfile | None = None,
+    ) -> "CityProfile":
+        """Load a relocatable city configuration from JSON, with optional ClimateProfile override."""
+        raw: dict[str, Any] = json.loads(Path(path).read_text(encoding="utf-8"))
+        routing_raw: dict[str, Any] = dict(raw.get("routing", raw))
+        routing = TreatmentRouting(
+            formal_collection_rate=float(routing_raw["formal_collection_rate"]),
+            informal_capture={
+                str(k): float(v) for k, v in dict(routing_raw.get("informal_capture", {})).items()
+            },
+            food_animal_feed_share=float(routing_raw.get("food_animal_feed_share", 0.0)),
+            compost_share_of_collected_bio=float(routing_raw.get("compost_share_of_collected_bio", 0.0)),
+            ad_share_of_collected_bio=float(routing_raw.get("ad_share_of_collected_bio", 0.0)),
+            wte_share_of_collected_residual=float(routing_raw.get("wte_share_of_collected_residual", 0.0)),
+            open_burn_share_of_uncollected=float(routing_raw.get("open_burn_share_of_uncollected", 0.0)),
+            overflow_burn_share=float(routing_raw.get("overflow_burn_share", 0.25)),
+            aerobic_scattered_share_of_uncollected=float(
+                routing_raw.get("aerobic_scattered_share_of_uncollected", 0.0)
+            ),
+        )
+
+        if climate_override is not None:
+            climate = climate_override
+        elif isinstance(raw.get("climate"), dict):
+            c_dict = dict(raw["climate"])
+            if "monthly_precip_mm_day" in c_dict and c_dict["monthly_precip_mm_day"] is not None:
+                c_dict["monthly_precip_mm_day"] = tuple(float(x) for x in c_dict["monthly_precip_mm_day"])
+            climate = ClimateProfile(**c_dict)
+        else:
+            cp_key = str(raw["climate_preset"])
+            if cp_key not in CLIMATE_PRESETS:
+                raise KeyError(f"Unknown climate_preset '{cp_key}'. Available: {list(CLIMATE_PRESETS)}")
+            climate = CLIMATE_PRESETS[cp_key]
+
+        cap = raw.get("landfill_remaining_capacity_tons", raw.get("km32_remaining_capacity_tons"))
+        return cls(
+            preset_id=str(raw.get("preset_id", Path(path).stem)),
+            name=str(raw["name"]),
+            spatial_scale=str(raw.get("spatial_scale", "urban_district")),
+            area_km2=float(raw["area_km2"]),
+            population=int(raw["population"]),
+            msw_tons_per_day=float(raw["msw_tons_per_day"]),
+            composition=validate_composition(dict(raw["composition"])),
+            base_routing=routing,
+            climate=climate,
+            growth_rate=float(raw.get("growth_rate", 0.035)),
+            per_capita_growth=float(raw.get("per_capita_growth", 0.012)),
+            hist_growth_rate=float(raw.get("hist_growth_rate", 0.035)),
+            landfill_inside_boundary=bool(raw.get("landfill_inside_boundary", True)),
+            landfill_remaining_capacity_tons=float(cap) if cap is not None else None,
+            landfill_mcf_key=str(raw.get("landfill_mcf_key", "unmanaged_deep")),
+            landfill_ox_key=str(raw.get("landfill_ox_key", "unmanaged")),
+            base_lfg_capture_efficiency=float(
+                raw.get("base_lfg_capture_efficiency", raw.get("lfg_capture_efficiency", 0.0))
+            ),
+            open_dump_mcf_key=str(raw.get("open_dump_mcf_key", "unmanaged_shallow")),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize CityProfile cleanly to JSON-compatible dict."""
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class PolicyScenario:
+    """Dynamic policy transition and optional landfill upgrade schedule."""
+
+    scenario_id: str
+    label: str
+    target_routing: TreatmentRouting
+    ramp_years: int = 5
+    ramp_mode: str = "s_curve"
+    growth_rate: float | None = None
+    per_capita_growth: float | None = None
+    capacity_expansion_year: int | None = None
+    expansion_capacity_tons: float = 0.0
+    expansion_mcf_key: str | None = None
+    expansion_ox_key: str | None = None
+    target_lfg_capture_efficiency: float = 0.0
+    lfg_ramp_years: int = 3
+    legacy_capping_lfg_efficiency: float = 0.0
+    legacy_capping_ox_key: str | None = None
+
+
+VIENTIANE_SCENARIOS: dict[str, PolicyScenario] = {
+    "bau_km32_overflow": PolicyScenario(
+        scenario_id="bau_km32_overflow",
+        label="BAU (KM32 Hits Capacity & Overflows)",
+        target_routing=TreatmentRouting(
+            formal_collection_rate=0.40,
+            informal_capture={"plastic": 0.35, "paper": 0.30, "other_inert": 0.30, "textiles": 0.10},
+            open_burn_share_of_uncollected=0.55,
+            overflow_burn_share=0.25,
+        ),
+        ramp_years=5,
+        ramp_mode="linear",
+    ),
+    "pwmp_sanitary_no_lfg_trap": PolicyScenario(
+        scenario_id="pwmp_sanitary_no_lfg_trap",
+        label="PWMP Sanitary Expansion WITHOUT LFG Capture (+25% MCF Trap)",
+        target_routing=TreatmentRouting(
+            formal_collection_rate=0.55,
+            informal_capture={"plastic": 0.35, "paper": 0.30, "other_inert": 0.30, "textiles": 0.10},
+            open_burn_share_of_uncollected=0.50,
+            overflow_burn_share=0.25,
+        ),
+        ramp_years=5,
+        ramp_mode="s_curve",
+        capacity_expansion_year=2,
+        expansion_capacity_tons=1_500_000.0,
+        expansion_mcf_key="managed_anaerobic",
+        expansion_ox_key="managed_covered",
+        target_lfg_capture_efficiency=0.0,
+    ),
+    "pwmp_sanitary_with_lfg": PolicyScenario(
+        scenario_id="pwmp_sanitary_with_lfg",
+        label="PWMP Sanitary Expansion WITH 50% LFG Capture + Legacy Capping (20%)",
+        target_routing=TreatmentRouting(
+            formal_collection_rate=0.55,
+            informal_capture={"plastic": 0.35, "paper": 0.30, "other_inert": 0.30, "textiles": 0.10},
+            open_burn_share_of_uncollected=0.45,
+            overflow_burn_share=0.25,
+        ),
+        ramp_years=5,
+        ramp_mode="s_curve",
+        capacity_expansion_year=2,
+        expansion_capacity_tons=1_500_000.0,
+        expansion_mcf_key="managed_anaerobic",
+        expansion_ox_key="managed_covered",
+        target_lfg_capture_efficiency=0.50,
+        lfg_ramp_years=3,
+        legacy_capping_lfg_efficiency=0.20,
+        legacy_capping_ox_key="managed_covered",
+    ),
+    "integrated_policy_action": PolicyScenario(
+        scenario_id="integrated_policy_action",
+        label="Integrated Policy (Collection 80%, Compost+AD 35%, Burn 10%, PWMP+LFG)",
+        target_routing=TreatmentRouting(
+            formal_collection_rate=0.80,
+            informal_capture={"plastic": 0.45, "paper": 0.40, "other_inert": 0.40, "textiles": 0.20},
+            compost_share_of_collected_bio=0.25,
+            ad_share_of_collected_bio=0.10,
+            open_burn_share_of_uncollected=0.10,
+            overflow_burn_share=0.15,
+        ),
+        ramp_years=6,
+        ramp_mode="s_curve",
+        per_capita_growth=0.005,
+        capacity_expansion_year=2,
+        expansion_capacity_tons=1_500_000.0,
+        expansion_mcf_key="managed_anaerobic",
+        expansion_ox_key="managed_covered",
+        target_lfg_capture_efficiency=0.50,
+        lfg_ramp_years=3,
+        legacy_capping_lfg_efficiency=0.20,
+        legacy_capping_ox_key="managed_covered",
+    ),
+    "integrated_zero_overflow": PolicyScenario(
+        scenario_id="integrated_zero_overflow",
+        label="Zero-Overflow Deep Diversion (Compost+AD 55%, WTE 25%, Phase-2 2.2Mt Cap)",
+        target_routing=TreatmentRouting(
+            formal_collection_rate=0.80,
+            informal_capture={"plastic": 0.48, "paper": 0.45, "other_inert": 0.45, "textiles": 0.25},
+            compost_share_of_collected_bio=0.35,
+            ad_share_of_collected_bio=0.20,
+            wte_share_of_collected_residual=0.25,
+            open_burn_share_of_uncollected=0.08,
+            overflow_burn_share=0.10,
+        ),
+        ramp_years=5,
+        ramp_mode="s_curve",
+        per_capita_growth=0.003,
+        capacity_expansion_year=2,
+        expansion_capacity_tons=2_200_000.0,
+        expansion_mcf_key="managed_anaerobic",
+        expansion_ox_key="managed_covered",
+        target_lfg_capture_efficiency=0.55,
+        lfg_ramp_years=3,
+        legacy_capping_lfg_efficiency=0.20,
+        legacy_capping_ox_key="managed_covered",
+    ),
+}
+
+
+@dataclass
+class SimulationOutput:
+    """Deterministic simulation result across t=0..years."""
+
+    city: CityProfile
+    scenario_id: str
+    gwp_profile: str
+    trajectory: list[dict[str, Any]]
+    first_overflow_year: int | None
+    cumulative_ghg_t_co2e: float
+    cumulative_scope1_ghg_t_co2e: float
+    cumulative_scope3_ghg_t_co2e: float
+    cumulative_pm25_tons: float
+    cumulative_overflow_tons: float
+
+
+class WasteDynamicModel:
+    """Closed-loop dynamic IPCC 2019 Vol. 5 waste GHG + Wiedinmyer air + Box-model dispersion engine."""
+
+    def __init__(self, gwp_profile: str = "AR5", spin_up_years: int = 100) -> None:
+        if gwp_profile not in GWP_PROFILES:
+            raise ValueError(f"Unknown gwp_profile {gwp_profile!r}; choose 'AR5' or 'AR6'")
+        if spin_up_years < 0:
+            raise ValueError(f"spin_up_years must be >= 0, got {spin_up_years}")
+        self.gwp_profile = gwp_profile
+        self.gwp = GWP_PROFILES[gwp_profile]
+        self.spin_up_years = int(spin_up_years)
+
+    def _interpolate_routing(
+        self,
+        base: TreatmentRouting,
+        tgt: TreatmentRouting,
+        alpha: float,
+    ) -> TreatmentRouting:
+        keys = set(base.informal_capture) | set(tgt.informal_capture)
+        inf_cap = {
+            k: _lerp(base.informal_capture.get(k, 0.0), tgt.informal_capture.get(k, 0.0), alpha)
+            for k in keys
+        }
+        return TreatmentRouting(
+            formal_collection_rate=_lerp(base.formal_collection_rate, tgt.formal_collection_rate, alpha),
+            informal_capture=inf_cap,
+            food_animal_feed_share=_lerp(base.food_animal_feed_share, tgt.food_animal_feed_share, alpha),
+            compost_share_of_collected_bio=_lerp(
+                base.compost_share_of_collected_bio, tgt.compost_share_of_collected_bio, alpha
+            ),
+            ad_share_of_collected_bio=_lerp(base.ad_share_of_collected_bio, tgt.ad_share_of_collected_bio, alpha),
+            wte_share_of_collected_residual=_lerp(
+                base.wte_share_of_collected_residual, tgt.wte_share_of_collected_residual, alpha
+            ),
+            open_burn_share_of_uncollected=_lerp(
+                base.open_burn_share_of_uncollected, tgt.open_burn_share_of_uncollected, alpha
+            ),
+            overflow_burn_share=_lerp(base.overflow_burn_share, tgt.overflow_burn_share, alpha),
+            aerobic_scattered_share_of_uncollected=_lerp(
+                base.aerobic_scattered_share_of_uncollected,
+                tgt.aerobic_scattered_share_of_uncollected,
+                alpha,
+            ),
+        )
+
+    def _compute_annual_instantaneous_fluxes(
+        self,
+        alloc: Any,
+    ) -> dict[str, float]:
+        """Compute IPCC 4.B bio, IPCC 2019 4.C open burn + WTE, biogenic memo, and Wiedinmyer PM2.5."""
+        # 4.B Biological treatment (wet-weight EFs from IPCC Corrigenda Table 4.1)
+        ch4_4b = (
+            alloc.total_composted_tons * BIO_TREATMENT_EF["compost_ch4_t_per_t_wet"]
+            + alloc.total_ad_tons * BIO_TREATMENT_EF["ad_ch4_t_per_t_wet"]
+        )
+        n2o_4b = (
+            alloc.total_composted_tons * BIO_TREATMENT_EF["compost_n2o_t_per_t_wet"]
+            + alloc.total_ad_tons * BIO_TREATMENT_EF["ad_n2o_t_per_t_wet"]
+        )
+
+        # 4.C Thermal (Open burn OF=0.71, wet CH4, dry N2O; WTE OF=1.00)
+        fossil_co2_4c = 0.0
+        memo_biogenic_co2 = 0.0
+        dry_burned_tons = 0.0
+        of_burn = THERMAL_EF["open_burn_of"]
+        of_wte = THERMAL_EF["wte_of"]
+        for f in FRACTION_ORDER:
+            wf = WASTE_FRACTIONS[f]
+            mb = alloc.open_burned[f]
+            mw = alloc.wte_incinerated[f]
+            dry_burned_tons += mb * wf.dm
+            c_burn = mb * wf.dm * wf.cf * of_burn
+            c_wte = mw * wf.dm * wf.cf * of_wte
+            fossil_co2_4c += (c_burn * wf.fcf + c_wte * wf.fcf) * C_TO_CO2
+            memo_biogenic_co2 += (c_burn * (1.0 - wf.fcf) + c_wte * (1.0 - wf.fcf)) * C_TO_CO2
+
+        ch4_4c_fossil = (
+            alloc.total_open_burned_tons * THERMAL_EF["open_burn_ch4_t_per_t_wet"]
+            + alloc.total_wte_tons * THERMAL_EF["wte_ch4_t_per_t_wet"]
+        )
+        n2o_4c = (
+            dry_burned_tons * THERMAL_EF["open_burn_n2o_t_per_t_dry"]
+            + alloc.total_wte_tons * THERMAL_EF["wte_n2o_t_per_t_wet"]
+        )
+
+        pm25_ob_kg = alloc.total_open_burned_tons * AIR_OPEN_BURN_EF_KG_PER_TON["pm25"]
+        pm25_wte_kg = alloc.total_wte_tons * WTE_PM25_KG_PER_TON
+        pm25_kg = pm25_ob_kg + pm25_wte_kg
+        pm10_kg = alloc.total_open_burned_tons * AIR_OPEN_BURN_EF_KG_PER_TON["pm10"]
+        bc_kg = alloc.total_open_burned_tons * AIR_OPEN_BURN_EF_KG_PER_TON["bc"]
+        co_kg = alloc.total_open_burned_tons * AIR_OPEN_BURN_EF_KG_PER_TON["co"]
+
+        return {
+            "ghg_4b_co2e_t": ch4_4b * self.gwp["ch4_biogenic"] + n2o_4b * self.gwp["n2o"],
+            "ghg_4c_co2e_t": fossil_co2_4c + ch4_4c_fossil * self.gwp["ch4_fossil"] + n2o_4c * self.gwp["n2o"],
+            "memo_biogenic_co2_t": memo_biogenic_co2,
+            "pm25_kg": pm25_kg,
+            "pm25_ob_kg": pm25_ob_kg,
+            "pm25_wte_kg": pm25_wte_kg,
+            "pm10_kg": pm10_kg,
+            "bc_kg": bc_kg,
+            "co_kg": co_kg,
+        }
+
+    def simulate(
+        self,
+        city: CityProfile,
+        scenario: PolicyScenario,
+        years: int = 15,
+        k_mult: float = 1.0,
+        doc_f_mult: float = 1.0,
+        open_burn_mult: float = 1.0,
+        ef_pm25_mult: float = 1.0,
+        growth_overrides: list[float] | None = None,
+        historical_routing_fn: Callable[[int], TreatmentRouting] | None = None,
+    ) -> SimulationOutput:
+        """Run deterministic dynamic closed-loop IPCC 2019 simulation across t = 0..years."""
+        k_rates = {p: v * k_mult for p, v in get_decay_rates(city.climate).items()}
+        keep = {p: math.exp(-k_rates[p]) for p in BIODEGRADABLE_POOLS}
+        decomp_frac = {p: 1.0 - keep[p] for p in BIODEGRADABLE_POOLS}
+
+        mcf_lf_base = MCF_DEFAULTS[city.landfill_mcf_key]
+        mcf_od = MCF_DEFAULTS[city.open_dump_mcf_key]
+        ox_lf_base = OX_DEFAULTS[city.landfill_ox_key]
+        mcf_sanitary = (
+            MCF_DEFAULTS[scenario.expansion_mcf_key]
+            if scenario.expansion_mcf_key is not None
+            else mcf_lf_base
+        )
+
+        base_msw_yr = city.msw_tons_per_day * 365.0
+        comp = validate_composition(city.composition)
+
+        ddoc_lf_legacy = {p: 0.0 for p in BIODEGRADABLE_POOLS}
+        ddoc_lf_sanitary = {p: 0.0 for p in BIODEGRADABLE_POOLS}
+        ddoc_od = {p: 0.0 for p in BIODEGRADABLE_POOLS}
+
+        # Historical FOD spin-up into legacy cell stock (IPCC Vol. 5 Ch. 3 Eq. 3.2-3.4, 100 yrs)
+        for u in range(-self.spin_up_years, 0):
+            m_u = base_msw_yr * ((1.0 + city.hist_growth_rate) ** u)
+            routing_u = historical_routing_fn(u) if historical_routing_fn is not None else city.base_routing
+            alloc_u = allocate_waste_mass(m_u, comp, routing_u, remaining_landfill_capacity_tons=None)
+            for p in BIODEGRADABLE_POOLS:
+                wf = WASTE_FRACTIONS[p]
+                doc_f_eff = min(wf.doc_f * doc_f_mult, 1.0)
+                ddoc_lf_legacy[p] = (
+                    ddoc_lf_legacy[p] * keep[p]
+                    + alloc_u.landfilled[p] * wf.doc_wet * doc_f_eff * mcf_lf_base
+                )
+                ddoc_od[p] = ddoc_od[p] * keep[p] + alloc_u.open_dumped[p] * wf.doc_wet * doc_f_eff * mcf_od
+
+        g = city.growth_rate if scenario.growth_rate is None else scenario.growth_rate
+        c = city.per_capita_growth if scenario.per_capita_growth is None else scenario.per_capita_growth
+
+        rem_cap = city.landfill_remaining_capacity_tons
+        mcf_lf_active = mcf_lf_base
+        expanded_applied = False
+        first_overflow_year: int | None = None
+        m_cur = base_msw_yr
+
+        base_ob_ef = PM25_OPEN_BURN_EF_RANGE_KG_PER_TON["base_wiedinmyer"]
+        ef_low_ratio = PM25_OPEN_BURN_EF_RANGE_KG_PER_TON["low_flaming"] / base_ob_ef
+        ef_high_ratio = PM25_OPEN_BURN_EF_RANGE_KG_PER_TON["high_smoldering_damp"] / base_ob_ef
+
+        traj: list[dict[str, Any]] = []
+        cum_ghg = 0.0
+        cum_s1 = 0.0
+        cum_s3 = 0.0
+        cum_pm25_t = 0.0
+        cum_ov = 0.0
+
+        for t in range(years + 1):
+            if t > 0:
+                if growth_overrides is not None:
+                    m_cur = m_cur * max(1.0 + growth_overrides[t - 1], 0.05)
+                else:
+                    m_cur = m_cur * (1.0 + g) * (1.0 + c)
+
+            # Scheduled capacity expansion / new sanitary cell commission (e.g. WB PWMP)
+            if (
+                not expanded_applied
+                and scenario.capacity_expansion_year is not None
+                and t >= scenario.capacity_expansion_year
+            ):
+                expanded_applied = True
+                if rem_cap is not None:
+                    rem_cap += scenario.expansion_capacity_tons
+                mcf_lf_active = mcf_sanitary
+
+            # Separate LFG & OX for legacy unlined cell vs new sanitary engineered cell
+            start_lfg = scenario.capacity_expansion_year if scenario.capacity_expansion_year is not None else 0
+            if scenario.target_lfg_capture_efficiency > city.base_lfg_capture_efficiency and t >= start_lfg:
+                a_san = _interp_alpha(t - start_lfg, scenario.lfg_ramp_years, "linear")
+                lfg_sanitary_cur = _lerp(
+                    city.base_lfg_capture_efficiency,
+                    scenario.target_lfg_capture_efficiency,
+                    a_san,
+                )
+            else:
+                lfg_sanitary_cur = city.base_lfg_capture_efficiency
+
+            if scenario.capacity_expansion_year is None:
+                # Single-cell retrofit when no separate expansion cell exists
+                lfg_legacy_cur = lfg_sanitary_cur
+                ox_legacy_cur = (
+                    OX_DEFAULTS[scenario.expansion_ox_key]
+                    if scenario.expansion_ox_key is not None
+                    else ox_lf_base
+                )
+            else:
+                if (
+                    scenario.legacy_capping_lfg_efficiency > city.base_lfg_capture_efficiency
+                    and t >= scenario.capacity_expansion_year
+                ):
+                    a_leg = _interp_alpha(
+                        t - scenario.capacity_expansion_year,
+                        scenario.lfg_ramp_years,
+                        "linear",
+                    )
+                    lfg_legacy_cur = _lerp(
+                        city.base_lfg_capture_efficiency,
+                        scenario.legacy_capping_lfg_efficiency,
+                        a_leg,
+                    )
+                else:
+                    lfg_legacy_cur = city.base_lfg_capture_efficiency
+                ox_legacy_cur = (
+                    OX_DEFAULTS[scenario.legacy_capping_ox_key]
+                    if (expanded_applied and scenario.legacy_capping_ox_key is not None)
+                    else ox_lf_base
+                )
+
+            ox_sanitary_cur = (
+                OX_DEFAULTS[scenario.expansion_ox_key]
+                if (expanded_applied and scenario.expansion_ox_key is not None)
+                else ox_lf_base
+            )
+            lfg_active = lfg_sanitary_cur if expanded_applied else lfg_legacy_cur
+
+            alpha_pol = _interp_alpha(t, scenario.ramp_years, scenario.ramp_mode)
+            cur_routing = self._interpolate_routing(city.base_routing, scenario.target_routing, alpha_pol)
+            if abs(open_burn_mult - 1.0) > 1e-12:
+                burn_adj = min(max(cur_routing.open_burn_share_of_uncollected * open_burn_mult, 0.0), 1.0)
+                scat_adj = min(cur_routing.aerobic_scattered_share_of_uncollected, max(1.0 - burn_adj, 0.0))
+                cur_routing = TreatmentRouting(
+                    formal_collection_rate=cur_routing.formal_collection_rate,
+                    informal_capture=cur_routing.informal_capture,
+                    food_animal_feed_share=cur_routing.food_animal_feed_share,
+                    compost_share_of_collected_bio=cur_routing.compost_share_of_collected_bio,
+                    ad_share_of_collected_bio=cur_routing.ad_share_of_collected_bio,
+                    wte_share_of_collected_residual=cur_routing.wte_share_of_collected_residual,
+                    open_burn_share_of_uncollected=burn_adj,
+                    overflow_burn_share=cur_routing.overflow_burn_share,
+                    aerobic_scattered_share_of_uncollected=scat_adj,
+                )
+
+            # Eq. 3.4: 1-year delay decomposition of prior-year DDOC stock (legacy & sanitary tracked separately)
+            decomp_lf_legacy = {p: ddoc_lf_legacy[p] * decomp_frac[p] for p in BIODEGRADABLE_POOLS}
+            decomp_lf_sanitary = {p: ddoc_lf_sanitary[p] * decomp_frac[p] for p in BIODEGRADABLE_POOLS}
+            decomp_od = {p: ddoc_od[p] * decomp_frac[p] for p in BIODEGRADABLE_POOLS}
+
+            alloc = allocate_waste_mass(m_cur, comp, cur_routing, remaining_landfill_capacity_tons=rem_cap)
+            if rem_cap is not None:
+                rem_cap = max(rem_cap - alloc.total_landfilled_tons, 0.0)
+            if alloc.landfill_overflow_tons > 1e-6 and first_overflow_year is None:
+                first_overflow_year = t
+
+            # Eq. 3.2 & 3.3: deposit current year DDOC into active cell stock
+            for p in BIODEGRADABLE_POOLS:
+                wf = WASTE_FRACTIONS[p]
+                doc_f_eff = min(wf.doc_f * doc_f_mult, 1.0)
+                lf_dep = alloc.landfilled[p] * wf.doc_wet * doc_f_eff
+                if expanded_applied:
+                    ddoc_lf_legacy[p] = ddoc_lf_legacy[p] * keep[p]
+                    ddoc_lf_sanitary[p] = ddoc_lf_sanitary[p] * keep[p] + lf_dep * mcf_sanitary
+                else:
+                    ddoc_lf_legacy[p] = ddoc_lf_legacy[p] * keep[p] + lf_dep * mcf_lf_base
+                    ddoc_lf_sanitary[p] = ddoc_lf_sanitary[p] * keep[p]
+                ddoc_od[p] = ddoc_od[p] * keep[p] + alloc.open_dumped[p] * wf.doc_wet * doc_f_eff * mcf_od
+
+            ch4_lf_leg_emit = max(sum(decomp_lf_legacy.values()) * F_CH4 * C_TO_CH4 * (1.0 - lfg_legacy_cur), 0.0) * (1.0 - ox_legacy_cur)
+            ch4_lf_san_emit = max(sum(decomp_lf_sanitary.values()) * F_CH4 * C_TO_CH4 * (1.0 - lfg_sanitary_cur), 0.0) * (1.0 - ox_sanitary_cur)
+            ch4_od_emit = sum(decomp_od.values()) * F_CH4 * C_TO_CH4
+
+            ghg_4a_lf_leg_t = ch4_lf_leg_emit * self.gwp["ch4_biogenic"]
+            ghg_4a_lf_san_t = ch4_lf_san_emit * self.gwp["ch4_biogenic"]
+            ghg_4a_lf_t = ghg_4a_lf_leg_t + ghg_4a_lf_san_t
+            ghg_4a_od_t = ch4_od_emit * self.gwp["ch4_biogenic"]
+            ghg_4a_t = ghg_4a_lf_t + ghg_4a_od_t
+
+            inst = self._compute_annual_instantaneous_fluxes(alloc)
+            total_ghg_t = ghg_4a_t + inst["ghg_4b_co2e_t"] + inst["ghg_4c_co2e_t"]
+            if city.landfill_inside_boundary:
+                scope1_t = total_ghg_t
+                scope3_t = 0.0
+            else:
+                scope3_t = ghg_4a_lf_t
+                scope1_t = total_ghg_t - scope3_t
+
+            pm25_kg_adj = inst["pm25_kg"] * ef_pm25_mult
+            pm25_loading_km2 = pm25_kg_adj / city.area_km2
+            pm25_low_km2 = (inst["pm25_ob_kg"] * ef_low_ratio + inst["pm25_wte_kg"]) * ef_pm25_mult / city.area_km2
+            pm25_high_km2 = (inst["pm25_ob_kg"] * ef_high_ratio + inst["pm25_wte_kg"]) * ef_pm25_mult / city.area_km2
+
+            box = compute_box_model_pm25_increment(
+                pm25_loading_km2, city.area_km2, city.climate.vc_harmonic_m2_s
+            )
+            box_dry = compute_dry_season_peak_box_pm25(pm25_loading_km2, city.area_km2, city.climate)
+
+            cum_ghg += total_ghg_t
+            cum_s1 += scope1_t
+            cum_s3 += scope3_t
+            cum_pm25_t += pm25_kg_adj / 1000.0
+            cum_ov += alloc.landfill_overflow_tons
+
+            traj.append(
+                {
+                    "year": t,
+                    "msw_generated_tons_yr": round(m_cur, 1),
+                    "waste_density_kg_km2_day": round((m_cur * 1000.0 / 365.0) / city.area_km2, 3),
+                    "landfilled_tons_yr": round(alloc.total_landfilled_tons, 1),
+                    "overflow_tons_yr": round(alloc.landfill_overflow_tons, 1),
+                    "remaining_capacity_tons": round(rem_cap, 1) if rem_cap is not None else None,
+                    "open_burned_tons_yr": round(alloc.total_open_burned_tons, 1),
+                    "open_dumped_tons_yr": round(alloc.total_open_dumped_tons, 1),
+                    "recycled_tons_yr": round(alloc.total_recycled_tons, 1),
+                    "compost_ad_tons_yr": round(alloc.total_composted_tons + alloc.total_ad_tons, 1),
+                    "landfill_mcf_active": round(mcf_lf_active, 2),
+                    "lfg_capture_active": round(lfg_active, 3),
+                    "lfg_capture_legacy": round(lfg_legacy_cur, 3),
+                    "lfg_capture_sanitary": round(lfg_sanitary_cur, 3),
+                    "ghg_4a_landfill_legacy_t_co2e": round(ghg_4a_lf_leg_t, 1),
+                    "ghg_4a_landfill_sanitary_t_co2e": round(ghg_4a_lf_san_t, 1),
+                    "ghg_4a_landfill_t_co2e": round(ghg_4a_lf_t, 1),
+                    "ghg_4a_open_dump_t_co2e": round(ghg_4a_od_t, 1),
+                    "ghg_4b_bio_t_co2e": round(inst["ghg_4b_co2e_t"], 1),
+                    "ghg_4c_thermal_t_co2e": round(inst["ghg_4c_co2e_t"], 1),
+                    "total_ghg_t_co2e": round(total_ghg_t, 1),
+                    "ghg_density_t_km2_yr": round(total_ghg_t / city.area_km2, 4),
+                    "scope1_ghg_t_co2e": round(scope1_t, 1),
+                    "scope3_exported_ghg_t_co2e": round(scope3_t, 1),
+                    "memo_biogenic_co2_t": round(inst["memo_biogenic_co2_t"], 1),
+                    "pm25_loading_kg_km2_yr": round(pm25_loading_km2, 3),
+                    "pm25_loading_ef_low_kg_km2_yr": round(pm25_low_km2, 3),
+                    "pm25_loading_ef_high_kg_km2_yr": round(pm25_high_km2, 3),
+                    "pm25_box_delta_c_ug_m3": box["delta_c_ug_m3"],
+                    "stagnation_risk": box["holzworth_stagnation_risk"],
+                    "pm25_box_dry_peak_delta_c_ug_m3": box_dry["delta_c_ug_m3"],
+                    "dry_peak_stagnation_risk": box_dry["holzworth_stagnation_risk"],
+                }
+            )
+
+        return SimulationOutput(
+            city=city,
+            scenario_id=scenario.scenario_id,
+            gwp_profile=self.gwp_profile,
+            trajectory=traj,
+            first_overflow_year=first_overflow_year,
+            cumulative_ghg_t_co2e=round(cum_ghg, 1),
+            cumulative_scope1_ghg_t_co2e=round(cum_s1, 1),
+            cumulative_scope3_ghg_t_co2e=round(cum_s3, 1),
+            cumulative_pm25_tons=round(cum_pm25_t, 2),
+            cumulative_overflow_tons=round(cum_ov, 1),
+        )
+
+    def run_stochastic(
+        self,
+        city: CityProfile,
+        scenario: PolicyScenario,
+        years: int = 15,
+        n_paths: int = 300,
+        seed: int = 42,
+    ) -> dict[str, Any]:
+        """Integrated stochastic ensemble combining parameter uncertainty + growth volatility + jumps."""
+        rng = np.random.default_rng(seed)
+        g = city.growth_rate if scenario.growth_rate is None else scenario.growth_rate
+        c = city.per_capita_growth if scenario.per_capita_growth is None else scenario.per_capita_growth
+        mu_g = (1.0 + g) * (1.0 + c) - 1.0
+
+        ghg_dens = np.zeros((n_paths, years + 1), dtype=float)
+        pm25_load = np.zeros((n_paths, years + 1), dtype=float)
+        box_dc = np.zeros((n_paths, years + 1), dtype=float)
+        overflow_years: list[int] = []
+
+        for i in range(n_paths):
+            k_m = float(np.clip(rng.normal(1.0, 0.20), 0.50, 1.60))
+            df_m = float(np.clip(rng.normal(1.0, 0.15), 0.65, 1.35))
+            ob_m = float(np.clip(rng.normal(1.0, 0.20), 0.40, 1.60))
+            # Kodros (2016) / Wiedinmyer (2014) lognormal factor-of-2 uncertainty around 9.8 kg/t
+            pm_m = float(np.clip(math.exp(rng.normal(0.0, 0.35)), 0.40, 2.50))
+
+            annual_g = rng.normal(mu_g, 0.015, size=years)
+            jumps = (rng.random(size=years) < 0.069) * rng.normal(0.0, 0.045, size=years)
+            g_seq = (annual_g + jumps).tolist()
+
+            out = self.simulate(
+                city,
+                scenario,
+                years=years,
+                k_mult=k_m,
+                doc_f_mult=df_m,
+                open_burn_mult=ob_m,
+                ef_pm25_mult=pm_m,
+                growth_overrides=g_seq,
+            )
+            ghg_dens[i, :] = [pt["ghg_density_t_km2_yr"] for pt in out.trajectory]
+            pm25_load[i, :] = [pt["pm25_loading_kg_km2_yr"] for pt in out.trajectory]
+            box_dc[i, :] = [pt["pm25_box_delta_c_ug_m3"] for pt in out.trajectory]
+            if out.first_overflow_year is not None:
+                overflow_years.append(out.first_overflow_year)
+
+        return {
+            "n_paths": n_paths,
+            "seed": seed,
+            "prob_capacity_overflow": round(len(overflow_years) / float(n_paths), 4),
+            "median_overflow_year": float(np.median(overflow_years)) if overflow_years else None,
+            "yr15_ghg_density_p05": round(float(np.percentile(ghg_dens[:, -1], 5)), 3),
+            "yr15_ghg_density_p50": round(float(np.percentile(ghg_dens[:, -1], 50)), 3),
+            "yr15_ghg_density_p95": round(float(np.percentile(ghg_dens[:, -1], 95)), 3),
+            "yr15_pm25_loading_p05": round(float(np.percentile(pm25_load[:, -1], 5)), 2),
+            "yr15_pm25_loading_p50": round(float(np.percentile(pm25_load[:, -1], 50)), 2),
+            "yr15_pm25_loading_p95": round(float(np.percentile(pm25_load[:, -1], 95)), 2),
+            "yr15_box_delta_c_p50_ug_m3": round(float(np.percentile(box_dc[:, -1], 50)), 4),
+            "yr15_box_delta_c_p95_ug_m3": round(float(np.percentile(box_dc[:, -1], 95)), 4),
+        }
