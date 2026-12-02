@@ -25,26 +25,37 @@ export default function Chart({ series, field, unit, year, markers }: {
   const option = useMemo(() => ({
     animation: false,
     color: colors,
-    grid: { left: 8, right: 16, top: 40, bottom: 62, containLabel: true },
+    grid: { left: 8, right: 16, top: markers && markers.length > 1 ? 58 : 48, bottom: 62, containLabel: true },
     legend: { type: "scroll", bottom: 4 },
     tooltip: { trigger: "axis", confine: true },
     xAxis: { type: "category", name: year, nameLocation: "middle", nameGap: 25,
       data: series[0]?.trajectory.map((point) => point.year) },
-    yAxis: { type: "value", name: unit },
+    yAxis: { type: "value", name: unit, splitLine: { lineStyle: { color: "#e8eef4", type: "dashed" } } },
     series: series.map(({ label, trajectory }, index) => ({
       type: "line", name: label, symbol: "none",
       lineStyle: { width: 2.2, type: index === 0 ? "dashed" : "solid" },
+      ...(index === 1 ? { areaStyle: { color: "rgba(20, 125, 100, 0.08)" } } : {}),
       data: trajectory.map((point) => point[field]),
       ...(index === 0 && markers?.length ? {
         markLine: {
           symbol: ["none", "none"],
           silent: true,
-          label: { formatter: "{b}", position: "insideEndTop", fontSize: 11, fontWeight: 600 },
-          data: markers.map((marker) => ({
+          data: markers.map((marker, idx) => ({
             xAxis: String(marker.year),
             name: marker.label,
             lineStyle: { color: marker.color ?? "#ad6a17", type: "dotted", width: 1.5 },
-            label: { color: marker.color ?? "#ad6a17" },
+            label: {
+              formatter: "{b}",
+              position: "end",
+              distance: idx % 2 === 1 ? 22 : 4,
+              rotate: 0,
+              fontSize: 11,
+              fontWeight: 600,
+              color: marker.color ?? "#ad6a17",
+              backgroundColor: "rgba(255, 255, 255, 0.92)",
+              padding: [2, 5],
+              borderRadius: 4,
+            },
           })),
         },
       } : {}),

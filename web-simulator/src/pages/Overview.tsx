@@ -41,12 +41,21 @@ export default function Overview(props: PageProps) {
   const activeLens = lenses.find((item) => item.id === lens) ?? lenses[0];
   const last = data.policy.trajectory.at(-1)!;
   const base = data.baseline.trajectory.at(-1)!;
-  const cumGhgDelta = cumulativeSum(data.policy.trajectory, "total_ghg_t_co2e") - cumulativeSum(data.baseline.trajectory, "total_ghg_t_co2e");
+  const baseCumGhg = cumulativeSum(data.baseline.trajectory, "total_ghg_t_co2e");
+  const polCumGhg = cumulativeSum(data.policy.trajectory, "total_ghg_t_co2e");
+  const cumGhgDelta = polCumGhg - baseCumGhg;
   const yr15GhgDelta = last.total_ghg_t_co2e - base.total_ghg_t_co2e;
-  const cumOvDelta = cumulativeSum(data.policy.trajectory, "overflow_tons_yr") - cumulativeSum(data.baseline.trajectory, "overflow_tons_yr");
+  const baseCumOv = cumulativeSum(data.baseline.trajectory, "overflow_tons_yr");
+  const polCumOv = cumulativeSum(data.policy.trajectory, "overflow_tons_yr");
+  const cumOvDelta = polCumOv - baseCumOv;
   const baseOvYr = firstOverflowYear(data.baseline.trajectory);
   const polOvYr = firstOverflowYear(data.policy.trajectory);
-  const pmDelta = last.pm25_box_dry_peak_delta_c_ug_m3 - base.pm25_box_dry_peak_delta_c_ug_m3;
+  const basePm = base.pm25_box_dry_peak_delta_c_ug_m3;
+  const polPm = last.pm25_box_dry_peak_delta_c_ug_m3;
+  const pmDelta = polPm - basePm;
+  const pctBadge = (delta: number, denom: number) => denom > 1e-6 ? `${delta > 0 ? "+" : ""}${((delta / denom) * 100).toFixed(1)}%` : "0%";
+  const summary = bundle.validation_126.summary;
+  const laoRatio = bundle.triangulation_lao.v2_zero_fit_physics_national_t_km2_yr / Math.max(bundle.triangulation_lao.edgar_ar5_national_t_km2_yr, 1e-6);
 
   const fmtSigned = new Intl.NumberFormat(lang, { maximumFractionDigits: 0, signDisplay: "exceptZero" });
   const fmtPm = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
@@ -101,12 +110,13 @@ export default function Overview(props: PageProps) {
               ? t(["ຜົນທີ່ກຽມໄວ້", "Prepared result", "ผลที่เตรียมไว้"])
               : t(["ຄຳນວນໃນເວັບ", "Computed in browser", "คำนวณในเบราว์เซอร์"])}</p>
           </div>
-          <div className="pill-row !my-0" role="group" aria-label="Chart metric">
-            {lenses.map((item) => <button key={item.id} className="pill-btn" aria-pressed={lens === item.id}
+          <div className="segmented" role="group" aria-label="Chart metric">
+            {lenses.map((item) => <button key={item.id} aria-pressed={lens === item.id}
               onClick={() => setLens(item.id)}>{t(item.label)}</button>)}
           </div>
         </div>
         <div className="pill-row" role="group" aria-label="Key story scenarios">
+          <span className="muted">{t(["ກໍລະນີຫຼັກ:", "Stories:", "ประเด็นหลัก:"])}</span>
           {stories.map((story) => <button key={story.id} className="pill-btn" aria-pressed={scenarioId === story.id}
             onClick={() => setScenario(story.id)}>{t(story.label)}</button>)}
         </div>
@@ -119,29 +129,36 @@ export default function Overview(props: PageProps) {
       <section className="panel">
         <h2>{t(["ທຽບກັບກໍລະນີຖານ", "Compared with baseline", "เทียบกับกรณีฐาน"])}</h2>
         <p className="muted">{t(["ສະສົມ 15 ປີ & ປີສຸດທ້າຍ", "15-year cumulative & Year 15", "สะสม 15 ปี และปีที่ 15"])}</p>
-        <dl className="metrics">
-          <dt>GHG ({t(["ສະສົມ 15 ປີ", "15-yr cumulative", "สะสม 15 ปี"])})</dt>
-          <dd className={ghgClass}>
-            {cumGhgDelta < -1 ? "↓ " : cumGhgDelta > 1 ? "↑ " : ""}{fmtSigned.format(cumGhgDelta)} <small>t CO₂e</small>
-          </dd>
-          <small className="muted">{t(["ປີ 15", "Yr 15", "ปี 15"])}: {fmtSigned.format(yr15GhgDelta)} t CO₂e/yr</small>
-
-          <dt>{t(["ຂີ້ເຫຍື້ອລົ້ນ", "Landfill overflow", "ขยะล้นหลุม"])}</dt>
-          <dd className={ovClass}>
-            {cumOvDelta < -1 ? "↓ " : cumOvDelta > 1 ? "↑ " : ""}{fmtSigned.format(cumOvDelta)} <small>t ({YEARS}y)</small>
-          </dd>
-          <small className="muted">{t(["ປີທີ່ລົ້ນ", "Overflow year", "ปีที่ล้น"])}: {fmtYear(baseOvYr)} → {fmtYear(polOvYr)}</small>
-
-          <dt>{t(["PM₂.₅ ລະດູແລ້ງ (ຄັດກອງ)", "Dry-season PM₂.₅ (screening)", "PM₂.₅ ฤดูแล้ง (คัดกรอง)"])}</dt>
-          <dd className={pmClass}>
-            {pmDelta < -0.005 ? "↓ " : pmDelta > 0.005 ? "↑ " : ""}{fmtPmDelta.format(pmDelta)} <small>µg/m³</small>
-          </dd>
-          <small className="muted">{fmtPm.format(base.pm25_box_dry_peak_delta_c_ug_m3)} → {fmtPm.format(last.pm25_box_dry_peak_delta_c_ug_m3)} µg/m³ · {t(["ບໍ່ແມ່ນ AQI", "Not AQI", "ไม่ใช่ AQI"])}</small>
-        </dl>
+        <div className="metric-stack">
+          <div className="metric-card">
+            <span className="metric-label">GHG ({t(["ສະສົມ 15 ປີ", "15-yr cumulative", "สะสม 15 ปี"])})</span>
+            <div className={`metric-val ${ghgClass}`}>
+              <span>{cumGhgDelta < -1 ? "↓ " : cumGhgDelta > 1 ? "↑ " : ""}{fmtSigned.format(cumGhgDelta)} <small>t CO₂e</small></span>
+              <span className={`delta-pill ${cumGhgDelta < -1 ? "good" : cumGhgDelta > 1 ? "bad" : "neutral"}`}>{pctBadge(cumGhgDelta, baseCumGhg)}</span>
+            </div>
+            <small className="muted">{t(["ປີ 15", "Yr 15", "ปี 15"])}: {fmtSigned.format(yr15GhgDelta)} t CO₂e/yr</small>
+          </div>
+          <div className="metric-card">
+            <span className="metric-label">{t(["ຂີ້ເຫຍື້ອລົ້ນ", "Landfill overflow", "ขยะล้นหลุม"])}</span>
+            <div className={`metric-val ${ovClass}`}>
+              <span>{cumOvDelta < -1 ? "↓ " : cumOvDelta > 1 ? "↑ " : ""}{fmtSigned.format(cumOvDelta)} <small>t ({YEARS}y)</small></span>
+              <span className={`delta-pill ${cumOvDelta < -1 ? "good" : cumOvDelta > 1 ? "bad" : "neutral"}`}>{pctBadge(cumOvDelta, baseCumOv)}</span>
+            </div>
+            <small className="muted">{t(["ປີທີ່ລົ້ນ", "Overflow year", "ปีที่ล้น"])}: {fmtYear(baseOvYr)} → {fmtYear(polOvYr)}</small>
+          </div>
+          <div className="metric-card">
+            <span className="metric-label">{t(["PM₂.₅ ລະດູແລ້ງ (ຄັດກອງ)", "Dry-season PM₂.₅ (screening)", "PM₂.₅ ฤดูแล้ง (คัดกรอง)"])}</span>
+            <div className={`metric-val ${pmClass}`}>
+              <span>{pmDelta < -0.005 ? "↓ " : pmDelta > 0.005 ? "↑ " : ""}{fmtPmDelta.format(pmDelta)} <small>µg/m³</small></span>
+              <span className={`delta-pill ${pmDelta < -0.005 ? "good" : pmDelta > 0.005 ? "bad" : "neutral"}`}>{pctBadge(pmDelta, basePm)}</span>
+            </div>
+            <small className="muted">{fmtPm.format(basePm)} → {fmtPm.format(polPm)} µg/m³ · {t(["ບໍ່ແມ່ນ AQI", "Not AQI", "ไม่ใช่ AQI"])}</small>
+          </div>
+        </div>
       </section>
     </div>
     <div className="cards">
-      <a className="panel" href="#/data-model"><h2>{t(routes[7][1])}</h2>{t(["ທັງໝົດ 126 ປະເທດ (4.A–4.C)", "All 126 (4.A–4.C)", "ทั้งหมด 126 ประเทศ (4.A–4.C)"])} →</a>
+      <a className="panel" href="#/data-model"><h2>{t(routes[7][1])}</h2>{t(["ທັງໝົດ 126 ປະເທດ (4.A–4.C)", "All 126 (4.A–4.C)", "ทั้งหมด 126 ประเทศ (4.A–4.C)"])} · R² = {summary.zero_fit_r2_log1p.toFixed(3)} · LAO {laoRatio.toFixed(2)}× →</a>
       <a className="panel" href="#/simulator"><h2>{t(["ກໍລະນີທີ່ກຽມໄວ້", "Prepared scenarios", "กรณีที่เตรียมไว้"])}</h2>{t(["ເບິ່ງຂໍ້ມູນ", "Inspect inputs", "ดูข้อมูลตั้งต้น"])} →</a>
     </div>
   </>;

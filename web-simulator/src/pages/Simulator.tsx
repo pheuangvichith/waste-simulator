@@ -89,10 +89,10 @@ export default function Simulator(props: PageProps) {
                 ? t(["ຜົນທີ່ກຽມໄວ້", "Prepared results", "ผลที่เตรียมไว้"])
                 : t(["ຄຳນວນໃນເວັບ", "Computed in browser", "คำนวณในเบราว์เซอร์"])}</p>}
           </div>
-          <div className="pill-row !my-0" role="group" aria-label="Chart metric">
-            <button className="pill-btn" aria-pressed={lens === "ghg"} onClick={() => setLens("ghg")}>GHG</button>
-            <button className="pill-btn" aria-pressed={lens === "overflow"} onClick={() => setLens("overflow")}>{t(["ຂີ້ເຫຍື້ອລົ້ນ", "Overflow", "ขยะล้น"])}</button>
-            <button className="pill-btn" aria-pressed={lens === "pm25"} onClick={() => setLens("pm25")}>{t(["PM₂.₅ ແລ້ງ", "Dry PM₂.₅", "PM₂.₅ แล้ง"])}</button>
+          <div className="segmented" role="group" aria-label="Chart metric">
+            <button aria-pressed={lens === "ghg"} onClick={() => setLens("ghg")}>GHG</button>
+            <button aria-pressed={lens === "overflow"} onClick={() => setLens("overflow")}>{t(["ຂີ້ເຫຍື້ອລົ້ນ", "Overflow", "ขยะล้น"])}</button>
+            <button aria-pressed={lens === "pm25"} onClick={() => setLens("pm25")}>{t(["PM₂.₅ ແລ້ງ", "Dry PM₂.₅", "PM₂.₅ แล้ง"])}</button>
           </div>
         </div>
         <Chart series={series} field={lensMeta.field} unit={lensMeta.unit} year={t(["ປີ", "Year", "ปี"])} />

@@ -29,7 +29,7 @@ export default function Benchmark({ bundle, lang }: PageProps) {
     }
     return {
       animation: false,
-      grid: { left: 12, right: 18, top: 28, bottom: 44, containLabel: true },
+      grid: { left: 16, right: 20, top: 36, bottom: 44, containLabel: true },
       tooltip: {
         trigger: "item",
         confine: true,
@@ -38,7 +38,7 @@ export default function Benchmark({ bundle, lang }: PageProps) {
       },
       legend: { bottom: 0 },
       xAxis: { type: "value", name: "log1p(EDGAR Obs)", nameLocation: "middle", nameGap: 24, min: 0, max: 9 },
-      yAxis: { type: "value", name: "log1p(Model)", min: 0, max: 9 },
+      yAxis: { type: "value", name: "log1p(Model)", nameTextStyle: { align: "left" }, min: 0, max: 9 },
       series: [
         { name: "1:1", type: "line", symbol: "none", silent: true, lineStyle: { type: "dashed", color: "#94a3b8", width: 1.5 }, data: [[0, 0], [9, 9]] },
         { name: t(["125 ປະເທດ", "125 countries", "125 ประเทศ"]), type: "scatter", symbolSize: 7, itemStyle: { color: "rgba(52, 77, 163, 0.55)" }, data: others },
