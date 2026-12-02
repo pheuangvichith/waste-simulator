@@ -1,0 +1,54 @@
+import { lazy, Suspense, useMemo } from "react";
+import { localize } from "../workspace/copy.ts";
+import { DEFAULT_CITY } from "../workspace/model.ts";
+import type { PageProps } from "../workspace/types.ts";
+import { Selections } from "../workspace/ui.tsx";
+
+const EChartBox = lazy(() => import("../components/charts/EChartBox.tsx").then((module) => ({ default: module.EChartBox })));
+
+export default function Risk(props: PageProps) {
+  const { bundle, lang, cityId, scenarioId, experiment } = props;
+  const t = localize(lang);
+  const entry = cityId === DEFAULT_CITY ? bundle.precomputed_vientiane[scenarioId] : undefined;
+  const interval = entry?.stochastic;
+  const option = useMemo(() => interval ? {
+    animation: false,
+    grid: { left: 8, right: 12, top: 32, bottom: 43, containLabel: true },
+    legend: { bottom: 0 },
+    tooltip: { trigger: "axis", confine: true },
+    xAxis: { type: "category", data: interval.annual_ghg_density_p50.map((_, index) => index) },
+    yAxis: { type: "value", name: "t CO₂e/km²/yr" },
+    color: ["#ad6a17", "#147d64", "#344da3"],
+    series: [
+      { name: "P05", type: "line", symbol: "none", lineStyle: { type: "dashed" }, data: interval.annual_ghg_density_p05 },
+      { name: "P50", type: "line", symbol: "none", data: interval.annual_ghg_density_p50 },
+      { name: "P95", type: "line", symbol: "none", lineStyle: { type: "dotted" }, data: interval.annual_ghg_density_p95 },
+    ],
+  } : null, [interval]);
+  return <>
+    <section className="panel controls"><Selections {...props} /></section>
+    <section className="panel">
+      <h2>{t(["ຊ່ວງຄວາມບໍ່ແນ່ນອນ", "Uncertainty interval", "ช่วงความไม่แน่นอน"])}</h2>
+      {interval ? <><p>AR5 · Monte Carlo · n = {interval.n_paths} · 15 {t(["ປີ", "years", "ปี"])}</p>
+        <dl className="metrics">
+          <dt>P05 / P50 / P95 · t CO₂e/km²/yr</dt>
+          <dd>{[interval.yr15_ghg_density_p05, interval.yr15_ghg_density_p50, interval.yr15_ghg_density_p95].join(" / ")}</dd>
+          <dt>{t(["ໂອກາດຂີ້ເຫຍື້ອລົ້ນ", "Overflow probability", "โอกาสขยะล้น"])}</dt>
+          <dd>{(interval.prob_capacity_overflow * 100).toFixed(1)}%</dd>
+        </dl>
+        {option && <Suspense fallback={<p role="status">{t(["ກຳລັງໂຫຼດ…", "Loading…", "กำลังโหลด…"])}</p>}><EChartBox option={option} /></Suspense>}
+        <details><summary>{t(["ຂໍ້ມູນລາຍປີ", "Annual quantiles", "ช่วงผลรายปี"])}</summary>
+          <div className="scroll-table"><table><thead><tr><th>{t(["ປີ", "Year", "ปี"])}</th><th>P05</th><th>P50</th><th>P95</th></tr></thead>
+            <tbody>{interval.annual_ghg_density_p50.map((value, index) => <tr key={index}><th scope="row">{index}</th>
+              <td>{interval.annual_ghg_density_p05[index]}</td><td>{value}</td><td>{interval.annual_ghg_density_p95[index]}</td></tr>)}</tbody>
+          </table></div>
+        </details>
+        <details><summary>{t(["ຄວາມໄວຕໍ່ຕົວແປ", "Sensitivity drivers", "ปัจจัยที่ผลไวต่อการเปลี่ยนแปลง"])}</summary>
+          <ul>{entry.sensitivity_rank_prcc.yr15_ghg_density_drivers.map((driver) => <li key={JSON.stringify(driver)}>{Object.values(driver).join(" · ")}</li>)}</ul>
+        </details>
+      </> : <p>{t(["ບໍ່ມີຜົນສະຖິຕິສຳລັບກໍລະນີນີ້", "A statistical interval is unavailable for this selection.", "ตัวเลือกนี้ไม่มีช่วงผลเชิงสถิติ"])}</p>}
+      <a href="#/simulator/custom">{experiment?.runs.low ? t(["ເບິ່ງຜົນຕ່ຳ–ກາງ–ສູງ", "View the low–mid–high run", "ดูผลต่ำ–กลาง–สูง"]) :
+        t(["ທົດສອບຕາມສົມມຸດຖານ", "Test a waste-volume range", "ทดลองช่วงปริมาณขยะ"])} →</a>
+    </section>
+  </>;
+}

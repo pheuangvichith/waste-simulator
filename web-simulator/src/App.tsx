@@ -1,180 +1,91 @@
-import { useMemo, useState } from "react";
-import rawBundle from "./data/v2_model_bundle.json";
-import { WasteDynamicModel } from "./engine/v2/dynamics.ts";
-import type {
-  CityProfile,
-  GwpProfile,
-  PolicyScenario,
-  V2ModelBundle,
-} from "./engine/v2/types.ts";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Activity, BarChart3, Cloud, Database, FileDown, Globe, Home, MapPin, Menu, SlidersHorizontal } from "lucide-react";
+import type { V2ModelBundle } from "./engine/v2/types.ts";
 import type { Lang } from "./i18n/translations.ts";
-import { LayoutHeader, type TabId } from "./components/LayoutHeader.tsx";
-import type { PolicyLevers } from "./components/ControlDock.tsx";
-import { PolicySimulatorTab } from "./components/PolicySimulatorTab.tsx";
-import { ValidationTab } from "./components/ValidationTab.tsx";
-import { GlobalMapTab } from "./components/GlobalMapTab.tsx";
-import { MethodologyExportTab } from "./components/MethodologyExportTab.tsx";
+import { localize, routes } from "./workspace/copy.ts";
+import { DEFAULT_CITY, DEFAULT_POLICY, type PresetComparison } from "./workspace/model.ts";
+import type { Experiment } from "./workspace/experiment.ts";
+import Overview from "./pages/Overview.tsx";
 
-const bundle = rawBundle as unknown as V2ModelBundle;
+const Benchmark = lazy(() => import("./pages/Benchmark.tsx"));
+const Country = lazy(() => import("./pages/Country.tsx"));
+const Vientiane = lazy(() => import("./pages/Vientiane.tsx"));
+const Simulator = lazy(() => import("./pages/Simulator.tsx"));
+const Custom = lazy(() => import("./pages/Custom.tsx"));
+const Risk = lazy(() => import("./pages/Risk.tsx"));
+const Air = lazy(() => import("./pages/Air.tsx"));
+const Data = lazy(() => import("./pages/Data.tsx"));
+const Reports = lazy(() => import("./pages/Reports.tsx"));
 
-function leversFromPreset(city: CityProfile, sc: PolicyScenario): PolicyLevers {
-  const bioSum =
-    sc.target_routing.compost_share_of_collected_bio +
-    sc.target_routing.ad_share_of_collected_bio;
-  return {
-    formalCollectionRate: sc.target_routing.formal_collection_rate,
-    bioDiversionShare: bioSum,
-    wteShare: sc.target_routing.wte_share_of_collected_residual,
-    openBurnShare: sc.target_routing.open_burn_share_of_uncollected,
-    lfgCapture: sc.target_lfg_capture_efficiency,
-    expansionCapMt: sc.expansion_capacity_tons / 1_000_000,
-    annualGrowthPct: Number((city.growth_rate * 100).toFixed(2)),
-    legacyClosurePolicy: sc.legacy_closure_policy ?? "fill_legacy_first",
-    spinUpMode: "piecewise",
-  };
+const pages = [Overview, Benchmark, Country, Vientiane, Simulator, Risk, Air, Data, Reports];
+const icons = [Home, Globe, BarChart3, MapPin, SlidersHorizontal, Activity, Cloud, Database, FileDown];
+
+function currentPath() {
+  return window.location.hash.slice(1) || window.location.pathname;
 }
 
 export default function App() {
-  const defaultCityId = "vientiane_prefecture_field_2024";
-  const defaultScenarioId = "integrated_policy_action";
+  const [path, setPath] = useState(currentPath);
+  const [lang, setLang] = useState<Lang>("lo");
+  const [cityId, setCity] = useState(DEFAULT_CITY);
+  const [scenarioId, setScenario] = useState(DEFAULT_POLICY);
+  const [bundle, setBundle] = useState<V2ModelBundle | null>(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [menu, setMenu] = useState(false);
+  const [presetComparison, setPresetComparison] = useState<PresetComparison | null>(null);
+  const [experiment, setExperiment] = useState<Experiment | null>(null);
+  const t = localize(lang);
 
-  const [activeTab, setActiveTab] = useState<TabId>("policy");
-  const [gwpProfile, setGwpProfile] = useState<GwpProfile>("AR5");
-  const [lang, setLang] = useState<Lang>("en");
-  const [selectedCityId, setSelectedCityId] = useState<string>(defaultCityId);
-  const [selectedScenarioId, setSelectedScenarioId] = useState<string>(defaultScenarioId);
-  const [isModified, setIsModified] = useState<boolean>(false);
-
-  const [levers, setLevers] = useState<PolicyLevers>(() =>
-    leversFromPreset(bundle.city_presets[defaultCityId], bundle.scenarios[defaultScenarioId]),
-  );
-
-  const baseCity = bundle.city_presets[selectedCityId];
-  const baseScenario = bundle.scenarios[selectedScenarioId];
-
-  const handleCityChange = (newCityId: string) => {
-    setSelectedCityId(newCityId);
-    setLevers(leversFromPreset(bundle.city_presets[newCityId], baseScenario));
-    setIsModified(false);
-  };
-
-  const handleScenarioChange = (newScId: string) => {
-    setSelectedScenarioId(newScId);
-    setLevers(leversFromPreset(baseCity, bundle.scenarios[newScId]));
-    setIsModified(false);
-  };
-
-  const handleReset = () => {
-    setSelectedCityId(defaultCityId);
-    setSelectedScenarioId(defaultScenarioId);
-    setGwpProfile("AR5");
-    setLevers(leversFromPreset(bundle.city_presets[defaultCityId], bundle.scenarios[defaultScenarioId]));
-    setIsModified(false);
-  };
-
-  const handleLeverChange = <K extends keyof PolicyLevers>(key: K, value: PolicyLevers[K]) => {
-    setLevers((prev) => ({ ...prev, [key]: value }));
-    setIsModified(true);
-  };
-
-  const { activeCity, activeScenario, sim, bauBaseline } = useMemo(() => {
-    const modCity: CityProfile = isModified
-      ? { ...baseCity, growth_rate: levers.annualGrowthPct / 100 }
-      : baseCity;
-
-    const origBio =
-      baseScenario.target_routing.compost_share_of_collected_bio +
-      baseScenario.target_routing.ad_share_of_collected_bio;
-    const compRatio =
-      origBio > 1e-6
-        ? baseScenario.target_routing.compost_share_of_collected_bio / origBio
-        : 0.7;
-
-    const modScenario: PolicyScenario = isModified
-      ? {
-          ...baseScenario,
-          legacy_closure_policy: levers.legacyClosurePolicy,
-          target_lfg_capture_efficiency: levers.lfgCapture,
-          expansion_capacity_tons: levers.expansionCapMt * 1_000_000,
-          capacity_expansion_year:
-            baseScenario.capacity_expansion_year ?? (levers.expansionCapMt > 0 ? 2 : null),
-          target_routing: {
-            ...baseScenario.target_routing,
-            formal_collection_rate: levers.formalCollectionRate,
-            compost_share_of_collected_bio: levers.bioDiversionShare * compRatio,
-            ad_share_of_collected_bio: levers.bioDiversionShare * (1 - compRatio),
-            wte_share_of_collected_residual: levers.wteShare,
-            open_burn_share_of_uncollected: levers.openBurnShare,
-          },
-        }
-      : baseScenario;
-
-    const model = new WasteDynamicModel(gwpProfile, 100, levers.spinUpMode);
-    const outSim = model.simulate(modCity, modScenario, 15);
-    const outBau = model.simulate(modCity, bundle.scenarios.bau_km32_overflow, 15);
-    return {
-      activeCity: modCity,
-      activeScenario: modScenario,
-      sim: outSim,
-      bauBaseline: outBau,
+  useEffect(() => {
+    const change = () => { setPath(currentPath()); setMenu(false); };
+    window.addEventListener("hashchange", change);
+    window.addEventListener("popstate", change);
+    return () => {
+      window.removeEventListener("hashchange", change);
+      window.removeEventListener("popstate", change);
     };
-  }, [baseCity, baseScenario, levers, isModified, gwpProfile]);
+  }, []);
+  useEffect(() => {
+    let active = true;
+    import("./data/v2_model_bundle.json").then((module) => {
+      if (active) setBundle(module.default as unknown as V2ModelBundle);
+    }).catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, [attempt]);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
-  return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
-      <LayoutHeader
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        gwpProfile={gwpProfile}
-        onGwpChange={setGwpProfile}
-        lang={lang}
-        onLangChange={setLang}
-        onReset={handleReset}
-        modelVersion={bundle.meta.model_version}
-      />
+  const index = routes.findIndex(([route]) => route === path || (route !== "/" && path.startsWith(route + "/")));
+  const Page = (path === "/simulator/custom" || path.startsWith("/simulator/custom/")) ? Custom : pages[index];
+  const loading = <p className="panel" role="status">{t(["ກຳລັງໂຫຼດ…", "Loading…", "กำลังโหลด…"])}</p>;
 
-      <main className="mx-auto max-w-[1440px] px-4 py-4 sm:px-6">
-        {activeTab === "policy" && (
-          <PolicySimulatorTab
-            cityPresets={bundle.city_presets}
-            selectedCityId={selectedCityId}
-            onCityChange={handleCityChange}
-            scenarios={bundle.scenarios}
-            selectedScenarioId={selectedScenarioId}
-            onScenarioChange={handleScenarioChange}
-            levers={levers}
-            onLeverChange={handleLeverChange}
-            sim={sim}
-            bauBaseline={bauBaseline}
-            precomputed={bundle.precomputed_vientiane[selectedScenarioId]}
-            isModifiedFromPreset={isModified}
-            lang={lang}
-          />
-        )}
-        {activeTab === "validation" && (
-          <ValidationTab
-            bundle={bundle}
-            selectedScenarioId={selectedScenarioId}
-            lang={lang}
-          />
-        )}
-        {activeTab === "map" && (
-          <GlobalMapTab
-            bundle={bundle}
-            activeCity={activeCity}
-            activeScenario={activeScenario}
-            gwpProfile={gwpProfile}
-            lang={lang}
-          />
-        )}
-        {activeTab === "methodology" && (
-          <MethodologyExportTab
-            bundle={bundle}
-            sim={sim}
-            lang={lang}
-          />
-        )}
-      </main>
-    </div>
-  );
+  return <div className="workspace">
+    <aside className={menu ? "sidebar open" : "sidebar"} id="main-navigation">
+      <a className="brand" href="#/"><Activity size={22} aria-hidden="true" /> Waste Simulator</a>
+      <nav aria-label={t(["ເມນູຫຼັກ", "Main navigation", "เมนูหลัก"])}>
+        {routes.map(([route, copy], item) => {
+          const Icon = icons[item];
+          return <a key={route} href={`#${route}`} aria-current={item === index ? "page" : undefined}
+            onClick={() => setMenu(false)}><Icon size={17} aria-hidden="true" />{t(copy)}</a>;
+        })}
+      </nav>
+      <small className="version">Model {bundle?.meta.model_version ?? "2.2.0"}</small>
+    </aside>
+    <main className="canvas">
+      <header className="page-header">
+        <button className="menu-toggle" aria-controls="main-navigation" aria-expanded={menu}
+          aria-label={t(["ເມນູ", "Menu", "เมนู"])} onClick={() => setMenu(!menu)}><Menu size={20} /></button>
+        <h1>{index >= 0 ? t(routes[index][1]) : t(["ບໍ່ພົບໜ້າ", "Page not found", "ไม่พบหน้า"])}</h1>
+        <div className="languages" aria-label="Language">
+          {(["lo", "en", "th"] as const).map((language) => <button key={language} aria-pressed={language === lang}
+            onClick={() => setLang(language)}>{language === "lo" ? "LA" : language.toUpperCase()}</button>)}
+        </div>
+      </header>
+      {error ? <div className="panel" role="alert">
+        <p>{t(["ໂຫຼດຂໍ້ມູນບໍ່ໄດ້", "Could not load model data", "โหลดข้อมูลโมเดลไม่สำเร็จ"])}</p>
+        <button onClick={() => { setError(false); setAttempt(attempt + 1); }}>{t(["ລອງໃໝ່", "Retry", "ลองใหม่"])}</button>
+      </div> : !bundle ? loading : !Page ? <a href="#/">{t(routes[0][1])}</a> :
+        <Suspense fallback={loading}><Page key={path.startsWith("/simulator/custom") ? path : undefined} {...{ bundle, path, lang, cityId, scenarioId, setCity, setScenario, presetComparison, setPresetComparison, experiment, setExperiment }} /></Suspense>}
+    </main>
+  </div>;
 }
