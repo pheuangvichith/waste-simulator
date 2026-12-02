@@ -38,9 +38,8 @@ export function run(city: CityProfile, scenario: PolicyScenario, gwp: GwpProfile
 export function presetResult(bundle: V2ModelBundle, cityId: string, scenarioId: string, gwp: GwpProfile = "AR5") {
   const city = bundle.city_presets[cityId];
   const cached = gwp === "AR5" ? prepared(bundle, cityId, scenarioId) : undefined;
-  if (cached) return { trajectory: cached.trajectory, source: "prepared" as const };
-  const scenario = presetPolicy(bundle, cityId, scenarioId);
-  return { trajectory: run(city, scenario, gwp).trajectory, source: "computed" as const };
+  const { trajectory, cumulative_overflow_tons } = cached ?? run(city, presetPolicy(bundle, cityId, scenarioId), gwp);
+  return { trajectory, cumulative_overflow_tons, source: cached ? "prepared" as const : "computed" as const };
 }
 
 export function presetPolicy(bundle: V2ModelBundle, cityId: string, scenarioId: string) {

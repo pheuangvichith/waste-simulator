@@ -27,7 +27,7 @@ export default function Country({ bundle, lang, path }: PageProps) {
           <dt>{t(["ຄ່າຈຳລອງ v2.2.0", "Model (v2.2.0)", "โมเดล v2.2.0"])}</dt><dd>{n.format(country.predicted)} <small>t CO₂e/km²/yr</small></dd>
           <dt>{t(["ຄວາມຄາດເຄື່ອນ", "Absolute error", "ความคลาดเคลื่อน"])}</dt><dd>{n.format(country.pct_error)}%</dd>
         </dl>
-        {country.qc_flags.length > 0 && <p className="insight-bar warn">QC flag · {country.qc_flags.join(", ")}</p>}
+        {country.qc_flags.length > 0 && <p className="insight-bar quality">QC flag · {country.qc_flags.join(", ")}</p>}
       </> : <p>{t(["ບໍ່ພົບໃນຊຸດຂໍ້ມູນ", "Country outside the validation dataset", "ไม่พบประเทศในชุดตรวจสอบ"])}</p>}
       <a href="#/data-model">{t(["ແຫຼ່ງຂໍ້ມູນ", "Data and assumptions", "ข้อมูลและสมมติฐาน"])} →</a>
     </section>

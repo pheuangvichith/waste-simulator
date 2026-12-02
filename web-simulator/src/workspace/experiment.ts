@@ -130,6 +130,18 @@ export interface Experiment {
   runs: Runs;
 }
 
+export interface ExperimentDraft {
+  path: string;
+  template: string;
+  draft: Draft;
+  name: string;
+  low: string;
+  high: string;
+  targets: Record<keyof Experiment["assumptions"], string>;
+  edited: boolean;
+  lastRun: Experiment | null;
+}
+
 export function compare(city: CityProfile, template: string, assumptions: Experiment["assumptions"], volumes: Experiment["volumes"]): Experiment {
   const runs: Runs = {};
   for (const level of levels) {

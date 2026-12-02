@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cityNames, comparisonLabels, inputNames, localize } from "../workspace/copy.ts";
 import { compare, draftFrom, fields, importDraft, prepareCity, type Draft, type Experiment, type Level } from "../workspace/experiment.ts";
 import { download } from "../workspace/model.ts";
@@ -6,25 +6,30 @@ import { Dialog } from "../workspace/ui.tsx";
 import type { PageProps } from "../workspace/types.ts";
 import Results from "../workspace/Results.tsx";
 
-export default function Custom({ bundle, lang, path, cityId, experiment, setExperiment }: PageProps) {
+export default function Custom({ bundle, lang, path, cityId, experiment, setExperiment, experimentDraft, setExperimentDraft }: PageProps) {
   const t = localize(lang);
   const copyFrom = path.split("/")[3];
-  const resumed = copyFrom && bundle.city_presets[copyFrom] ? null : experiment;
-  const [template, setTemplate] = useState((copyFrom && bundle.city_presets[copyFrom] ? copyFrom : resumed?.template) ?? cityId);
+  const saved = !copyFrom || experimentDraft?.path === path ? experimentDraft : null;
+  const copiedProfile = copyFrom && bundle.city_presets[copyFrom] ? copyFrom : null;
+  const resumed = saved ? saved.lastRun : copiedProfile ? null : experiment;
+  const [template, setTemplate] = useState(saved?.template ?? (copiedProfile ?? resumed?.template) ?? cityId);
   const base = bundle.city_presets[template];
-  const [draft, setDraft] = useState<Draft>(() => draftFrom(resumed?.city ?? base, template));
-  const [name, setName] = useState(resumed?.city.name ?? "");
+  const [draft, setDraft] = useState<Draft>(() => saved?.draft ?? draftFrom(resumed?.city ?? base, template));
+  const [name, setName] = useState(saved?.name ?? resumed?.city.name ?? "");
   const [displayRun, setDisplayRun] = useState<Experiment | null>(resumed);
   const [accepted, setAccepted] = useState(false);
-  const [edited, setEdited] = useState(false);
+  const [edited, setEdited] = useState(saved?.edited ?? false);
   const [mobile, setMobile] = useState("setup");
-  const [low, setLow] = useState(resumed?.volumes.low?.toString() ?? "");
-  const [high, setHigh] = useState(resumed?.volumes.high?.toString() ?? "");
-  const [targets, setTargets] = useState({
+  const [low, setLow] = useState(saved?.low ?? resumed?.volumes.low?.toString() ?? "");
+  const [high, setHigh] = useState(saved?.high ?? resumed?.volumes.high?.toString() ?? "");
+  const [targets, setTargets] = useState(saved?.targets ?? {
     collection: resumed?.assumptions.collection.toString() ?? "",
     burning: resumed?.assumptions.burning.toString() ?? "",
     capture: resumed?.assumptions.capture.toString() ?? "",
   });
+  useEffect(() => {
+    setExperimentDraft({ path, template, draft, name, low, high, targets, edited, lastRun: displayRun });
+  }, [path, template, draft, name, low, high, targets, edited, displayRun, setExperimentDraft]);
   const [message, setMessage] = useState("");
   const errors = useRef<HTMLDivElement>(null);
   const upload = useRef<HTMLInputElement>(null);
@@ -234,11 +239,16 @@ export default function Custom({ bundle, lang, path, cityId, experiment, setExpe
         <button className="primary" onClick={simulate}>{t(["ຈຳລອງແລະທຽບ", "Run comparison", "รันเปรียบเทียบ"])}</button>
       </section>
       <section className="panel result-pane">
-        <h2>{t(["ຜົນປຽບທຽບ", "Policy comparison", "ผลเปรียบเทียบนโยบาย"])}</h2>
+        <header className="comparison-banner">
+          <div>
+            <h2>{t(["ຜົນປຽບທຽບ", "Policy comparison", "ผลเปรียบเทียบนโยบาย"])}</h2>
+            {displayRun && <p>{displayRun.city.name} · {t(["ກໍລະນີຖານ + 3 ນະໂຍບາຍ", "Baseline + 3 policies", "กรณีฐาน + 3 นโยบาย"])}</p>}
+          </div>
+          {displayRun && <a className="button primary" href="#/reports">{t(["ສົ່ງອອກຜົນ", "Export results", "ส่งออกผล"])}</a>}
+        </header>
         {displayRun ? <>
-          {edited && <p role="status">{t(["ມີຄ່າທີ່ລໍຖ້າຈຳລອງ", "Inputs changed. Showing the last completed run.", "ข้อมูลเปลี่ยนแล้ว กำลังแสดงผลจากรอบล่าสุด"])}</p>}
+          {edited && <p className="comparison-notice" role="status">{t(["ມີຄ່າທີ່ລໍຖ້າຈຳລອງ", "Inputs changed. Showing the last completed run.", "ข้อมูลเปลี่ยนแล้ว กำลังแสดงผลจากรอบล่าสุด"])}</p>}
           <Results experiment={displayRun} {...{ lang, labels }} />
-          <a href="#/reports">{t(["ສົ່ງອອກຜົນ", "Export results", "ส่งออกผล"])} →</a>
         </> : <div className="empty-state">
           <p><strong>{t(["ວິທີທົດລອງຂໍ້ມູນຂອງທ່ານ", "How to test your own district data", "วิธีทดลองด้วยข้อมูลพื้นที่ของคุณ"])}</strong></p>
           <ol>

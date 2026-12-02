@@ -18,7 +18,7 @@ export default function Risk(props: PageProps) {
     tooltip: { trigger: "axis", confine: true },
     xAxis: { type: "category", data: interval.annual_ghg_density_p50.map((_, index) => index) },
     yAxis: { type: "value", name: "t CO₂e/km²/yr" },
-    color: ["#ad6a17", "#147d64", "#344da3"],
+    color: ["#5c6877", "#147d64", "#344da3"],
     series: [
       { name: "P05", type: "line", symbol: "none", lineStyle: { type: "dashed", width: 1.5 }, data: interval.annual_ghg_density_p05 },
       { name: "P50", type: "line", symbol: "none", lineStyle: { width: 2.5 }, data: interval.annual_ghg_density_p50 },

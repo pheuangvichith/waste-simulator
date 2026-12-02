@@ -15,7 +15,7 @@ export default function Air(props: PageProps) {
   const series = data.map(({ id, trajectory }) => ({ label: t(scenarioNames[id]), trajectory }));
   const year = t(["ປີ", "Year", "ปี"]);
   const last = data.at(-1)!.trajectory.at(-1)!;
-  const riskTone = last.dry_peak_stagnation_risk === "high" ? "delta-bad" : last.dry_peak_stagnation_risk === "moderate" ? "delta-warn" : "delta-good";
+  const riskTone = last.dry_peak_stagnation_risk === "high" ? "delta-bad" : last.dry_peak_stagnation_risk === "moderate" ? "muted" : "delta-good";
   return <>
     <section className="panel controls"><Selections {...props} /></section>
     <section className="panel">

@@ -4,7 +4,7 @@ import type { V2ModelBundle } from "./engine/v2/types.ts";
 import type { Lang } from "./i18n/translations.ts";
 import { localize, routes } from "./workspace/copy.ts";
 import { DEFAULT_CITY, DEFAULT_POLICY, type PresetComparison } from "./workspace/model.ts";
-import type { Experiment } from "./workspace/experiment.ts";
+import type { Experiment, ExperimentDraft } from "./workspace/experiment.ts";
 import Overview from "./pages/Overview.tsx";
 
 const Benchmark = lazy(() => import("./pages/Benchmark.tsx"));
@@ -34,6 +34,7 @@ export default function App() {
   const [attempt, setAttempt] = useState(0);
   const [menu, setMenu] = useState(false);
   const [presetComparison, setPresetComparison] = useState<PresetComparison | null>(null);
+  const [experimentDraft, setExperimentDraft] = useState<ExperimentDraft | null>(null);
   const [experiment, setExperiment] = useState<Experiment | null>(null);
   const t = localize(lang);
 
@@ -94,7 +95,7 @@ export default function App() {
         <p>{t(["ໂຫຼດຂໍ້ມູນບໍ່ໄດ້", "Could not load model data", "โหลดข้อมูลโมเดลไม่สำเร็จ"])}</p>
         <button onClick={() => { setError(false); setAttempt(attempt + 1); }}>{t(["ລອງໃໝ່", "Retry", "ลองใหม่"])}</button>
       </div> : !bundle ? loading : !Page ? <a href="#/">{t(routes[0][1])}</a> :
-        <Suspense fallback={loading}><Page key={path.startsWith("/simulator/custom") ? path : undefined} {...{ bundle, path, lang, cityId, scenarioId, setCity, setScenario, presetComparison, setPresetComparison, experiment, setExperiment }} /></Suspense>}
+        <Suspense fallback={loading}><Page key={path.startsWith("/simulator/custom") ? path : undefined} {...{ bundle, path, lang, cityId, scenarioId, setCity, setScenario, presetComparison, setPresetComparison, experiment, setExperiment, experimentDraft, setExperimentDraft }} /></Suspense>}
     </main>
   </div>;
 }

@@ -13,7 +13,7 @@ export interface Marker {
   color?: string;
 }
 
-const colors = ["#5c6877", "#147d64", "#ad6a17", "#344da3"];
+const colors = ["#5c6877", "#147d64", "#344da3", "#884477"];
 
 export default function Chart({ series, field, unit, year, markers }: {
   series: Series[];
