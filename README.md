@@ -1,22 +1,30 @@
 # Cross-Regional Waste Density & Waste-Sector Emission Simulator
 
 > **SIC Center 2026 — *"Innovation for Better Society"* (Lao PDR)**  
-> **Primary Dynamic Physical Model (`v2.0` / Audit-Hardened `v2.1`) + Cross-Regional Empirical Benchmark (`v1.7`)** — เครื่องมือจำลองนโยบายขยะและมลพิษ 15 ปีของนครหลวงเวียงจันทน์จาก **IPCC 2019 Vol. 5 Closed-Loop Physics**, ข้อมูลอุตุนิยมวิทยา **NASA POWER MERRA-2**, ดาวเทียม **Climate TRACE v6**, **Eurostat `env_wasmun`**, และข้อมูลเปิดจริง **126 ประเทศ** *(designed for directional scenario comparison, not official point forecasting or RCT causal attribution; see [`MODEL_CARD_V2.md`](ds-pipeline/waste_model/MODEL_CARD_V2.md) and [`MODEL_CARD.md`](MODEL_CARD.md))*
+> **Primary Dynamic Physical Model (`v2.1.0` Freeze) + Cross-Regional Empirical Benchmark (`v1.7`)** — เครื่องมือจำลองนโยบายขยะและมลพิษ 15 ปีของนครหลวงเวียงจันทน์จาก **IPCC 2019 Vol. 5 Closed-Loop Physics**, ข้อมูลอุตุนิยมวิทยา **NASA POWER MERRA-2**, ดาวเทียม **Climate TRACE v6**, **Eurostat `env_wasmun` (`<=2018` spin-up)**, และข้อมูลเปิดจริง **126 ประเทศ** *(designed for directional scenario comparison, not official point forecasting or RCT causal attribution; see [`MODEL_CARD_V2.md`](ds-pipeline/waste_model/MODEL_CARD_V2.md) and [`MODEL_CARD.md`](MODEL_CARD.md))*
+
+## TL;DR
+
+- **Zero-Fit Global Physics (`All 126` Primary):** Pure IPCC 2019 Vol. 5 mass-conserved engine validated against EDGAR AR5 `4.A–4.C` achieves `R²(log1p) = 0.7976` (`Pearson r = 0.8979`, `Median APE = 41.06%`, `Lao PDR = 0.942x`) with zero statistical parameter fitting (`115`-country input-only provenance subset: `R² = 0.7912`; `119`-country target-audited sensitivity: `R² = 0.8233`).
+- **Dual Vientiane Calibrations Explained:** `Field 2024` (`1,167 t/d`, `1,028,914` pop, GGGI/JICA/WB PWMP) captures full Prefecture generation including landfilling at KM32 (`1.05 Mt` remaining), whereas `WB 2015 Legacy` (`637 t/d`, `~997k` pop) reproduces the historical What a Waste 2.0 city survey baseline used in `v1.7`.
+- **KM32 Overflow & MCF Trap:** Without new capacity, `BAU` overflows KM32 in **Year 6** (`2.36 Mt` overflow, Yr15 `104.26 t CO₂e/km²/yr`). Adding a sanitary cell (`MCF = 1.00`) without gas capture (`pwmp_sanitary_no_lfg_trap`) lifts Yr15 GHG to `123.61 t/km²/yr`; combining source separation + LFG + Phase-2 capacity (`integrated_zero_overflow`) eliminates overflow (`0 t`) and cuts Yr15 GHG to `68.05 t/km²/yr`.
+- **Sample Selection Criteria (`217 → 126` Countries):** Countries pass strictly on complete observed non-target inputs (`land_area > 0`, `MSW > 0`, `pop > 0`, valid WB treatment sum `90–110%`, non-null collection rate) plus positive EDGAR solid-waste GHG (`4.A + 4.B + 4.C > 0`), isolating Solid Waste from `4.D Wastewater`.
+- **Quick Reproducibility:** Run `make test` (`40` unit, parity, and bundle-link tests), `make run-v2` (generates frozen `v2.1.0` JSON report with git/SHA-256 metadata), or `make bundle` (zero broken Markdown links).
 
 ---
 
-## Primary Model (`v2.0`) vs Legacy Cross-Sectional Baseline (`v1.7`)
+## Primary Model (`v2.1.0`) vs Legacy Cross-Sectional Baseline (`v1.7`)
 
-| Aspect | **Primary Presentation Model: `v2.0` (`ds-pipeline/waste_model/`)** | **Legacy Empirical Benchmark: `v1.7` (`ds-pipeline/scripts/02_–08_`)** |
+| Aspect | **Primary Presentation Model: `v2.1.0` (`ds-pipeline/waste_model/`)** | **Legacy Empirical Benchmark: `v1.7` (`ds-pipeline/scripts/02_–08_`)** |
 |---|---|---|
-| **Command / Output** | `make run-v2` → `waste_model_v2_report.json` | `make run-offline` → `web-simulator/src/data/model_artifacts.json` |
-| **Governing Core** | Closed 7-fraction × 9-fate mass balance + IPCC 2019 `DOCf` + dual Legacy/Sanitary FOD + KM32 overflow ceiling | Cross-sectional `Ridge (alpha=2.0, log1p)` + `65% Ridge / 35% FOD` inertia + K-Means `k=3` (`29.40` reference) |
-| **126-Country Validation** | **Zero-fit physics (`All 126`):** `R²(log1p) = 0.7991`, `r = 0.8990`; **QC-Clean (`119`):** `R² = 0.8251`, `r = 0.9104` | `5×10` CV `R²(log1p) = 0.7761 ± 0.0642` (Median APE `42.4%`) |
-| **Vientiane Field Calibration** | **Prefecture Field 2024 (`1,167 t/d`, `1,028,914` pop):** `BAU` overflows **Yr 6** (`2.36 Mt`, Yr15 `104.23 t/km²/yr`); `PWMP No-LFG` spikes (`124.27`); `Zero-Overflow` stays `0 t` (`66.67`) | **WB 2015 Legacy (`637 t/d`, `997k` pop):** `BAU` crosses `29.40` empirical reference at `3.94y`, Policy at `13.71y` |
+| **Command / Output** | `make run-v2` → `waste_model_v2_report.json` (`SCHEMA 2.1.0`) | `make run-offline` → `web-simulator/src/data/model_artifacts.json` |
+| **Governing Core** | Closed 7-fraction × 9-fate mass balance + IPCC 2019 `DOCf` + dual Legacy/Sanitary capacity & carbon stocks + piecewise 100-yr spin-up + separated WB recycling/compost/AD | Cross-sectional `Ridge (alpha=2.0, log1p)` + `65% Ridge / 35% FOD` inertia + K-Means `k=3` (`29.40` reference) |
+| **126-Country Validation** | **Primary (`All 126`):** `R²(log1p) = 0.7976`, `r = 0.8979`, `MedAPE = 41.06%`; **Input-Provenance (`115`):** `R² = 0.7912`; **QC-Clean Sensitivity (`119`, non-primary):** `R² = 0.8233` | `5×10` CV `R²(log1p) = 0.7761 ± 0.0642` (Median APE `42.4%`) |
+| **Vientiane Field Calibration** | **Prefecture Field 2024 (`1,167 t/d`, `1,028,914` pop):** `BAU` overflows **Yr 6** (`2.36 Mt`, Yr15 `104.26 t/km²/yr`); `PWMP No-LFG` spikes (`123.61`); `Zero-Overflow` stays `0 t` (`68.05`) | **WB 2015 Legacy (`637 t/d`, `997k` pop):** `BAU` crosses `29.40` empirical reference at `3.94y`, Policy at `13.71y` |
 | **Air Pollution & Dispersion** | Multi-pollutant + EF range `[7.0..25.0 kg/t]` + screening-level Apte/Holzworth Box `ΔC (µg/m³)` via true monthly harmonic `VC` | Wiedinmyer `9.8 kg/t` emission loading (`kg/km²/yr`) + `2.0×` dry-season multiplier |
 | **Cumulative Horizon** | **`t = 0` = baseline snapshot (`0.0`); accumulates strictly over `t = 1..15` (`15` annual intervals)** | **`t = 0` = baseline snapshot (`0.0`); accumulates strictly over `t = 1..15` (`15` annual intervals)** |
 
-For live stage presentation & the interactive v2 web simulator, **`v2.0` (`ds-pipeline/waste_model/`) is the primary physical model**, while **`v1.7`** continues to serve the empirical cross-country benchmark (`K-Means k=3`) and backward-compatible `model_artifacts.schema.json` contract.
+For live stage presentation & the interactive v2 web simulator, **`v2.1.0` (`ds-pipeline/waste_model/`) is the primary physical model**, while **`v1.7`** continues to serve the empirical cross-country benchmark (`K-Means k=3`) and backward-compatible `model_artifacts.schema.json` contract.
 
 ---
 

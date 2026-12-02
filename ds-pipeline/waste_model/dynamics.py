@@ -206,6 +206,7 @@ class PolicyScenario:
     lfg_ramp_years: int = 3
     legacy_capping_lfg_efficiency: float = 0.0
     legacy_capping_ox_key: str | None = None
+    legacy_closure_policy: str = "fill_legacy_first"
 
 
 VIENTIANE_SCENARIOS: dict[str, PolicyScenario] = {
@@ -327,14 +328,44 @@ class SimulationOutput:
 class WasteDynamicModel:
     """Closed-loop dynamic IPCC 2019 Vol. 5 waste GHG + Wiedinmyer air + Box-model dispersion engine."""
 
-    def __init__(self, gwp_profile: str = "AR5", spin_up_years: int = 100) -> None:
+    def __init__(
+        self,
+        gwp_profile: str = "AR5",
+        spin_up_years: int = 100,
+        spin_up_mode: str = "piecewise",
+    ) -> None:
         if gwp_profile not in GWP_PROFILES:
             raise ValueError(f"Unknown gwp_profile {gwp_profile!r}; choose 'AR5' or 'AR6'")
         if spin_up_years < 0:
             raise ValueError(f"spin_up_years must be >= 0, got {spin_up_years}")
+        if spin_up_mode not in ("piecewise", "constant"):
+            raise ValueError(f"Unknown spin_up_mode {spin_up_mode!r}; choose 'piecewise' or 'constant'")
         self.gwp_profile = gwp_profile
         self.gwp = GWP_PROFILES[gwp_profile]
         self.spin_up_years = int(spin_up_years)
+        self.spin_up_mode = spin_up_mode
+
+    def _historical_msw_series(self, base_msw_yr: float, hist_growth_rate: float) -> dict[int, float]:
+        """Reconstruct backward historical MSW (u = -spin_up_years..-1) without unbounded compounding."""
+        if self.spin_up_years <= 0:
+            return {}
+        if self.spin_up_mode == "constant" or abs(hist_growth_rate) < 1e-12:
+            return {
+                u: base_msw_yr * ((1.0 + hist_growth_rate) ** u)
+                for u in range(-self.spin_up_years, 0)
+            }
+        series: dict[int, float] = {}
+        cur = base_msw_yr
+        for u in range(-1, -self.spin_up_years - 1, -1):
+            if u <= -55:
+                g_u = 0.015
+            elif u <= -25:
+                g_u = min(max(hist_growth_rate, 0.005), 0.030)
+            else:
+                g_u = max(hist_growth_rate, 0.0)
+            cur = cur / (1.0 + g_u)
+            series[u] = cur
+        return series
 
     def _interpolate_routing(
         self,
@@ -388,6 +419,8 @@ class WasteDynamicModel:
         fossil_co2_4c = 0.0
         memo_biogenic_co2 = 0.0
         dry_burned_tons = 0.0
+        ch4_4c_fossil = 0.0
+        ch4_4c_biogenic = 0.0
         of_burn = THERMAL_EF["open_burn_of"]
         of_wte = THERMAL_EF["wte_of"]
         for f in FRACTION_ORDER:
@@ -399,11 +432,13 @@ class WasteDynamicModel:
             c_wte = mw * wf.dm * wf.cf * of_wte
             fossil_co2_4c += (c_burn * wf.fcf + c_wte * wf.fcf) * C_TO_CO2
             memo_biogenic_co2 += (c_burn * (1.0 - wf.fcf) + c_wte * (1.0 - wf.fcf)) * C_TO_CO2
+            ch4_f = (
+                mb * THERMAL_EF["open_burn_ch4_t_per_t_wet"]
+                + mw * THERMAL_EF["wte_ch4_t_per_t_wet"]
+            )
+            ch4_4c_fossil += ch4_f * wf.fcf
+            ch4_4c_biogenic += ch4_f * (1.0 - wf.fcf)
 
-        ch4_4c_fossil = (
-            alloc.total_open_burned_tons * THERMAL_EF["open_burn_ch4_t_per_t_wet"]
-            + alloc.total_wte_tons * THERMAL_EF["wte_ch4_t_per_t_wet"]
-        )
         n2o_4c = (
             dry_burned_tons * THERMAL_EF["open_burn_n2o_t_per_t_dry"]
             + alloc.total_wte_tons * THERMAL_EF["wte_n2o_t_per_t_wet"]
@@ -418,7 +453,12 @@ class WasteDynamicModel:
 
         return {
             "ghg_4b_co2e_t": ch4_4b * self.gwp["ch4_biogenic"] + n2o_4b * self.gwp["n2o"],
-            "ghg_4c_co2e_t": fossil_co2_4c + ch4_4c_fossil * self.gwp["ch4_fossil"] + n2o_4c * self.gwp["n2o"],
+            "ghg_4c_co2e_t": (
+                fossil_co2_4c
+                + ch4_4c_fossil * self.gwp["ch4_fossil"]
+                + ch4_4c_biogenic * self.gwp["ch4_biogenic"]
+                + n2o_4c * self.gwp["n2o"]
+            ),
             "memo_biogenic_co2_t": memo_biogenic_co2,
             "pm25_kg": pm25_kg,
             "pm25_ob_kg": pm25_ob_kg,
@@ -461,9 +501,16 @@ class WasteDynamicModel:
         ddoc_lf_sanitary = {p: 0.0 for p in BIODEGRADABLE_POOLS}
         ddoc_od = {p: 0.0 for p in BIODEGRADABLE_POOLS}
 
+        if scenario.legacy_closure_policy not in ("fill_legacy_first", "close_on_expansion"):
+            raise ValueError(
+                f"Unknown legacy_closure_policy {scenario.legacy_closure_policy!r}; "
+                "choose 'fill_legacy_first' or 'close_on_expansion'"
+            )
+
         # Historical FOD spin-up into legacy cell stock (IPCC Vol. 5 Ch. 3 Eq. 3.2-3.4, 100 yrs)
+        hist_msw = self._historical_msw_series(base_msw_yr, city.hist_growth_rate)
         for u in range(-self.spin_up_years, 0):
-            m_u = base_msw_yr * ((1.0 + city.hist_growth_rate) ** u)
+            m_u = hist_msw[u]
             routing_u = historical_routing_fn(u) if historical_routing_fn is not None else city.base_routing
             alloc_u = allocate_waste_mass(m_u, comp, routing_u, remaining_landfill_capacity_tons=None)
             for p in BIODEGRADABLE_POOLS:
@@ -478,9 +525,11 @@ class WasteDynamicModel:
         g = city.growth_rate if scenario.growth_rate is None else scenario.growth_rate
         c = city.per_capita_growth if scenario.per_capita_growth is None else scenario.per_capita_growth
 
-        rem_cap = city.landfill_remaining_capacity_tons
-        mcf_lf_active = mcf_lf_base
+        legacy_rem_cap: float | None = city.landfill_remaining_capacity_tons
+        sanitary_rem_cap: float | None = None
         expanded_applied = False
+        legacy_closed = False
+        legacy_closed_year: int | None = None
         first_overflow_year: int | None = None
         m_cur = base_msw_yr
 
@@ -509,9 +558,21 @@ class WasteDynamicModel:
                 and t >= scenario.capacity_expansion_year
             ):
                 expanded_applied = True
-                if rem_cap is not None:
-                    rem_cap += scenario.expansion_capacity_tons
-                mcf_lf_active = mcf_sanitary
+                if scenario.expansion_capacity_tons > 0.0 or legacy_rem_cap is not None:
+                    sanitary_rem_cap = float(scenario.expansion_capacity_tons)
+                if scenario.legacy_closure_policy == "close_on_expansion":
+                    legacy_rem_cap = 0.0
+                    legacy_closed = True
+                    legacy_closed_year = t
+
+            if (
+                expanded_applied
+                and not legacy_closed
+                and legacy_rem_cap is not None
+                and legacy_rem_cap <= 1e-6
+            ):
+                legacy_closed = True
+                legacy_closed_year = t
 
             # Separate LFG & OX for legacy unlined cell vs new sanitary engineered cell
             start_lfg = scenario.capacity_expansion_year if scenario.capacity_expansion_year is not None else 0
@@ -535,11 +596,13 @@ class WasteDynamicModel:
                 )
             else:
                 if (
-                    scenario.legacy_capping_lfg_efficiency > city.base_lfg_capture_efficiency
-                    and t >= scenario.capacity_expansion_year
+                    legacy_closed
+                    and legacy_closed_year is not None
+                    and scenario.legacy_capping_lfg_efficiency > city.base_lfg_capture_efficiency
+                    and t >= legacy_closed_year
                 ):
                     a_leg = _interp_alpha(
-                        t - scenario.capacity_expansion_year,
+                        t - legacy_closed_year,
                         scenario.lfg_ramp_years,
                         "linear",
                     )
@@ -552,7 +615,7 @@ class WasteDynamicModel:
                     lfg_legacy_cur = city.base_lfg_capture_efficiency
                 ox_legacy_cur = (
                     OX_DEFAULTS[scenario.legacy_capping_ox_key]
-                    if (expanded_applied and scenario.legacy_capping_ox_key is not None)
+                    if (legacy_closed and scenario.legacy_capping_ox_key is not None)
                     else ox_lf_base
                 )
 
@@ -561,7 +624,6 @@ class WasteDynamicModel:
                 if (expanded_applied and scenario.expansion_ox_key is not None)
                 else ox_lf_base
             )
-            lfg_active = lfg_sanitary_cur if expanded_applied else lfg_legacy_cur
 
             alpha_pol = _interp_alpha(t, scenario.ramp_years, scenario.ramp_mode)
             cur_routing = self._interpolate_routing(city.base_routing, scenario.target_routing, alpha_pol)
@@ -585,30 +647,79 @@ class WasteDynamicModel:
             decomp_lf_sanitary = {p: ddoc_lf_sanitary[p] * decomp_frac[p] for p in BIODEGRADABLE_POOLS}
             decomp_od = {p: ddoc_od[p] * decomp_frac[p] for p in BIODEGRADABLE_POOLS}
 
+            if not expanded_applied:
+                total_rem_cap = legacy_rem_cap
+            elif scenario.legacy_closure_policy == "close_on_expansion":
+                total_rem_cap = sanitary_rem_cap
+            elif legacy_rem_cap is not None and sanitary_rem_cap is not None:
+                total_rem_cap = legacy_rem_cap + sanitary_rem_cap
+            else:
+                total_rem_cap = None
+
             # t=0 is the baseline annual snapshot (does not consume future remaining capacity); t=1..years count toward the horizon
             alloc = allocate_waste_mass(
                 m_cur,
                 comp,
                 cur_routing,
-                remaining_landfill_capacity_tons=(rem_cap if t > 0 else None),
+                remaining_landfill_capacity_tons=(total_rem_cap if t > 0 else None),
             )
-            if t > 0:
-                if rem_cap is not None:
-                    rem_cap = max(rem_cap - alloc.total_landfilled_tons, 0.0)
-                if alloc.landfill_overflow_tons > 1e-6 and first_overflow_year is None:
-                    first_overflow_year = t
+            total_lf = alloc.total_landfilled_tons
+            if t == 0:
+                if expanded_applied and scenario.legacy_closure_policy == "close_on_expansion":
+                    landfilled_legacy = 0.0
+                    landfilled_sanitary = total_lf
+                else:
+                    landfilled_legacy = total_lf
+                    landfilled_sanitary = 0.0
+            elif not expanded_applied:
+                landfilled_legacy = total_lf
+                landfilled_sanitary = 0.0
+                if legacy_rem_cap is not None:
+                    legacy_rem_cap = max(legacy_rem_cap - landfilled_legacy, 0.0)
+            elif legacy_closed or (legacy_rem_cap is not None and legacy_rem_cap <= 1e-6):
+                landfilled_legacy = 0.0
+                landfilled_sanitary = total_lf
+                if sanitary_rem_cap is not None:
+                    sanitary_rem_cap = max(sanitary_rem_cap - landfilled_sanitary, 0.0)
+            elif legacy_rem_cap is not None:
+                landfilled_legacy = min(total_lf, legacy_rem_cap)
+                landfilled_sanitary = max(total_lf - landfilled_legacy, 0.0)
+                legacy_rem_cap = max(legacy_rem_cap - landfilled_legacy, 0.0)
+                if sanitary_rem_cap is not None:
+                    sanitary_rem_cap = max(sanitary_rem_cap - landfilled_sanitary, 0.0)
+            else:
+                landfilled_legacy = total_lf
+                landfilled_sanitary = 0.0
 
-            # Eq. 3.2 & 3.3: deposit current year DDOC into active cell stock
+            if t > 0 and alloc.landfill_overflow_tons > 1e-6 and first_overflow_year is None:
+                first_overflow_year = t
+
+            if not expanded_applied:
+                rem_cap = legacy_rem_cap
+            elif legacy_rem_cap is not None and sanitary_rem_cap is not None:
+                rem_cap = legacy_rem_cap + sanitary_rem_cap
+            elif sanitary_rem_cap is not None:
+                rem_cap = sanitary_rem_cap
+            else:
+                rem_cap = legacy_rem_cap
+
+            if total_lf > 1e-9:
+                leg_frac = landfilled_legacy / total_lf
+                mcf_lf_active = (landfilled_legacy * mcf_lf_base + landfilled_sanitary * mcf_sanitary) / total_lf
+                lfg_active = (landfilled_legacy * lfg_legacy_cur + landfilled_sanitary * lfg_sanitary_cur) / total_lf
+            else:
+                leg_frac = 0.0 if (expanded_applied and legacy_closed) else 1.0
+                mcf_lf_active = mcf_sanitary if (expanded_applied and legacy_closed) else mcf_lf_base
+                lfg_active = lfg_sanitary_cur if (expanded_applied and legacy_closed) else lfg_legacy_cur
+            san_frac = 1.0 - leg_frac
+
+            # Eq. 3.2 & 3.3: deposit current year DDOC proportionally across legacy and sanitary stocks
             for p in BIODEGRADABLE_POOLS:
                 wf = WASTE_FRACTIONS[p]
                 doc_f_eff = min(wf.doc_f * doc_f_mult, 1.0)
                 lf_dep = alloc.landfilled[p] * wf.doc_wet * doc_f_eff
-                if expanded_applied:
-                    ddoc_lf_legacy[p] = ddoc_lf_legacy[p] * keep[p]
-                    ddoc_lf_sanitary[p] = ddoc_lf_sanitary[p] * keep[p] + lf_dep * mcf_sanitary
-                else:
-                    ddoc_lf_legacy[p] = ddoc_lf_legacy[p] * keep[p] + lf_dep * mcf_lf_base
-                    ddoc_lf_sanitary[p] = ddoc_lf_sanitary[p] * keep[p]
+                ddoc_lf_legacy[p] = ddoc_lf_legacy[p] * keep[p] + (lf_dep * leg_frac) * mcf_lf_base
+                ddoc_lf_sanitary[p] = ddoc_lf_sanitary[p] * keep[p] + (lf_dep * san_frac) * mcf_sanitary
                 ddoc_od[p] = ddoc_od[p] * keep[p] + alloc.open_dumped[p] * wf.doc_wet * doc_f_eff * mcf_od
 
             ch4_lf_leg_emit = max(sum(decomp_lf_legacy.values()) * F_CH4 * C_TO_CH4 * (1.0 - lfg_legacy_cur), 0.0) * (1.0 - ox_legacy_cur)
@@ -653,8 +764,12 @@ class WasteDynamicModel:
                     "msw_generated_tons_yr": round(m_cur, 1),
                     "waste_density_kg_km2_day": round((m_cur * 1000.0 / 365.0) / city.area_km2, 3),
                     "landfilled_tons_yr": round(alloc.total_landfilled_tons, 1),
+                    "landfilled_legacy_tons_yr": round(landfilled_legacy, 1),
+                    "landfilled_sanitary_tons_yr": round(landfilled_sanitary, 1),
                     "overflow_tons_yr": round(alloc.landfill_overflow_tons, 1),
                     "remaining_capacity_tons": round(rem_cap, 1) if rem_cap is not None else None,
+                    "legacy_remaining_capacity_tons": round(legacy_rem_cap, 1) if legacy_rem_cap is not None else None,
+                    "sanitary_remaining_capacity_tons": round(sanitary_rem_cap, 1) if sanitary_rem_cap is not None else None,
                     "open_burned_tons_yr": round(alloc.total_open_burned_tons, 1),
                     "open_dumped_tons_yr": round(alloc.total_open_dumped_tons, 1),
                     "recycled_tons_yr": round(alloc.total_recycled_tons, 1),

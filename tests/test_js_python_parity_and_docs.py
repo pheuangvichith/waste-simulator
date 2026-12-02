@@ -317,6 +317,23 @@ if (checkedSocialMetrics !== 8) {
                     except SyntaxError as exc:
                         self.fail(f"{name}: code cell #{idx} has a syntax error: {exc}")
 
+    def test_handoff_bundle_builds_with_zero_broken_links(self) -> None:
+        script_path = ROOT / "ds-pipeline" / "scripts" / "08_export_handoff_bundle.py"
+        spec = importlib.util.spec_from_file_location("export_handoff_bundle", script_path)
+        self.assertIsNotNone(spec)
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        with tempfile.TemporaryDirectory() as tmpd:
+            tmp_path = Path(tmpd)
+            mod.BUNDLE_DIR = tmp_path / "handoff-bundle"
+            mod.ZIP_PATH = tmp_path / "sic-waste-simulator-handoff.zip"
+            mod.main()
+            self.assertTrue(mod.ZIP_PATH.exists())
+            self.assertTrue((mod.BUNDLE_DIR / "reports" / "MODEL_CARD_V2.md").exists())
+            self.assertEqual(mod.verify_bundle_markdown_links(mod.BUNDLE_DIR), None)
+
 
 if __name__ == "__main__":
     unittest.main()
