@@ -179,6 +179,21 @@ export interface SimulationOutput {
   cumulative_overflow_tons: number;
 }
 
+export interface MultiDenominatorProfile {
+  scenario_id: string;
+  year: number;
+  spatial_scale: string;
+  kg_msw_per_cap_day: number;
+  t_co2e_per_ton_msw: number;
+  t_co2e_per_capita_yr: number;
+  t_co2e_per_km2_yr: number;
+  pct_material_and_bio_recovery: number;
+  scope1_in_boundary_share_pct: number;
+  pm25_box_delta_c_ug_m3: number;
+  pm25_box_dry_peak_delta_c_ug_m3: number;
+  holzworth_stagnation_risk: string;
+}
+
 export interface Country126Row {
   iso3: string;
   income_id: string;

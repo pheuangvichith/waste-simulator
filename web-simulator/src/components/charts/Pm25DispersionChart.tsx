@@ -15,9 +15,14 @@ export function Pm25DispersionChart({ sim }: Pm25DispersionChartProps) {
     const annBox = sim.trajectory.map((pt) => pt.pm25_box_delta_c_ug_m3);
     const dryBox = sim.trajectory.map((pt) => pt.pm25_box_dry_peak_delta_c_ug_m3);
 
-    const scaleToDryDeltaC = (totalLoadingKm2: number, wteTonsYr: number) => {
+    const scaleToDryDeltaC = (
+      totalLoadingKm2: number,
+      wteTonsYr: number,
+      openBurnedTonsYr: number,
+    ) => {
       const wteLoading = (wteTonsYr * WTE_PM25_KG_PER_TON) / sim.city.area_km2;
-      const openBurnLoading = Math.max(totalLoadingKm2 - wteLoading, 0.0);
+      const openBurnLoading =
+        openBurnedTonsYr > 0.0 ? Math.max(totalLoadingKm2 - wteLoading, 0.0) : 0.0;
       return computeDrySeasonPeakBoxPm25(
         openBurnLoading,
         sim.city.area_km2,
@@ -27,10 +32,10 @@ export function Pm25DispersionChart({ sim }: Pm25DispersionChartProps) {
     };
 
     const dryLow = sim.trajectory.map((pt) =>
-      scaleToDryDeltaC(pt.pm25_loading_ef_low_kg_km2_yr, pt.wte_tons_yr),
+      scaleToDryDeltaC(pt.pm25_loading_ef_low_kg_km2_yr, pt.wte_tons_yr, pt.open_burned_tons_yr),
     );
     const dryHigh = sim.trajectory.map((pt) =>
-      scaleToDryDeltaC(pt.pm25_loading_ef_high_kg_km2_yr, pt.wte_tons_yr),
+      scaleToDryDeltaC(pt.pm25_loading_ef_high_kg_km2_yr, pt.wte_tons_yr, pt.open_burned_tons_yr),
     );
 
     return {

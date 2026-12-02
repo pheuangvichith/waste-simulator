@@ -26,6 +26,7 @@ import type {
   CityProfile,
   GwpProfile,
   MassAllocation,
+  MultiDenominatorProfile,
   PolicyScenario,
   RampMode,
   SimulationOutput,
@@ -559,7 +560,10 @@ export class WasteDynamicModel {
   }
 }
 
-export function computeMultiDenominatorProfile(sim: SimulationOutput, yearIdx = -1) {
+export function computeMultiDenominatorProfile(
+  sim: SimulationOutput,
+  yearIdx = -1,
+): MultiDenominatorProfile {
   const idx = yearIdx < 0 ? sim.trajectory.length + yearIdx : yearIdx;
   const pt = sim.trajectory[idx];
   const t = pt.year;
