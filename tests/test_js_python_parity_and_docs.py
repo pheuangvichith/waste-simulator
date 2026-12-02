@@ -70,6 +70,8 @@ def _strip_ts_syntax(ts_code: str) -> str:
         js,
         flags=re.DOTALL,
     )
+    # Fallback for multiline destructured object params whose comments contain parentheses
+    js = re.sub(r"\}\s*:\s*[A-Za-z_][A-Za-z0-9_<>\[\]|&\s]*\s*\)\s*(?::\s*[^{]+)?\{", "}) {", js)
     # Strip variable type annotations: const rawState: WasteState = ...; let flux0: number | null = null;
     js = re.sub(
         r"\b(const|let|var)\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*[A-Za-z_][A-Za-z0-9_<>\[\]|&\s]*(?=\s*=)",
