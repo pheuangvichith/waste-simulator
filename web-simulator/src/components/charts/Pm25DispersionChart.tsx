@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import type { EChartsCoreOption } from "echarts/core";
+import { computeDrySeasonPeakBoxPm25 } from "../../engine/v2/climate.ts";
+import { WTE_PM25_KG_PER_TON } from "../../engine/v2/config.ts";
 import type { SimulationOutput } from "../../engine/v2/types.ts";
 import { EChartBox } from "./EChartBox.tsx";
 
@@ -13,21 +15,23 @@ export function Pm25DispersionChart({ sim }: Pm25DispersionChartProps) {
     const annBox = sim.trajectory.map((pt) => pt.pm25_box_delta_c_ug_m3);
     const dryBox = sim.trajectory.map((pt) => pt.pm25_box_dry_peak_delta_c_ug_m3);
 
-    const vcDry =
-      sim.city.climate.dry_season_vc_harmonic_m2_s ?? sim.city.climate.vc_harmonic_m2_s * 0.6;
-    const scaleToDryDeltaC = (q: number) =>
-      Number(
-        (
-          (q *
-            sim.city.climate.dry_season_burn_intensity_mult *
-            3.170979e-5 *
-            Math.sqrt(sim.city.area_km2 * 1e6)) /
-          vcDry
-        ).toFixed(3),
-      );
+    const scaleToDryDeltaC = (totalLoadingKm2: number, wteTonsYr: number) => {
+      const wteLoading = (wteTonsYr * WTE_PM25_KG_PER_TON) / sim.city.area_km2;
+      const openBurnLoading = Math.max(totalLoadingKm2 - wteLoading, 0.0);
+      return computeDrySeasonPeakBoxPm25(
+        openBurnLoading,
+        sim.city.area_km2,
+        sim.city.climate,
+        wteLoading,
+      ).delta_c_ug_m3;
+    };
 
-    const dryLow = sim.trajectory.map((pt) => scaleToDryDeltaC(pt.pm25_loading_ef_low_kg_km2_yr));
-    const dryHigh = sim.trajectory.map((pt) => scaleToDryDeltaC(pt.pm25_loading_ef_high_kg_km2_yr));
+    const dryLow = sim.trajectory.map((pt) =>
+      scaleToDryDeltaC(pt.pm25_loading_ef_low_kg_km2_yr, pt.wte_tons_yr),
+    );
+    const dryHigh = sim.trajectory.map((pt) =>
+      scaleToDryDeltaC(pt.pm25_loading_ef_high_kg_km2_yr, pt.wte_tons_yr),
+    );
 
     return {
       tooltip: { trigger: "axis" },
@@ -59,7 +63,7 @@ export function Pm25DispersionChart({ sim }: Pm25DispersionChartProps) {
           lineStyle: { opacity: 0 },
           areaStyle: { color: "rgba(217, 119, 6, 0.16)" },
           symbol: "none",
-          data: dryHigh.map((hi, i) => Number(Math.max(hi - dryLow[i], 0).toFixed(3))),
+          data: dryHigh.map((hi, i) => Number(Math.max(hi - dryLow[i], 0).toFixed(4))),
           silent: true,
         },
         {
