@@ -20,9 +20,9 @@ export default function Risk(props: PageProps) {
     yAxis: { type: "value", name: "t CO₂e/km²/yr" },
     color: ["#ad6a17", "#147d64", "#344da3"],
     series: [
-      { name: "P05", type: "line", symbol: "none", lineStyle: { type: "dashed" }, data: interval.annual_ghg_density_p05 },
-      { name: "P50", type: "line", symbol: "none", data: interval.annual_ghg_density_p50 },
-      { name: "P95", type: "line", symbol: "none", lineStyle: { type: "dotted" }, data: interval.annual_ghg_density_p95 },
+      { name: "P05", type: "line", symbol: "none", lineStyle: { type: "dashed", width: 1.5 }, data: interval.annual_ghg_density_p05 },
+      { name: "P50", type: "line", symbol: "none", lineStyle: { width: 2.5 }, data: interval.annual_ghg_density_p50 },
+      { name: "P95", type: "line", symbol: "none", lineStyle: { type: "dotted", width: 1.5 }, areaStyle: { color: "rgba(20, 125, 100, 0.08)" }, data: interval.annual_ghg_density_p95 },
     ],
   } : null, [interval]);
   return <>
@@ -43,8 +43,36 @@ export default function Risk(props: PageProps) {
               <td>{interval.annual_ghg_density_p05[index]}</td><td>{value}</td><td>{interval.annual_ghg_density_p95[index]}</td></tr>)}</tbody>
           </table></div>
         </details>
-        <details><summary>{t(["ຄວາມໄວຕໍ່ຕົວແປ", "Sensitivity drivers", "ปัจจัยที่ผลไวต่อการเปลี่ยนแปลง"])}</summary>
-          <ul>{entry.sensitivity_rank_prcc.yr15_ghg_density_drivers.map((driver) => <li key={JSON.stringify(driver)}>{Object.values(driver).join(" · ")}</li>)}</ul>
+        <details open><summary>{t(["ຄວາມໄວຕໍ່ຕົວແປ (PRCC)", "Sensitivity drivers (PRCC)", "ปัจจัยที่ผลไวต่อการเปลี่ยนแปลง (PRCC)"])}</summary>
+          <div className="scroll-table mt-2"><table>
+            <thead><tr>
+              <th>{t(["ຕົວແປ", "Driver", "ตัวแปร"])}</th>
+              <th>PRCC</th>
+              <th>Spearman ρ</th>
+              <th>{t(["ທິດທາງ", "Direction", "ทิศทาง"])}</th>
+            </tr></thead>
+            <tbody>{entry.sensitivity_rank_prcc.yr15_ghg_density_drivers.map((raw) => {
+              const d = raw as unknown as Record<string, unknown>;
+              const name = String(d.driver ?? "");
+              const prcc = Number(d.prcc ?? 0);
+              const rho = Number(d.spearman_rho ?? 0);
+              const defined = d.defined !== false;
+              const cls = !defined ? "muted" : prcc > 0.05 ? "delta-bad" : prcc < -0.05 ? "delta-good" : "muted";
+              const dir = !defined
+                ? t(["ຄົງທີ່", "Inactive", "คงที่"])
+                : prcc > 0.05
+                  ? t(["↑ ເພີ່ມ GHG", "↑ Raises GHG", "↑ เพิ่ม GHG"])
+                  : prcc < -0.05
+                    ? t(["↓ ຫຼຸດ GHG", "↓ Lowers GHG", "↓ ลด GHG"])
+                    : t(["ໜ້ອຍ", "Minor", "เล็กน้อย"]);
+              return <tr key={name}>
+                <th scope="row"><code>{name}</code></th>
+                <td className={cls}>{defined ? `${prcc >= 0 ? "+" : ""}${prcc.toFixed(3)}` : "—"}</td>
+                <td>{defined ? `${rho >= 0 ? "+" : ""}${rho.toFixed(3)}` : "—"}</td>
+                <td className={cls}>{dir}</td>
+              </tr>;
+            })}</tbody>
+          </table></div>
         </details>
       </> : <p>{t(["ບໍ່ມີຜົນສະຖິຕິສຳລັບກໍລະນີນີ້", "A statistical interval is unavailable for this selection.", "ตัวเลือกนี้ไม่มีช่วงผลเชิงสถิติ"])}</p>}
       <a href="#/simulator/custom">{experiment?.runs.low ? t(["ເບິ່ງຜົນຕ່ຳ–ກາງ–ສູງ", "View the low–mid–high run", "ดูผลต่ำ–กลาง–สูง"]) :

@@ -38,6 +38,11 @@ export default function App() {
   const t = localize(lang);
 
   useEffect(() => {
+    if (window.location.pathname !== "/") {
+      const targetHash = window.location.hash || `#${window.location.pathname}`;
+      window.history.replaceState(null, "", `/${targetHash}`);
+      setPath(currentPath());
+    }
     const change = () => { setPath(currentPath()); setMenu(false); };
     window.addEventListener("hashchange", change);
     window.addEventListener("popstate", change);
@@ -57,7 +62,11 @@ export default function App() {
 
   const index = routes.findIndex(([route]) => route === path || (route !== "/" && path.startsWith(route + "/")));
   const Page = (path === "/simulator/custom" || path.startsWith("/simulator/custom/")) ? Custom : pages[index];
-  const loading = <p className="panel" role="status">{t(["ກຳລັງໂຫຼດ…", "Loading…", "กำลังโหลด…"])}</p>;
+  const loading = <div className="panel skeleton-panel" role="status" aria-busy="true">
+    <span className="sr-only">{t(["ກຳລັງໂຫຼດ…", "Loading…", "กำลังโหลด…"])}</span>
+    <div className="skeleton-line" style={{ width: "36%" }} />
+    <div className="skeleton-box" />
+  </div>;
 
   return <div className="workspace">
     <aside className={menu ? "sidebar open" : "sidebar"} id="main-navigation">

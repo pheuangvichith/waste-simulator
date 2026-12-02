@@ -7,6 +7,7 @@ import { localize } from "../workspace/copy.ts";
 
 export default function BenchmarkMap({ cities, lang }: { cities: Global10CityRow[]; lang: Lang }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const t = localize(lang);
   useEffect(() => {
@@ -21,6 +22,7 @@ export default function BenchmarkMap({ cities, lang }: { cities: Global10CityRow
     }
     map.on("error", () => setFailed(true));
     map.on("load", () => {
+      setLoaded(true);
       for (const city of cities) {
         new maplibregl.Marker({ color: "#147d64" }).setLngLat([city.lon, city.lat])
           .setPopup(new maplibregl.Popup().setText(city.city_id)).addTo(map);
@@ -28,8 +30,9 @@ export default function BenchmarkMap({ cities, lang }: { cities: Global10CityRow
     });
     return () => map.remove();
   }, [cities]);
-  return <>
-    {failed && <p role="status">{t(["ໂຫຼດແຜນທີ່ບໍ່ໄດ້ ເບິ່ງຕາຕະລາງໄດ້", "Map unavailable. The table is still available.", "โหลดแผนที่ไม่ได้ ยังดูตารางได้"])}</p>}
+  return <div className="map-wrap">
+    {failed && <p role="status" className="p-3">{t(["ໂຫຼດແຜນທີ່ບໍ່ໄດ້ ເບິ່ງຕາຕະລາງໄດ້", "Map unavailable. The table is still available.", "โหลดแผนที่ไม่ได้ ยังดูตารางได้"])}</p>}
+    {!loaded && !failed && <p role="status" aria-busy="true" className="muted p-3">{t(["ກຳລັງໂຫຼດແຜນທີ່…", "Loading map tiles…", "กำลังโหลดแผนที่…"])}</p>}
     <div ref={ref} style={{ height: failed ? 0 : 340 }} />
-  </>;
+  </div>;
 }

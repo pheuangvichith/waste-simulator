@@ -34,12 +34,17 @@ export default function Custom({ bundle, lang, path, cityId, experiment, setExpe
   const labels = comparisonLabels;
 
   function inputField([key, unit]: (typeof fields)[number]) {
-    return <label key={key}>{t(inputNames[key])} ({unit})
+    const rawSource = draft[key].source;
+    const isManual = rawSource === "Manual entry" || rawSource === "ປ້ອນເອງ" || rawSource === "กรอกเอง";
+    const isCsv = rawSource.toLowerCase().endsWith(".csv");
+    const pillClass = isManual ? "source-pill manual" : isCsv ? "source-pill csv" : "source-pill";
+    const displayUnit = unit === "km2" ? "km²" : unit;
+    return <label key={key}>{t(inputNames[key])} ({displayUnit})
       <input id={`input-${key}`} type="number" step="any" value={draft[key].value}
         aria-invalid={prepared.invalid.includes(key)}
         onChange={(event) => changeInputs({ ...draft, [key]: { value: event.target.value,
           source: t(["ປ້ອນເອງ", "Manual entry", "กรอกเอง"]) } })} />
-      <small className="muted">{cityNames[draft[key].source] ? t(cityNames[draft[key].source]) : draft[key].source}</small>
+      <span className={pillClass}>{cityNames[rawSource] ? t(cityNames[rawSource]) : rawSource}</span>
       {key === "landfill_remaining_capacity_tons" && <small className="muted">
         {t(["ປ່ອຍຫວ່າງເພື່ອໃຊ້ຄວາມຈຸບໍ່ຈຳກັດ", "Blank models the landfill without a capacity limit.", "เว้นว่างเพื่อจำลองหลุมฝังกลบแบบไม่จำกัดความจุ"])}
       </small>}
@@ -211,6 +216,16 @@ export default function Custom({ bundle, lang, path, cityId, experiment, setExpe
               onChange={(event) => { setTargets({ ...targets, [key]: event.target.value }); setEdited(true); }} />
           </label>)}
           <p className="muted">{t(["ເກັບ +10 ຈຸດ · ເຜົາ ÷2 · ດັກກາຊ +20 ຈຸດ", "Blank targets use +10 percentage points collection, half the baseline open burning rate and +20 points gas capture, capped at 100%. Existing routing shares determine disposal.", "ช่องว่างใช้เก็บเพิ่ม 10 จุดเปอร์เซ็นต์ ลดอัตราเผาเหลือครึ่งหนึ่ง และเพิ่มการดักก๊าซ 20 จุด สูงสุด 100% ปลายทางใช้สัดส่วนการจัดการเดิม"])}</p>
+          <div className="controls">
+            <button type="button" className="pill-btn" onClick={() => {
+              const mid = Number(draft.msw_tons_per_day.value);
+              if (Number.isFinite(mid) && mid > 0) {
+                setLow(Number((mid * 0.8).toFixed(1)).toString());
+                setHigh(Number((mid * 1.2).toFixed(1)).toString());
+                setEdited(true);
+              }
+            }}>{t(["ຕັ້ງຊ່ວງ ±20% ອັດຕະໂນມັດ", "Auto-fill ±20% range", "เติมช่วง ±20% อัตโนมัติ"])}</button>
+          </div>
           {(["low", "high"] as const).map((level, index) => <label key={level}>{index ? t(["ສູງ", "High waste volume", "ปริมาณขยะสูง"]) : t(["ຕ່ຳ", "Low waste volume", "ปริมาณขยะต่ำ"])} (t/day)
             <input type="number" min="0" step="any" value={index ? high : low}
               onChange={(event) => { (index ? setHigh : setLow)(event.target.value); setEdited(true); }} />
@@ -224,7 +239,17 @@ export default function Custom({ bundle, lang, path, cityId, experiment, setExpe
           {edited && <p role="status">{t(["ມີຄ່າທີ່ລໍຖ້າຈຳລອງ", "Inputs changed. Showing the last completed run.", "ข้อมูลเปลี่ยนแล้ว กำลังแสดงผลจากรอบล่าสุด"])}</p>}
           <Results experiment={displayRun} {...{ lang, labels }} />
           <a href="#/reports">{t(["ສົ່ງອອກຜົນ", "Export results", "ส่งออกผล"])} →</a>
-        </> : <p>{t(["ກວດຂໍ້ມູນແລ້ວກົດຈຳລອງ", "Review inputs and run a comparison.", "ตรวจข้อมูลแล้วกดรันเพื่อดูผล"])}</p>}
+        </> : <div className="empty-state">
+          <p><strong>{t(["ວິທີທົດລອງຂໍ້ມູນຂອງທ່ານ", "How to test your own district data", "วิธีทดลองด้วยข้อมูลพื้นที่ของคุณ"])}</strong></p>
+          <ol>
+            <li>{t(["ນຳເຂົ້າ CSV ຫຼື ແກ້ໄຂຕົວເລກຢູ່ດ້ານຊ້າຍ", "Import a CSV file or edit the district inputs on the left", "นำเข้าไฟล์ CSV หรือกรอกข้อมูลพื้นที่ด้านซ้าย"])}</li>
+            <li>{t(["ກວດສອບປ້າຍທີ່ມາ ແລະ ຕິກຢືນຢັນສົມມຸດຖານ", "Review provenance pills and check the confirmation box", "ตรวจป้ายที่มาของค่าและติ๊กยืนยันสมมติฐาน"])}</li>
+            <li>{t(["ກົດຈຳລອງເພື່ອທຽບ 3 ນະໂຍບາຍ (ເກັບ / ເຜົາ / ດັກກາຊ)", "Click Run comparison to compare 3 policies against your baseline", "กดรันเปรียบเทียบเพื่อเทียบ 3 นโยบายกับกรณีฐานของคุณ"])}</li>
+          </ol>
+          <div className="controls">
+            <button onClick={sample}>{t(["ໂຫຼດຕົວຢ່າງ", "Load sample draft", "โหลดข้อมูลตัวอย่าง"])}</button>
+          </div>
+        </div>}
       </section>
     </div>
   </>;

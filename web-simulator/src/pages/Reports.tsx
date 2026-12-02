@@ -48,8 +48,9 @@ export default function Reports({ experiment, lang, bundle, cityId, scenarioId, 
         addRows(source, selected.policy.scenario_id, selected.gwp, selected.alternative.trajectory, selected.baseline.trajectory);
       }
     }
-    download(filename + ".csv", rows.map((row) => row.join(",")).join("\r\n"), "text/csv");
+    download(filename + ".csv", "\uFEFF" + rows.map((row) => row.join(",")).join("\r\n"), "text/csv;charset=utf-8");
   }
+  const activeGwp = "gwp" in selected ? selected.gwp : "AR5";
   return <section className="panel">
     <h2>{t(["ກວດຊຸດຜົນ", "Review export", "ตรวจชุดผลก่อนส่งออก"])}</h2>
     <label>{t(["ຊຸດຜົນ", "Result set", "ชุดผล"])}
@@ -74,7 +75,7 @@ export default function Reports({ experiment, lang, bundle, cityId, scenarioId, 
         <button onClick={() => { (document.querySelector("dialog[open]") as HTMLDialogElement | null)?.close(); window.print(); }}>
           {t(["ພິມ / PDF", "Print / PDF", "พิมพ์ / PDF"])}
         </button>
-        <button onClick={() => download(filename + ".json", JSON.stringify({ version, gwp: "AR5", ...selected }, null, 2), "application/json")}>JSON</button>
+        <button onClick={() => download(filename + ".json", JSON.stringify({ version, gwp: activeGwp, ...selected }, null, 2), "application/json")}>JSON</button>
       </div>
     </Dialog>
   </section>;

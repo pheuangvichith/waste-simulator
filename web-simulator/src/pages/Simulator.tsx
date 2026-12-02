@@ -22,6 +22,12 @@ export default function Simulator(props: PageProps) {
   const [adjustment, setAdjustment] = useState<{ city: string; policy: string; values: Levers }>();
   const [gwp, setGwp] = useState<GwpProfile>("AR5");
   const [mobile, setMobile] = useState("setup");
+  const [lens, setLens] = useState<"ghg" | "overflow" | "pm25">("ghg");
+  const lensMeta = lens === "overflow"
+    ? { field: "overflow_tons_yr" as const, unit: "t/yr" }
+    : lens === "pm25"
+      ? { field: "pm25_box_dry_peak_delta_c_ug_m3" as const, unit: "µg/m³" }
+      : { field: "total_ghg_t_co2e" as const, unit: "t CO₂e/yr" };
   const defaults = useMemo(() => ({
     collection: policy.target_routing.formal_collection_rate,
     burning: policy.target_routing.open_burn_share_of_uncollected,
@@ -67,7 +73,7 @@ export default function Simulator(props: PageProps) {
             onChange={(event) => setAdjustment({ city: cityId, policy: scenarioId,
               values: { ...values, [key]: Number(event.target.value) / 100 } })} />
         </label>)}
-        <div><button onClick={() => setAdjustment(undefined)}>{t(["ຄືນຄ່າເດີມ", "Reset adjustment", "คืนค่าเดิม"])}</button></div>
+        <button onClick={() => setAdjustment(undefined)}>{t(["ຄືນຄ່າເດີມ", "Reset adjustment", "คืนค่าเดิม"])}</button>
         <Dialog title={t(["ຂໍ້ມູນຕັ້ງຕົ້ນ", "Inspect inputs", "ดูข้อมูลตั้งต้น"])} close={t(["ປິດ", "Close", "ปิด"])}>
           <pre className="scroll-table text-xs">{JSON.stringify({ city, policy: modified }, null, 2)}</pre>
           <a href={`#/simulator/custom/${cityId}`}>{t(["ສຳເນົາໄປທົດລອງ", "Copy profile into experiment", "คัดลอกโปรไฟล์ไปทดลอง"])}</a>
@@ -75,12 +81,21 @@ export default function Simulator(props: PageProps) {
         <a className="button primary" href="#/simulator/custom">{t(["ໃຊ້ຂໍ້ມູນຂອງຂ້ອຍ", "Use my data", "ใช้ข้อมูลของฉัน"])}</a>
       </section>
       <section className="panel result-pane">
-        <h2>{t(["ທຽບກັບກໍລະນີຖານ", "Compare with baseline", "เทียบกับกรณีฐาน"])}</h2>
-        {invalid ? <p role="alert">{t(["ກວດສັດສ່ວນການເຜົາ", "Check the open burning share.", "ตรวจสัดส่วนขยะที่เผา"])}</p> :
-          <p className="muted">{gwp} · {data?.source === "prepared"
-            ? t(["ຜົນທີ່ກຽມໄວ້", "Prepared results", "ผลที่เตรียมไว้"])
-            : t(["ຄຳນວນໃນເວັບ", "Computed in browser", "คำนวณในเบราว์เซอร์"])}</p>}
-        <Chart series={series} field="total_ghg_t_co2e" unit="t CO₂e/yr" year={t(["ປີ", "Year", "ปี"])} />
+        <div className="controls !items-center !justify-between">
+          <div>
+            <h2>{t(["ທຽບກັບກໍລະນີຖານ", "Compare with baseline", "เทียบกับกรณีฐาน"])}</h2>
+            {invalid ? <p role="alert">{t(["ກວດສັດສ່ວນການເຜົາ", "Check the open burning share.", "ตรวจสัดส่วนขยะที่เผา"])}</p> :
+              <p className="muted">{gwp} · {data?.source === "prepared"
+                ? t(["ຜົນທີ່ກຽມໄວ້", "Prepared results", "ผลที่เตรียมไว้"])
+                : t(["ຄຳນວນໃນເວັບ", "Computed in browser", "คำนวณในเบราว์เซอร์"])}</p>}
+          </div>
+          <div className="pill-row !my-0" role="group" aria-label="Chart metric">
+            <button className="pill-btn" aria-pressed={lens === "ghg"} onClick={() => setLens("ghg")}>GHG</button>
+            <button className="pill-btn" aria-pressed={lens === "overflow"} onClick={() => setLens("overflow")}>{t(["ຂີ້ເຫຍື້ອລົ້ນ", "Overflow", "ขยะล้น"])}</button>
+            <button className="pill-btn" aria-pressed={lens === "pm25"} onClick={() => setLens("pm25")}>{t(["PM₂.₅ ແລ້ງ", "Dry PM₂.₅", "PM₂.₅ แล้ง"])}</button>
+          </div>
+        </div>
+        <Chart series={series} field={lensMeta.field} unit={lensMeta.unit} year={t(["ປີ", "Year", "ปี"])} />
         <div className="controls">
           <button disabled={!data || pending} onClick={() => {
             if (!data) return;
