@@ -51,7 +51,7 @@ export default function Chart({ series, field, unit, year, markers }: {
               rotate: 0,
               fontSize: 11,
               fontWeight: 600,
-              color: marker.color ?? "#ad6a17",
+              color: "#33485e",
               backgroundColor: "rgba(255, 255, 255, 0.92)",
               padding: [2, 5],
               borderRadius: 4,
