@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { EChartsCoreOption } from "echarts/core";
 import { computeDrySeasonPeakBoxPm25 } from "../../engine/v2/climate.ts";
-import { WTE_PM25_KG_PER_TON } from "../../engine/v2/config.ts";
+import { roundDigits } from "../../engine/v2/config.ts";
 import type { SimulationOutput } from "../../engine/v2/types.ts";
 import { EChartBox } from "./EChartBox.tsx";
 
@@ -15,28 +15,27 @@ export function Pm25DispersionChart({ sim }: Pm25DispersionChartProps) {
     const annBox = sim.trajectory.map((pt) => pt.pm25_box_delta_c_ug_m3);
     const dryBox = sim.trajectory.map((pt) => pt.pm25_box_dry_peak_delta_c_ug_m3);
 
-    const scaleToDryDeltaC = (
-      totalLoadingKm2: number,
-      wteTonsYr: number,
-      openBurnedTonsYr: number,
-    ) => {
-      const wteLoading = (wteTonsYr * WTE_PM25_KG_PER_TON) / sim.city.area_km2;
-      const openBurnLoading =
-        openBurnedTonsYr > 0.0 ? Math.max(totalLoadingKm2 - wteLoading, 0.0) : 0.0;
-      return computeDrySeasonPeakBoxPm25(
-        openBurnLoading,
+    // WTE loading cancels out in (base - low) and (high - base), leaving purely open-burn EF delta.
+    const openBurnDeltaC = (deltaOpenBurnLoadingKm2: number) =>
+      computeDrySeasonPeakBoxPm25(
+        Math.max(deltaOpenBurnLoadingKm2, 0.0),
         sim.city.area_km2,
         sim.city.climate,
-        wteLoading,
+        0.0,
       ).delta_c_ug_m3;
-    };
 
-    const dryLow = sim.trajectory.map((pt) =>
-      scaleToDryDeltaC(pt.pm25_loading_ef_low_kg_km2_yr, pt.wte_tons_yr, pt.open_burned_tons_yr),
-    );
-    const dryHigh = sim.trajectory.map((pt) =>
-      scaleToDryDeltaC(pt.pm25_loading_ef_high_kg_km2_yr, pt.wte_tons_yr, pt.open_burned_tons_yr),
-    );
+    const dryLow = sim.trajectory.map((pt) => {
+      const minusDelta = openBurnDeltaC(
+        pt.pm25_loading_kg_km2_yr - pt.pm25_loading_ef_low_kg_km2_yr,
+      );
+      return roundDigits(Math.max(pt.pm25_box_dry_peak_delta_c_ug_m3 - minusDelta, 0.0), 4);
+    });
+    const dryHigh = sim.trajectory.map((pt) => {
+      const plusDelta = openBurnDeltaC(
+        pt.pm25_loading_ef_high_kg_km2_yr - pt.pm25_loading_kg_km2_yr,
+      );
+      return roundDigits(pt.pm25_box_dry_peak_delta_c_ug_m3 + plusDelta, 4);
+    });
 
     return {
       tooltip: { trigger: "axis" },
