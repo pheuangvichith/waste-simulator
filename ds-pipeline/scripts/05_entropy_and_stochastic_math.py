@@ -62,9 +62,9 @@ SCENARIO_COLORS = {
 }
 
 CLUSTER_META = {
-    0: {"label": "Best-Case", "color": "#10b981"},
-    1: {"label": "Transition", "color": "#f59e0b"},
-    2: {"label": "Critical", "color": "#ef4444"},
+    0: {"label": "High-Control", "color": "#10b981"},
+    1: {"label": "Low-Density", "color": "#f59e0b"},
+    2: {"label": "High-Stress", "color": "#ef4444"},
 }
 
 
@@ -1012,8 +1012,8 @@ def make_charts(
         ax_d.plot(yrs, jsds, marker="o", markersize=4, linewidth=2.4, color=SCENARIO_COLORS[skey], label=f"{labels_d[skey]} (Yr15={jsds[-1]:.3f}b)")
     ax_d.axvspan(0, 5, color="#e2e8f0", alpha=0.45, label="5-Year Policy Ramp-Up")
     ax_d.set_xlabel("Projection Horizon (Years from Unified t=0)")
-    ax_d.set_ylabel("Jensen-Shannon Divergence to Best-Case (bits)")
-    ax_d.set_title("D. Policy Convergence Distance (JSD to Best-Case Centroid)", fontweight="bold")
+    ax_d.set_ylabel("Jensen-Shannon Divergence to High-Control (bits)")
+    ax_d.set_title("D. Policy Convergence Distance (JSD to High-Control Centroid)", fontweight="bold")
     ax_d.legend(loc="center right", fontsize=8.2, frameon=True)
 
     fig.suptitle("Information-Theoretic Entropy & Historical EDGAR Dynamics (Open Data + Documented Proxies)", fontsize=13.5, fontweight="bold")
@@ -1117,7 +1117,7 @@ def write_report(pillar1: dict[str, Any], pillar2: dict[str, Any], pillar3: dict
         f"- **Calibrated SDE Diffusion (`sigma_W`):** `{cal['sigma_W_calibrated']*100:.2f}%/yr` | **Jump Rate (`lambda`):** `{cal['lambda_jump_per_yr_calibrated']:.3f}/yr` | **Jump Size (`mu_J, sigma_J`):** `({cal['mu_jump_calibrated']*100:+.2f}%, {cal['sigma_jump_calibrated']*100:.2f}%)`",
         "",
         "## 2. Information Theory: Waste-Mix Shannon Entropy & Mutual Information (N = 126)",
-        f"- **Vientiane Baseline Entropy (`[0.20, 0.50, 0.10, 0.20]`):** `{pillar1['waste_mix_entropy']['vientiane_baseline']['shannon_entropy_bits']} bits` (normalized `{pillar1['waste_mix_entropy']['vientiane_baseline']['shannon_entropy_norm']}`), JSD to Best-Case = `{pillar1['waste_mix_entropy']['vientiane_baseline']['jsd_to_best_case_bits']} bits`",
+        f"- **Vientiane Baseline Entropy (`[0.20, 0.50, 0.10, 0.20]`):** `{pillar1['waste_mix_entropy']['vientiane_baseline']['shannon_entropy_bits']} bits` (normalized `{pillar1['waste_mix_entropy']['vientiane_baseline']['shannon_entropy_norm']}`), JSD to High-Control = `{pillar1['waste_mix_entropy']['vientiane_baseline']['jsd_to_best_case_bits']} bits`",
         "- **Inter-Cluster Emission Separation JSD (KDE `log1p GHG`):** " + ", ".join(f"`{k}={v}`" for k, v in pillar1["inter_cluster_emission_jsd_bits"].items()),
         "",
         "| Cluster | Countries | Mean Shannon H (bits) | Median H (bits) | IQR [P25-P75] |",

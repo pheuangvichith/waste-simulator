@@ -1,5 +1,5 @@
 # Geo-Adaptive Portable Waste Emission Engine Report (`feat/geo-climate-engine`)
-Generated (UTC): 2026-12-01T13:57:24.360478+00:00
+Generated (UTC): 2026-12-02T03:25:43.302876+00:00
 
 ## 1. Engine Design (Invariant Statistical Core + 6-Trait Location/Climate Adapter)
 1. **IPCC Table 3.3 Climate Kinetics (`k_fast`, `k_slow`):** Tropical Wet (`4y/12y`), Temperate (`6.5y/14y`), Arid (`9y/16y`), Boreal/Siberia (`14y/26y`).

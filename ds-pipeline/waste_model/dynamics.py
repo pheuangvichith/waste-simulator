@@ -585,11 +585,18 @@ class WasteDynamicModel:
             decomp_lf_sanitary = {p: ddoc_lf_sanitary[p] * decomp_frac[p] for p in BIODEGRADABLE_POOLS}
             decomp_od = {p: ddoc_od[p] * decomp_frac[p] for p in BIODEGRADABLE_POOLS}
 
-            alloc = allocate_waste_mass(m_cur, comp, cur_routing, remaining_landfill_capacity_tons=rem_cap)
-            if rem_cap is not None:
-                rem_cap = max(rem_cap - alloc.total_landfilled_tons, 0.0)
-            if alloc.landfill_overflow_tons > 1e-6 and first_overflow_year is None:
-                first_overflow_year = t
+            # t=0 is the baseline annual snapshot (does not consume future remaining capacity); t=1..years count toward the horizon
+            alloc = allocate_waste_mass(
+                m_cur,
+                comp,
+                cur_routing,
+                remaining_landfill_capacity_tons=(rem_cap if t > 0 else None),
+            )
+            if t > 0:
+                if rem_cap is not None:
+                    rem_cap = max(rem_cap - alloc.total_landfilled_tons, 0.0)
+                if alloc.landfill_overflow_tons > 1e-6 and first_overflow_year is None:
+                    first_overflow_year = t
 
             # Eq. 3.2 & 3.3: deposit current year DDOC into active cell stock
             for p in BIODEGRADABLE_POOLS:
@@ -633,11 +640,12 @@ class WasteDynamicModel:
             )
             box_dry = compute_dry_season_peak_box_pm25(pm25_loading_km2, city.area_km2, city.climate)
 
-            cum_ghg += total_ghg_t
-            cum_s1 += scope1_t
-            cum_s3 += scope3_t
-            cum_pm25_t += pm25_kg_adj / 1000.0
-            cum_ov += alloc.landfill_overflow_tons
+            if t > 0:
+                cum_ghg += total_ghg_t
+                cum_s1 += scope1_t
+                cum_s3 += scope3_t
+                cum_pm25_t += pm25_kg_adj / 1000.0
+                cum_ov += alloc.landfill_overflow_tons
 
             traj.append(
                 {
@@ -662,6 +670,7 @@ class WasteDynamicModel:
                     "ghg_4b_bio_t_co2e": round(inst["ghg_4b_co2e_t"], 1),
                     "ghg_4c_thermal_t_co2e": round(inst["ghg_4c_co2e_t"], 1),
                     "total_ghg_t_co2e": round(total_ghg_t, 1),
+                    "cumulative_ghg_t_co2e": round(cum_ghg, 1),
                     "ghg_density_t_km2_yr": round(total_ghg_t / city.area_km2, 4),
                     "scope1_ghg_t_co2e": round(scope1_t, 1),
                     "scope3_exported_ghg_t_co2e": round(scope3_t, 1),

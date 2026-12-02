@@ -772,7 +772,8 @@ class GeoWasteEngine:
 
             wd = location.base_waste_density_kg_km2_day * ((1.0 + g) ** t) * ((1.0 + c) ** t)
             w_net = wd * (1.0 - coll)
-            cum_uncollected += 365.0 * w_net / 1000.0
+            if t > 0:
+                cum_uncollected += 365.0 * w_net / 1000.0
 
             # Climate-adapted FOD legacy stock & decay flux (safe when disposal_base == 0)
             d_t = 365.0 * wd * min(lf + od, 1.0) / 1000.0
@@ -806,12 +807,14 @@ class GeoWasteEngine:
                 rel_delta_flux = (decay_flux - flux_0) / ref_flux_full
                 legacy_idx = max(1.0 + rel_delta_flux, 0.0)
                 ghg_legacy = max(ghg_lfg * (1.0 + w_fod * rel_delta_flux), 0.0)
-            cum_ghg_lfg += ghg_legacy
+            if t > 0:
+                cum_ghg_lfg += ghg_legacy
 
             burned_kg_yr = 365.0 * wd * burn
             wte_kg_yr = 365.0 * wd * wte
             pm25 = burned_kg_yr * AIR_EF_OPEN_BURN["pm25"] + wte_kg_yr * WTE_FILTERED_PM25_EF
-            cum_pm25 += pm25
+            if t > 0:
+                cum_pm25 += pm25
 
             series.append(
                 {

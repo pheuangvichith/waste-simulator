@@ -108,9 +108,9 @@ def safe_smape(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 
 def map_semantic_clusters(df_sub: pd.DataFrame, raw_labels: np.ndarray) -> np.ndarray:
     """Apply deterministic semantic cluster mapping:
-    0 = Best-Case (highest mean pct_controlled),
-    1 = Transition (lower median GHG of remaining 2),
-    2 = Critical (higher median GHG of remaining 2).
+    0 = High-Control (highest mean pct_controlled),
+    1 = Low-Density (lower median GHG of remaining 2),
+    2 = High-Stress (higher median GHG of remaining 2).
     """
     unique_raw = sorted(set(raw_labels.tolist()))
     if len(unique_raw) < 3:

@@ -98,11 +98,11 @@ class TestDataGateAndManifest(unittest.TestCase):
             self.assertFalse((tmp_root / "evil_escape.txt").exists())
 
             pinned = {"worldbank_what_a_waste/wb_what_a_waste_country.csv": "a" * 64}
+            mismatch_entry = {"file": "worldbank_what_a_waste/wb_what_a_waste_country.csv", "sha256": "b" * 64}
             with self.assertRaises(RuntimeError):
-                mod.verify_against_pinned_manifest(
-                    {"file": "worldbank_what_a_waste/wb_what_a_waste_country.csv", "sha256": "b" * 64},
-                    pinned,
-                )
+                mod.verify_against_pinned_manifest(mismatch_entry, pinned, refresh_manifest=False)
+            # Explicit manifest refresh succeeds with diff check
+            mod.verify_against_pinned_manifest(mismatch_entry, pinned, refresh_manifest=True)
 
 
 if __name__ == "__main__":

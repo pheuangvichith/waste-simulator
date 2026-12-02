@@ -1,5 +1,5 @@
 {
-  "fetched_utc": "2026-12-01T15:35:36Z",
+  "fetched_utc": "2026-12-02T03:30:57Z",
   "source": "https://power.larc.nasa.gov/api/temporal/climatology/point",
   "n_countries": 126,
   "countries": {
@@ -11,8 +11,8 @@
       "elevation_m": 6.6,
       "wind_speed_ms": 5.65,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4068.0,
-      "dry_season_vc_harmonic_m2_s": 2359.0,
+      "vc_harmonic_m2_s": 4064.9,
+      "dry_season_vc_harmonic_m2_s": 2358.6,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         3.37,
@@ -28,6 +28,20 @@
         3.35,
         3.04
       ],
+      "monthly_ws10m_ms": [
+        5.52,
+        5.45,
+        5.46,
+        5.51,
+        5.48,
+        5.53,
+        5.62,
+        5.7,
+        5.99,
+        5.95,
+        5.98,
+        5.64
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-34.6118, lon=-58.4173)"
     },
@@ -39,8 +53,8 @@
       "elevation_m": 1129.0,
       "wind_speed_ms": 2.37,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1706.4,
-      "dry_season_vc_harmonic_m2_s": 961.8,
+      "vc_harmonic_m2_s": 1685.4,
+      "dry_season_vc_harmonic_m2_s": 954.2,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         0.62,
@@ -56,6 +70,20 @@
         0.68,
         0.58
       ],
+      "monthly_ws10m_ms": [
+        2.19,
+        2.52,
+        2.79,
+        2.56,
+        2.37,
+        2.48,
+        2.55,
+        2.55,
+        2.32,
+        2.07,
+        1.97,
+        2.03
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=40.1596, lon=44.5090)"
     },
@@ -67,8 +95,8 @@
       "elevation_m": 3.8,
       "wind_speed_ms": 6.62,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4766.4,
-      "dry_season_vc_harmonic_m2_s": 2923.2,
+      "vc_harmonic_m2_s": 4727.1,
+      "dry_season_vc_harmonic_m2_s": 2918.2,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         1.32,
@@ -84,6 +112,20 @@
         4.4,
         2.25
       ],
+      "monthly_ws10m_ms": [
+        7.15,
+        7.17,
+        6.56,
+        6.5,
+        6.66,
+        7.14,
+        7.49,
+        6.73,
+        5.45,
+        5.64,
+        6.01,
+        7.01
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=17.1175, lon=-61.8456)"
     },
@@ -95,8 +137,8 @@
       "elevation_m": 372.8,
       "wind_speed_ms": 3.79,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2728.8,
-      "dry_season_vc_harmonic_m2_s": 1764.0,
+      "vc_harmonic_m2_s": 2704.2,
+      "dry_season_vc_harmonic_m2_s": 1757.7,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.37,
@@ -112,6 +154,20 @@
         1.49,
         1.37
       ],
+      "monthly_ws10m_ms": [
+        4.26,
+        4.47,
+        4.31,
+        3.87,
+        3.82,
+        3.44,
+        3.42,
+        3.13,
+        3.51,
+        3.53,
+        3.83,
+        3.96
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=48.2201, lon=16.3798)"
     },
@@ -123,8 +179,8 @@
       "elevation_m": -10.2,
       "wind_speed_ms": 5.52,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3974.4,
-      "dry_season_vc_harmonic_m2_s": 2195.2,
+      "vc_harmonic_m2_s": 3933.6,
+      "dry_season_vc_harmonic_m2_s": 2192.1,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         0.51,
@@ -140,6 +196,20 @@
         0.83,
         0.56
       ],
+      "monthly_ws10m_ms": [
+        5.93,
+        5.95,
+        5.81,
+        5.09,
+        4.27,
+        5.09,
+        5.51,
+        5.08,
+        5.54,
+        5.71,
+        6.06,
+        6.19
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=40.3834, lon=49.8932)"
     },
@@ -151,8 +221,8 @@
       "elevation_m": 36.8,
       "wind_speed_ms": 4.63,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3333.6,
-      "dry_season_vc_harmonic_m2_s": 1862.0,
+      "vc_harmonic_m2_s": 3284.2,
+      "dry_season_vc_harmonic_m2_s": 1848.7,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         2.24,
@@ -168,6 +238,20 @@
         2.3,
         2.51
       ],
+      "monthly_ws10m_ms": [
+        5.65,
+        5.47,
+        4.97,
+        4.24,
+        4.28,
+        4.01,
+        3.99,
+        3.95,
+        4.09,
+        4.74,
+        4.86,
+        5.38
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=50.8371, lon=4.3676)"
     },
@@ -179,8 +263,8 @@
       "elevation_m": 303.3,
       "wind_speed_ms": 2.88,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2073.6,
-      "dry_season_vc_harmonic_m2_s": 1365.0,
+      "vc_harmonic_m2_s": 1967.5,
+      "dry_season_vc_harmonic_m2_s": 1329.9,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.04,
@@ -196,6 +280,20 @@
         0.03,
         0.0
       ],
+      "monthly_ws10m_ms": [
+        3.76,
+        3.67,
+        3.19,
+        2.98,
+        3.37,
+        3.08,
+        2.48,
+        2.05,
+        1.89,
+        2.08,
+        2.57,
+        3.42
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=12.3605, lon=-1.5339)"
     },
@@ -207,8 +305,8 @@
       "elevation_m": 6.6,
       "wind_speed_ms": 3.08,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2217.6,
-      "dry_season_vc_harmonic_m2_s": 1012.2,
+      "vc_harmonic_m2_s": 2083.7,
+      "dry_season_vc_harmonic_m2_s": 1009.3,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.29,
@@ -224,6 +322,20 @@
         1.28,
         0.58
       ],
+      "monthly_ws10m_ms": [
+        2.51,
+        2.49,
+        2.79,
+        3.68,
+        3.66,
+        4.17,
+        4.39,
+        3.73,
+        2.92,
+        2.26,
+        2.11,
+        2.23
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=23.7055, lon=90.4113)"
     },
@@ -235,8 +347,8 @@
       "elevation_m": 834.8,
       "wind_speed_ms": 2.82,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2030.4,
-      "dry_season_vc_harmonic_m2_s": 1274.0,
+      "vc_harmonic_m2_s": 2007.7,
+      "dry_season_vc_harmonic_m2_s": 1269.4,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.64,
@@ -252,6 +364,20 @@
         1.41,
         1.63
       ],
+      "monthly_ws10m_ms": [
+        3.0,
+        3.29,
+        3.36,
+        3.01,
+        2.73,
+        2.47,
+        2.47,
+        2.45,
+        2.58,
+        2.66,
+        2.86,
+        2.95
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=42.7105, lon=23.3238)"
     },
@@ -263,8 +389,8 @@
       "elevation_m": 881.2,
       "wind_speed_ms": 2.18,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1569.6,
-      "dry_season_vc_harmonic_m2_s": 785.4,
+      "vc_harmonic_m2_s": 1519.4,
+      "dry_season_vc_harmonic_m2_s": 772.8,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         2.49,
@@ -280,6 +406,20 @@
         3.02,
         2.88
       ],
+      "monthly_ws10m_ms": [
+        2.58,
+        2.83,
+        2.76,
+        2.22,
+        1.97,
+        1.73,
+        1.69,
+        1.7,
+        1.86,
+        1.99,
+        2.3,
+        2.55
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=43.8607, lon=18.4214)"
     },
@@ -291,8 +431,8 @@
       "elevation_m": 223.3,
       "wind_speed_ms": 4.56,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3283.2,
-      "dry_season_vc_harmonic_m2_s": 2028.6,
+      "vc_harmonic_m2_s": 3241.4,
+      "dry_season_vc_harmonic_m2_s": 2023.3,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.7,
@@ -308,6 +448,20 @@
         1.81,
         1.65
       ],
+      "monthly_ws10m_ms": [
+        5.28,
+        5.03,
+        4.97,
+        4.49,
+        4.23,
+        4.08,
+        3.7,
+        3.81,
+        4.23,
+        4.73,
+        4.91,
+        5.33
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=53.9678, lon=27.5766)"
     },
@@ -319,8 +473,8 @@
       "elevation_m": 61.0,
       "wind_speed_ms": 1.17,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 842.4,
-      "dry_season_vc_harmonic_m2_s": 560.0,
+      "vc_harmonic_m2_s": 826.9,
+      "dry_season_vc_harmonic_m2_s": 558.4,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         3.26,
@@ -336,6 +490,20 @@
         5.65,
         4.07
       ],
+      "monthly_ws10m_ms": [
+        1.16,
+        1.24,
+        1.35,
+        1.41,
+        1.35,
+        1.2,
+        1.16,
+        1.08,
+        0.93,
+        0.97,
+        1.05,
+        1.1
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=17.2534, lon=-88.7713)"
     },
@@ -347,8 +515,8 @@
       "elevation_m": 0.4,
       "wind_speed_ms": 6.63,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4773.6,
-      "dry_season_vc_harmonic_m2_s": 2714.6,
+      "vc_harmonic_m2_s": 4608.8,
+      "dry_season_vc_harmonic_m2_s": 2652.5,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         3.7,
@@ -364,6 +532,20 @@
         2.81,
         3.58
       ],
+      "monthly_ws10m_ms": [
+        8.31,
+        8.22,
+        8.07,
+        6.96,
+        5.9,
+        5.26,
+        5.16,
+        4.82,
+        5.47,
+        6.56,
+        7.27,
+        7.61
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=32.3293, lon=-64.7060)"
     },
@@ -375,8 +557,8 @@
       "elevation_m": 157.6,
       "wind_speed_ms": 2.59,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1864.8,
-      "dry_season_vc_harmonic_m2_s": 1079.4,
+      "vc_harmonic_m2_s": 1855.0,
+      "dry_season_vc_harmonic_m2_s": 1076.6,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         9.08,
@@ -392,6 +574,20 @@
         5.84,
         7.61
       ],
+      "monthly_ws10m_ms": [
+        2.65,
+        2.74,
+        2.35,
+        2.21,
+        2.31,
+        2.41,
+        2.57,
+        2.73,
+        2.73,
+        2.77,
+        2.79,
+        2.87
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-13.9908, lon=-66.1936)"
     },
@@ -403,8 +599,8 @@
       "elevation_m": 985.0,
       "wind_speed_ms": 3.1,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2232.0,
-      "dry_season_vc_harmonic_m2_s": 1548.4,
+      "vc_harmonic_m2_s": 2181.6,
+      "dry_season_vc_harmonic_m2_s": 1542.1,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         6.75,
@@ -420,6 +616,20 @@
         6.66,
         7.13
       ],
+      "monthly_ws10m_ms": [
+        2.8,
+        2.62,
+        2.51,
+        2.74,
+        2.96,
+        3.38,
+        3.74,
+        3.94,
+        3.79,
+        3.15,
+        2.79,
+        2.75
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-15.7801, lon=-47.9292)"
     },
@@ -431,8 +641,8 @@
       "elevation_m": 7.7,
       "wind_speed_ms": 6.96,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 5011.2,
-      "dry_season_vc_harmonic_m2_s": 3092.6,
+      "vc_harmonic_m2_s": 4942.8,
+      "dry_season_vc_harmonic_m2_s": 3087.6,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         1.1,
@@ -448,6 +658,20 @@
         3.58,
         1.57
       ],
+      "monthly_ws10m_ms": [
+        7.74,
+        7.78,
+        7.23,
+        7.08,
+        7.32,
+        7.81,
+        7.32,
+        6.19,
+        5.24,
+        5.92,
+        6.52,
+        7.42
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=13.0935, lon=-59.6105)"
     },
@@ -459,8 +683,8 @@
       "elevation_m": 3436.9,
       "wind_speed_ms": 2.34,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1684.8,
-      "dry_season_vc_harmonic_m2_s": 791.0,
+      "vc_harmonic_m2_s": 1642.7,
+      "dry_season_vc_harmonic_m2_s": 786.8,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.15,
@@ -476,6 +700,20 @@
         0.1,
         0.08
       ],
+      "monthly_ws10m_ms": [
+        2.08,
+        2.39,
+        2.62,
+        2.68,
+        2.69,
+        2.84,
+        2.68,
+        2.46,
+        2.21,
+        1.89,
+        1.76,
+        1.81
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=27.5768, lon=89.6177)"
     },
@@ -487,8 +725,8 @@
       "elevation_m": 1108.2,
       "wind_speed_ms": 3.52,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2534.4,
-      "dry_season_vc_harmonic_m2_s": 1432.2,
+      "vc_harmonic_m2_s": 2486.6,
+      "dry_season_vc_harmonic_m2_s": 1406.3,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         2.77,
@@ -504,6 +742,20 @@
         2.23,
         2.89
       ],
+      "monthly_ws10m_ms": [
+        3.39,
+        3.22,
+        3.01,
+        2.96,
+        2.89,
+        3.18,
+        3.32,
+        4.02,
+        4.29,
+        4.4,
+        4.03,
+        3.57
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=-24.6544, lon=25.9201)"
     },
@@ -515,8 +767,8 @@
       "elevation_m": 123.9,
       "wind_speed_ms": 2.41,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1735.2,
-      "dry_season_vc_harmonic_m2_s": 1360.8,
+      "vc_harmonic_m2_s": 1644.3,
+      "dry_season_vc_harmonic_m2_s": 1357.8,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.98,
@@ -532,6 +784,20 @@
         2.44,
         2.59
       ],
+      "monthly_ws10m_ms": [
+        3.06,
+        3.43,
+        3.23,
+        2.8,
+        2.15,
+        1.85,
+        1.72,
+        1.73,
+        1.88,
+        2.17,
+        2.35,
+        2.59
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=45.4215, lon=-75.6919)"
     },
@@ -543,8 +809,8 @@
       "elevation_m": 752.2,
       "wind_speed_ms": 2.79,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2008.8,
-      "dry_season_vc_harmonic_m2_s": 1335.6,
+      "vc_harmonic_m2_s": 1993.1,
+      "dry_season_vc_harmonic_m2_s": 1335.0,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         2.48,
@@ -560,6 +826,20 @@
         2.74,
         2.81
       ],
+      "monthly_ws10m_ms": [
+        3.09,
+        3.2,
+        3.25,
+        2.83,
+        2.86,
+        2.64,
+        2.56,
+        2.4,
+        2.52,
+        2.56,
+        2.63,
+        2.99
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=46.9480, lon=7.4482)"
     },
@@ -571,8 +851,8 @@
       "elevation_m": 1154.1,
       "wind_speed_ms": 2.74,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1972.8,
-      "dry_season_vc_harmonic_m2_s": 1288.0,
+      "vc_harmonic_m2_s": 1955.1,
+      "dry_season_vc_harmonic_m2_s": 1286.9,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         0.25,
@@ -588,6 +868,20 @@
         0.29,
         0.21
       ],
+      "monthly_ws10m_ms": [
+        3.14,
+        3.02,
+        2.79,
+        2.54,
+        2.46,
+        2.65,
+        2.53,
+        2.52,
+        2.47,
+        2.66,
+        2.94,
+        3.12
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=-33.4750, lon=-70.6475)"
     },
@@ -599,8 +893,8 @@
       "elevation_m": 221.6,
       "wind_speed_ms": 3.34,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2404.8,
-      "dry_season_vc_harmonic_m2_s": 1534.4,
+      "vc_harmonic_m2_s": 2344.3,
+      "dry_season_vc_harmonic_m2_s": 1533.8,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.06,
@@ -616,6 +910,20 @@
         0.47,
         0.07
       ],
+      "monthly_ws10m_ms": [
+        3.71,
+        3.55,
+        3.9,
+        4.07,
+        3.88,
+        2.94,
+        2.56,
+        2.5,
+        2.8,
+        3.23,
+        3.26,
+        3.7
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=40.0495, lon=116.2860)"
     },
@@ -627,8 +935,8 @@
       "elevation_m": 588.6,
       "wind_speed_ms": 1.78,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1281.6,
-      "dry_season_vc_harmonic_m2_s": 737.8,
+      "vc_harmonic_m2_s": 1249.4,
+      "dry_season_vc_harmonic_m2_s": 729.4,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.46,
@@ -644,6 +952,20 @@
         4.2,
         0.58
       ],
+      "monthly_ws10m_ms": [
+        1.73,
+        2.0,
+        1.87,
+        1.61,
+        1.49,
+        1.82,
+        2.17,
+        2.31,
+        1.86,
+        1.48,
+        1.42,
+        1.54
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=3.8721, lon=11.5174)"
     },
@@ -655,8 +977,8 @@
       "elevation_m": 1018.2,
       "wind_speed_ms": 1.03,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 741.6,
-      "dry_season_vc_harmonic_m2_s": 575.4,
+      "vc_harmonic_m2_s": 717.8,
+      "dry_season_vc_harmonic_m2_s": 573.9,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         3.27,
@@ -672,6 +994,20 @@
         8.47,
         4.84
       ],
+      "monthly_ws10m_ms": [
+        1.31,
+        1.47,
+        1.33,
+        1.0,
+        0.92,
+        0.85,
+        0.81,
+        0.85,
+        0.94,
+        1.1,
+        0.86,
+        0.97
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=9.6370, lon=-84.0089)"
     },
@@ -683,8 +1019,8 @@
       "elevation_m": 49.1,
       "wind_speed_ms": 4.52,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3254.4,
-      "dry_season_vc_harmonic_m2_s": 2098.6,
+      "vc_harmonic_m2_s": 3203.8,
+      "dry_season_vc_harmonic_m2_s": 2097.8,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         0.96,
@@ -700,6 +1036,20 @@
         1.51,
         0.97
       ],
+      "monthly_ws10m_ms": [
+        5.01,
+        4.85,
+        5.11,
+        4.82,
+        4.53,
+        3.95,
+        3.7,
+        3.73,
+        3.8,
+        4.74,
+        5.1,
+        4.87
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=23.1333, lon=-82.3667)"
     },
@@ -711,8 +1061,8 @@
       "elevation_m": 297.6,
       "wind_speed_ms": 4.04,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2908.8,
-      "dry_season_vc_harmonic_m2_s": 1689.8,
+      "vc_harmonic_m2_s": 2887.5,
+      "dry_season_vc_harmonic_m2_s": 1688.3,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         2.69,
@@ -728,6 +1078,20 @@
         1.28,
         2.75
       ],
+      "monthly_ws10m_ms": [
+        4.51,
+        4.65,
+        4.39,
+        4.08,
+        3.94,
+        4.16,
+        4.04,
+        3.87,
+        3.66,
+        3.25,
+        3.78,
+        4.22
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=35.1676, lon=33.3736)"
     },
@@ -739,8 +1103,8 @@
       "elevation_m": 353.9,
       "wind_speed_ms": 4.07,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2930.4,
-      "dry_season_vc_harmonic_m2_s": 1841.0,
+      "vc_harmonic_m2_s": 2888.3,
+      "dry_season_vc_harmonic_m2_s": 1828.2,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.35,
@@ -756,6 +1120,20 @@
         1.42,
         1.33
       ],
+      "monthly_ws10m_ms": [
+        4.93,
+        4.72,
+        4.54,
+        3.89,
+        3.78,
+        3.53,
+        3.53,
+        3.37,
+        3.66,
+        4.02,
+        4.2,
+        4.73
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=50.0878, lon=14.4205)"
     },
@@ -767,8 +1145,8 @@
       "elevation_m": 49.0,
       "wind_speed_ms": 4.51,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3247.2,
-      "dry_season_vc_harmonic_m2_s": 1988.0,
+      "vc_harmonic_m2_s": 3219.1,
+      "dry_season_vc_harmonic_m2_s": 1979.7,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.75,
@@ -784,6 +1162,20 @@
         1.62,
         1.55
       ],
+      "monthly_ws10m_ms": [
+        5.24,
+        5.03,
+        4.85,
+        4.32,
+        4.21,
+        4.19,
+        4.09,
+        3.91,
+        4.14,
+        4.44,
+        4.6,
+        5.1
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=52.5235, lon=13.4115)"
     },
@@ -795,8 +1187,8 @@
       "elevation_m": 57.3,
       "wind_speed_ms": 6.91,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4975.2,
-      "dry_season_vc_harmonic_m2_s": 3091.2,
+      "vc_harmonic_m2_s": 4922.8,
+      "dry_season_vc_harmonic_m2_s": 3086.9,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         1.96,
@@ -812,6 +1204,20 @@
         5.36,
         3.03
       ],
+      "monthly_ws10m_ms": [
+        7.52,
+        7.58,
+        6.98,
+        6.92,
+        7.07,
+        7.67,
+        7.69,
+        6.77,
+        5.49,
+        5.79,
+        6.27,
+        7.22
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=15.2976, lon=-61.3900)"
     },
@@ -823,8 +1229,8 @@
       "elevation_m": 16.5,
       "wind_speed_ms": 5.7,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4104.0,
-      "dry_season_vc_harmonic_m2_s": 2262.4,
+      "vc_harmonic_m2_s": 4054.1,
+      "dry_season_vc_harmonic_m2_s": 2248.2,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.97,
@@ -840,6 +1246,20 @@
         2.08,
         2.04
       ],
+      "monthly_ws10m_ms": [
+        6.76,
+        6.43,
+        5.98,
+        5.23,
+        4.95,
+        5.06,
+        4.77,
+        5.01,
+        5.59,
+        6.01,
+        6.21,
+        6.49
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=55.6763, lon=12.5681)"
     },
@@ -851,8 +1271,8 @@
       "elevation_m": 126.1,
       "wind_speed_ms": 3.48,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2505.6,
-      "dry_season_vc_harmonic_m2_s": 1587.6,
+      "vc_harmonic_m2_s": 2484.3,
+      "dry_season_vc_harmonic_m2_s": 1587.5,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         0.78,
@@ -868,6 +1288,20 @@
         2.28,
         1.35
       ],
+      "monthly_ws10m_ms": [
+        3.75,
+        3.83,
+        3.76,
+        3.63,
+        3.43,
+        3.3,
+        3.58,
+        3.4,
+        2.9,
+        2.96,
+        3.4,
+        3.79
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=18.4790, lon=-69.8908)"
     },
@@ -879,7 +1313,7 @@
       "elevation_m": 415.6,
       "wind_speed_ms": 3.51,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2527.2,
+      "vc_harmonic_m2_s": 2495.9,
       "dry_season_vc_harmonic_m2_s": 1281.0,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
@@ -896,6 +1330,20 @@
         3.08,
         2.69
       ],
+      "monthly_ws10m_ms": [
+        3.97,
+        4.04,
+        3.93,
+        3.57,
+        3.29,
+        3.04,
+        3.04,
+        3.07,
+        3.1,
+        3.27,
+        3.98,
+        3.84
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=36.7397, lon=3.0510)"
     },
@@ -907,8 +1355,8 @@
       "elevation_m": 1863.0,
       "wind_speed_ms": 2.2,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1584.0,
-      "dry_season_vc_harmonic_m2_s": 784.0,
+      "vc_harmonic_m2_s": 1555.0,
+      "dry_season_vc_harmonic_m2_s": 781.3,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         4.49,
@@ -924,6 +1372,20 @@
         3.0,
         3.23
       ],
+      "monthly_ws10m_ms": [
+        2.52,
+        2.45,
+        2.34,
+        2.24,
+        2.0,
+        1.72,
+        1.74,
+        1.85,
+        2.01,
+        2.46,
+        2.62,
+        2.53
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-0.2295, lon=-78.5243)"
     },
@@ -935,8 +1397,8 @@
       "elevation_m": 779.9,
       "wind_speed_ms": 3.48,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2505.6,
-      "dry_season_vc_harmonic_m2_s": 1416.8,
+      "vc_harmonic_m2_s": 2499.5,
+      "dry_season_vc_harmonic_m2_s": 1416.7,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         1.21,
@@ -952,6 +1414,20 @@
         1.79,
         1.3
       ],
+      "monthly_ws10m_ms": [
+        3.55,
+        3.8,
+        3.91,
+        3.6,
+        3.39,
+        3.34,
+        3.41,
+        3.37,
+        3.13,
+        3.36,
+        3.64,
+        3.31
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=40.4167, lon=-3.7033)"
     },
@@ -963,8 +1439,8 @@
       "elevation_m": 27.1,
       "wind_speed_ms": 6.11,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4399.2,
-      "dry_season_vc_harmonic_m2_s": 2548.0,
+      "vc_harmonic_m2_s": 4324.1,
+      "dry_season_vc_harmonic_m2_s": 2535.8,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.68,
@@ -980,6 +1456,20 @@
         2.28,
         1.85
       ],
+      "monthly_ws10m_ms": [
+        6.9,
+        6.5,
+        6.19,
+        5.51,
+        5.05,
+        5.32,
+        4.96,
+        5.35,
+        6.31,
+        6.63,
+        7.15,
+        7.54
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=59.4392, lon=24.7586)"
     },
@@ -991,8 +1481,8 @@
       "elevation_m": 2349.7,
       "wind_speed_ms": 2.98,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2145.6,
-      "dry_season_vc_harmonic_m2_s": 1416.8,
+      "vc_harmonic_m2_s": 2063.1,
+      "dry_season_vc_harmonic_m2_s": 1415.9,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.38,
@@ -1008,6 +1498,20 @@
         0.53,
         0.43
       ],
+      "monthly_ws10m_ms": [
+        3.3,
+        3.57,
+        3.42,
+        3.22,
+        3.07,
+        2.24,
+        2.26,
+        2.13,
+        2.23,
+        3.54,
+        3.49,
+        3.33
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=9.0227, lon=38.7468)"
     },
@@ -1019,8 +1523,8 @@
       "elevation_m": 9.2,
       "wind_speed_ms": 4.86,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3499.2,
-      "dry_season_vc_harmonic_m2_s": 1772.4,
+      "vc_harmonic_m2_s": 3382.8,
+      "dry_season_vc_harmonic_m2_s": 1750.2,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.82,
@@ -1036,6 +1540,20 @@
         2.5,
         2.15
       ],
+      "monthly_ws10m_ms": [
+        5.76,
+        5.26,
+        4.86,
+        4.1,
+        3.7,
+        3.84,
+        3.7,
+        4.24,
+        5.08,
+        5.49,
+        6.01,
+        6.31
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=60.1608, lon=24.9525)"
     },
@@ -1047,8 +1565,8 @@
       "elevation_m": 92.4,
       "wind_speed_ms": 4.35,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3132.0,
-      "dry_season_vc_harmonic_m2_s": 1793.4,
+      "vc_harmonic_m2_s": 3084.5,
+      "dry_season_vc_harmonic_m2_s": 1776.3,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.74,
@@ -1064,6 +1582,20 @@
         2.03,
         2.24
       ],
+      "monthly_ws10m_ms": [
+        5.09,
+        5.21,
+        4.84,
+        4.15,
+        4.05,
+        3.77,
+        3.78,
+        3.64,
+        3.82,
+        4.35,
+        4.52,
+        4.98
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=48.8566, lon=2.3510)"
     },
@@ -1075,8 +1607,8 @@
       "elevation_m": 73.2,
       "wind_speed_ms": 5.01,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3607.2,
-      "dry_season_vc_harmonic_m2_s": 2059.4,
+      "vc_harmonic_m2_s": 3576.9,
+      "dry_season_vc_harmonic_m2_s": 2048.9,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         2.1,
@@ -1092,6 +1624,20 @@
         2.45,
         2.3
       ],
+      "monthly_ws10m_ms": [
+        5.78,
+        5.74,
+        5.41,
+        4.65,
+        4.74,
+        4.41,
+        4.43,
+        4.49,
+        4.65,
+        5.19,
+        5.2,
+        5.49
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=51.5002, lon=-0.1262)"
     },
@@ -1103,8 +1649,8 @@
       "elevation_m": 10.1,
       "wind_speed_ms": 6.95,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 5004.0,
-      "dry_season_vc_harmonic_m2_s": 3175.2,
+      "vc_harmonic_m2_s": 4941.3,
+      "dry_season_vc_harmonic_m2_s": 3173.0,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         1.96,
@@ -1120,6 +1666,20 @@
         5.72,
         3.48
       ],
+      "monthly_ws10m_ms": [
+        7.66,
+        7.83,
+        7.49,
+        7.36,
+        7.41,
+        7.55,
+        6.89,
+        5.97,
+        5.52,
+        5.91,
+        6.46,
+        7.37
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=12.0653, lon=-61.7449)"
     },
@@ -1131,8 +1691,8 @@
       "elevation_m": 1156.4,
       "wind_speed_ms": 2.84,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2044.8,
-      "dry_season_vc_harmonic_m2_s": 1587.6,
+      "vc_harmonic_m2_s": 1921.5,
+      "dry_season_vc_harmonic_m2_s": 1581.4,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.16,
@@ -1148,6 +1708,20 @@
         1.43,
         0.27
       ],
+      "monthly_ws10m_ms": [
+        4.11,
+        3.55,
+        3.37,
+        2.69,
+        2.15,
+        2.21,
+        2.43,
+        2.17,
+        1.93,
+        2.29,
+        3.49,
+        3.68
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=14.6248, lon=-90.5328)"
     },
@@ -1159,8 +1733,8 @@
       "elevation_m": 1.5,
       "wind_speed_ms": 4.47,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3218.4,
-      "dry_season_vc_harmonic_m2_s": 1825.6,
+      "vc_harmonic_m2_s": 3175.4,
+      "dry_season_vc_harmonic_m2_s": 1802.1,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         5.84,
@@ -1176,6 +1750,20 @@
         6.02,
         8.28
       ],
+      "monthly_ws10m_ms": [
+        4.97,
+        5.18,
+        5.06,
+        4.93,
+        4.74,
+        4.25,
+        3.72,
+        3.69,
+        3.89,
+        4.09,
+        4.36,
+        4.78
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=6.8046, lon=-58.1548)"
     },
@@ -1187,8 +1775,8 @@
       "elevation_m": 53.2,
       "wind_speed_ms": 4.49,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3232.8,
-      "dry_season_vc_harmonic_m2_s": 2093.0,
+      "vc_harmonic_m2_s": 3207.2,
+      "dry_season_vc_harmonic_m2_s": 2089.3,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         1.16,
@@ -1204,6 +1792,20 @@
         1.01,
         0.82
       ],
+      "monthly_ws10m_ms": [
+        4.94,
+        4.8,
+        4.66,
+        4.32,
+        4.02,
+        4.39,
+        4.32,
+        3.76,
+        4.03,
+        4.54,
+        4.87,
+        5.28
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=22.3964, lon=114.1090)"
     },
@@ -1215,8 +1817,8 @@
       "elevation_m": 776.3,
       "wind_speed_ms": 2.2,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1584.0,
-      "dry_season_vc_harmonic_m2_s": 1044.4,
+      "vc_harmonic_m2_s": 1562.0,
+      "dry_season_vc_harmonic_m2_s": 1043.2,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         2.29,
@@ -1232,6 +1834,20 @@
         4.17,
         2.75
       ],
+      "monthly_ws10m_ms": [
+        2.51,
+        2.49,
+        2.59,
+        2.38,
+        2.08,
+        1.96,
+        2.1,
+        1.96,
+        1.67,
+        1.96,
+        2.43,
+        2.34
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=15.1333, lon=-87.4667)"
     },
@@ -1243,8 +1859,8 @@
       "elevation_m": 195.3,
       "wind_speed_ms": 3.04,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2188.8,
-      "dry_season_vc_harmonic_m2_s": 1369.2,
+      "vc_harmonic_m2_s": 2165.6,
+      "dry_season_vc_harmonic_m2_s": 1360.6,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.68,
@@ -1260,6 +1876,20 @@
         2.65,
         2.04
       ],
+      "monthly_ws10m_ms": [
+        3.16,
+        3.55,
+        3.62,
+        3.3,
+        3.15,
+        2.77,
+        2.65,
+        2.59,
+        2.87,
+        2.9,
+        2.91,
+        3.0
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=45.8069, lon=15.9614)"
     },
@@ -1271,8 +1901,8 @@
       "elevation_m": 234.9,
       "wind_speed_ms": 2.61,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1879.2,
-      "dry_season_vc_harmonic_m2_s": 1134.0,
+      "vc_harmonic_m2_s": 1874.6,
+      "dry_season_vc_harmonic_m2_s": 1133.4,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         0.61,
@@ -1288,6 +1918,20 @@
         1.85,
         0.89
       ],
+      "monthly_ws10m_ms": [
+        2.77,
+        2.71,
+        2.62,
+        2.41,
+        2.58,
+        2.89,
+        2.78,
+        2.66,
+        2.31,
+        2.41,
+        2.55,
+        2.68
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=18.5392, lon=-72.3288)"
     },
@@ -1299,8 +1943,8 @@
       "elevation_m": 178.1,
       "wind_speed_ms": 3.8,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2736.0,
-      "dry_season_vc_harmonic_m2_s": 1722.0,
+      "vc_harmonic_m2_s": 2717.7,
+      "dry_season_vc_harmonic_m2_s": 1720.0,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.27,
@@ -1316,6 +1960,20 @@
         1.46,
         1.39
       ],
+      "monthly_ws10m_ms": [
+        4.06,
+        4.35,
+        4.29,
+        3.95,
+        3.73,
+        3.46,
+        3.48,
+        3.22,
+        3.51,
+        3.68,
+        3.93,
+        3.99
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=47.4984, lon=19.0408)"
     },
@@ -1327,8 +1985,8 @@
       "elevation_m": 12.3,
       "wind_speed_ms": 3.11,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2239.2,
-      "dry_season_vc_harmonic_m2_s": 1314.6,
+      "vc_harmonic_m2_s": 2208.1,
+      "dry_season_vc_harmonic_m2_s": 1312.8,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         11.38,
@@ -1344,6 +2002,20 @@
         6.61,
         7.88
       ],
+      "monthly_ws10m_ms": [
+        3.93,
+        3.55,
+        3.13,
+        2.77,
+        2.84,
+        2.98,
+        3.18,
+        3.24,
+        2.97,
+        2.68,
+        2.57,
+        3.49
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-6.1975, lon=106.8300)"
     },
@@ -1355,8 +2027,8 @@
       "elevation_m": 206.4,
       "wind_speed_ms": 2.95,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2124.0,
-      "dry_season_vc_harmonic_m2_s": 1052.8,
+      "vc_harmonic_m2_s": 2088.0,
+      "dry_season_vc_harmonic_m2_s": 1045.9,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.53,
@@ -1372,6 +2044,20 @@
         0.12,
         0.25
       ],
+      "monthly_ws10m_ms": [
+        2.89,
+        3.1,
+        3.23,
+        3.38,
+        3.45,
+        3.51,
+        3.05,
+        2.71,
+        2.58,
+        2.25,
+        2.53,
+        2.74
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=28.6353, lon=77.2250)"
     },
@@ -1383,8 +2069,8 @@
       "elevation_m": 46.0,
       "wind_speed_ms": 6.05,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4356.0,
-      "dry_season_vc_harmonic_m2_s": 2417.8,
+      "vc_harmonic_m2_s": 4255.9,
+      "dry_season_vc_harmonic_m2_s": 2403.1,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         2.78,
@@ -1400,6 +2086,20 @@
         3.52,
         3.14
       ],
+      "monthly_ws10m_ms": [
+        7.47,
+        7.0,
+        6.4,
+        5.52,
+        5.35,
+        4.86,
+        4.71,
+        5.1,
+        5.66,
+        6.42,
+        6.9,
+        7.27
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=53.3441, lon=-6.2675)"
     },
@@ -1411,8 +2111,8 @@
       "elevation_m": 1184.8,
       "wind_speed_ms": 3.09,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2224.8,
-      "dry_season_vc_harmonic_m2_s": 1491.0,
+      "vc_harmonic_m2_s": 2183.7,
+      "dry_season_vc_harmonic_m2_s": 1487.1,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         1.08,
@@ -1428,6 +2128,20 @@
         1.51,
         1.13
       ],
+      "monthly_ws10m_ms": [
+        2.67,
+        3.06,
+        3.33,
+        3.3,
+        3.38,
+        3.6,
+        3.74,
+        3.31,
+        3.04,
+        2.78,
+        2.5,
+        2.38
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=35.6878, lon=51.4447)"
     },
@@ -1439,8 +2153,8 @@
       "elevation_m": 38.4,
       "wind_speed_ms": 3.39,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2440.8,
-      "dry_season_vc_harmonic_m2_s": 1793.4,
+      "vc_harmonic_m2_s": 2383.6,
+      "dry_season_vc_harmonic_m2_s": 1790.0,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         1.18,
@@ -1456,6 +2170,20 @@
         0.97,
         0.89
       ],
+      "monthly_ws10m_ms": [
+        2.93,
+        2.97,
+        3.18,
+        3.17,
+        3.39,
+        4.33,
+        4.46,
+        4.02,
+        3.48,
+        3.03,
+        2.83,
+        2.88
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=33.3302, lon=44.3940)"
     },
@@ -1467,8 +2195,8 @@
       "elevation_m": 101.2,
       "wind_speed_ms": 5.25,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3780.0,
-      "dry_season_vc_harmonic_m2_s": 1626.8,
+      "vc_harmonic_m2_s": 3567.0,
+      "dry_season_vc_harmonic_m2_s": 1598.1,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         5.45,
@@ -1484,6 +2212,20 @@
         4.98,
         5.54
       ],
+      "monthly_ws10m_ms": [
+        6.8,
+        6.84,
+        6.22,
+        5.65,
+        4.59,
+        3.7,
+        3.33,
+        3.64,
+        4.65,
+        5.16,
+        5.99,
+        6.57
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=64.1353, lon=-21.8952)"
     },
@@ -1495,8 +2237,8 @@
       "elevation_m": 198.4,
       "wind_speed_ms": 3.32,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2390.4,
-      "dry_season_vc_harmonic_m2_s": 1292.2,
+      "vc_harmonic_m2_s": 2379.6,
+      "dry_season_vc_harmonic_m2_s": 1292.1,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         2.34,
@@ -1512,6 +2254,20 @@
         3.81,
         2.95
       ],
+      "monthly_ws10m_ms": [
+        3.38,
+        3.64,
+        3.67,
+        3.4,
+        3.24,
+        3.05,
+        3.11,
+        3.07,
+        3.07,
+        3.19,
+        3.53,
+        3.48
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=41.8955, lon=12.4823)"
     },
@@ -1523,8 +2279,8 @@
       "elevation_m": 138.1,
       "wind_speed_ms": 5.47,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3938.4,
-      "dry_season_vc_harmonic_m2_s": 2417.8,
+      "vc_harmonic_m2_s": 3889.9,
+      "dry_season_vc_harmonic_m2_s": 2417.1,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         1.06,
@@ -1540,6 +2296,20 @@
         2.91,
         1.58
       ],
+      "monthly_ws10m_ms": [
+        5.81,
+        5.84,
+        5.62,
+        5.38,
+        5.75,
+        6.43,
+        6.02,
+        5.37,
+        4.32,
+        4.4,
+        5.05,
+        5.7
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=17.9927, lon=-76.7920)"
     },
@@ -1551,8 +2321,8 @@
       "elevation_m": 164.0,
       "wind_speed_ms": 3.07,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2210.4,
-      "dry_season_vc_harmonic_m2_s": 1323.0,
+      "vc_harmonic_m2_s": 2203.0,
+      "dry_season_vc_harmonic_m2_s": 1322.8,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         2.04,
@@ -1568,6 +2338,20 @@
         0.97,
         1.67
       ],
+      "monthly_ws10m_ms": [
+        3.21,
+        3.26,
+        3.1,
+        3.03,
+        3.07,
+        3.16,
+        3.19,
+        3.1,
+        2.87,
+        2.67,
+        3.0,
+        3.16
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=31.9497, lon=35.9263)"
     },
@@ -1579,8 +2363,8 @@
       "elevation_m": 38.7,
       "wind_speed_ms": 4.06,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2923.2,
-      "dry_season_vc_harmonic_m2_s": 1775.2,
+      "vc_harmonic_m2_s": 2900.4,
+      "dry_season_vc_harmonic_m2_s": 1772.1,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         2.59,
@@ -1596,6 +2380,20 @@
         3.99,
         2.69
       ],
+      "monthly_ws10m_ms": [
+        4.25,
+        4.43,
+        4.61,
+        4.6,
+        4.14,
+        3.61,
+        3.85,
+        3.63,
+        3.83,
+        3.99,
+        3.73,
+        4.0
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=35.6700, lon=139.7700)"
     },
@@ -1607,8 +2405,8 @@
       "elevation_m": 365.0,
       "wind_speed_ms": 4.81,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3463.2,
-      "dry_season_vc_harmonic_m2_s": 2072.0,
+      "vc_harmonic_m2_s": 3420.3,
+      "dry_season_vc_harmonic_m2_s": 2051.8,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         0.66,
@@ -1624,6 +2422,20 @@
         1.13,
         0.87
       ],
+      "monthly_ws10m_ms": [
+        5.21,
+        5.32,
+        5.61,
+        5.1,
+        4.74,
+        4.23,
+        4.01,
+        4.03,
+        4.27,
+        4.74,
+        5.16,
+        5.32
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=51.1879, lon=71.4382)"
     },
@@ -1635,8 +2447,8 @@
       "elevation_m": 1642.2,
       "wind_speed_ms": 4.25,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3060.0,
-      "dry_season_vc_harmonic_m2_s": 1570.8,
+      "vc_harmonic_m2_s": 2979.9,
+      "dry_season_vc_harmonic_m2_s": 1553.6,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         1.27,
@@ -1652,6 +2464,20 @@
         2.69,
         2.1
       ],
+      "monthly_ws10m_ms": [
+        4.81,
+        4.92,
+        4.65,
+        4.15,
+        3.5,
+        3.07,
+        3.28,
+        3.7,
+        4.24,
+        4.87,
+        4.9,
+        4.99
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=-1.2797, lon=36.8126)"
     },
@@ -1663,8 +2489,8 @@
       "elevation_m": 9.5,
       "wind_speed_ms": 3.08,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2217.6,
-      "dry_season_vc_harmonic_m2_s": 1296.4,
+      "vc_harmonic_m2_s": 2188.7,
+      "dry_season_vc_harmonic_m2_s": 1294.8,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.52,
@@ -1680,6 +2506,20 @@
         2.97,
         0.89
       ],
+      "monthly_ws10m_ms": [
+        2.97,
+        3.06,
+        3.28,
+        2.97,
+        3.0,
+        3.3,
+        3.49,
+        3.54,
+        2.96,
+        2.34,
+        2.76,
+        3.23
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=11.5556, lon=104.8740)"
     },
@@ -1691,8 +2531,8 @@
       "elevation_m": 6.7,
       "wind_speed_ms": 6.54,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4708.8,
-      "dry_season_vc_harmonic_m2_s": 2877.0,
+      "vc_harmonic_m2_s": 4668.6,
+      "dry_season_vc_harmonic_m2_s": 2871.9,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         0.91,
@@ -1708,6 +2548,20 @@
         3.21,
         1.64
       ],
+      "monthly_ws10m_ms": [
+        7.05,
+        7.05,
+        6.45,
+        6.34,
+        6.54,
+        6.96,
+        7.41,
+        6.71,
+        5.42,
+        5.6,
+        5.97,
+        6.99
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=17.3000, lon=-62.7309)"
     },
@@ -1719,8 +2573,8 @@
       "elevation_m": 73.2,
       "wind_speed_ms": 3.9,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2808.0,
-      "dry_season_vc_harmonic_m2_s": 1825.6,
+      "vc_harmonic_m2_s": 2772.9,
+      "dry_season_vc_harmonic_m2_s": 1825.0,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.64,
@@ -1736,6 +2590,20 @@
         1.56,
         0.71
       ],
+      "monthly_ws10m_ms": [
+        4.32,
+        4.27,
+        4.36,
+        4.26,
+        3.8,
+        3.1,
+        3.6,
+        3.47,
+        3.41,
+        3.63,
+        4.15,
+        4.45
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=37.5323, lon=126.9570)"
     },
@@ -1747,8 +2615,8 @@
       "elevation_m": 12.8,
       "wind_speed_ms": 4.8,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3456.0,
-      "dry_season_vc_harmonic_m2_s": 2210.6,
+      "vc_harmonic_m2_s": 3419.0,
+      "dry_season_vc_harmonic_m2_s": 2185.4,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.38,
@@ -1764,6 +2632,20 @@
         0.19,
         0.25
       ],
+      "monthly_ws10m_ms": [
+        4.63,
+        4.72,
+        4.56,
+        4.4,
+        4.47,
+        6.07,
+        5.78,
+        4.99,
+        4.73,
+        4.11,
+        4.47,
+        4.71
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=29.3721, lon=47.9824)"
     },
@@ -1775,8 +2657,8 @@
       "elevation_m": 390.9,
       "wind_speed_ms": 1.38,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 993.6,
-      "dry_season_vc_harmonic_m2_s": 589.4,
+      "vc_harmonic_m2_s": 988.3,
+      "dry_season_vc_harmonic_m2_s": 586.5,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.27,
@@ -1792,6 +2674,20 @@
         0.55,
         0.25
       ],
+      "monthly_ws10m_ms": [
+        1.39,
+        1.53,
+        1.58,
+        1.49,
+        1.39,
+        1.49,
+        1.47,
+        1.39,
+        1.2,
+        1.19,
+        1.21,
+        1.29
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=18.5826, lon=102.1770)"
     },
@@ -1803,8 +2699,8 @@
       "elevation_m": 452.2,
       "wind_speed_ms": 3.48,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2505.6,
-      "dry_season_vc_harmonic_m2_s": 1307.6,
+      "vc_harmonic_m2_s": 2465.7,
+      "dry_season_vc_harmonic_m2_s": 1306.9,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         3.72,
@@ -1820,6 +2716,20 @@
         1.86,
         3.09
       ],
+      "monthly_ws10m_ms": [
+        4.2,
+        4.27,
+        4.05,
+        3.59,
+        3.33,
+        3.19,
+        3.13,
+        3.02,
+        3.01,
+        2.98,
+        3.23,
+        3.78
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=33.8872, lon=35.5134)"
     },
@@ -1831,8 +2741,8 @@
       "elevation_m": 10.7,
       "wind_speed_ms": 6.98,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 5025.6,
-      "dry_season_vc_harmonic_m2_s": 3171.0,
+      "vc_harmonic_m2_s": 4967.6,
+      "dry_season_vc_harmonic_m2_s": 3167.3,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         2.19,
@@ -1848,6 +2758,20 @@
         5.3,
         2.75
       ],
+      "monthly_ws10m_ms": [
+        7.69,
+        7.77,
+        7.19,
+        7.07,
+        7.18,
+        7.71,
+        7.44,
+        6.52,
+        5.42,
+        5.91,
+        6.5,
+        7.37
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=14.0000, lon=-60.9832)"
     },
@@ -1859,8 +2783,8 @@
       "elevation_m": 152.5,
       "wind_speed_ms": 3.57,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2570.4,
-      "dry_season_vc_harmonic_m2_s": 1591.8,
+      "vc_harmonic_m2_s": 2542.7,
+      "dry_season_vc_harmonic_m2_s": 1587.3,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.73,
@@ -1876,6 +2800,20 @@
         1.88,
         1.76
       ],
+      "monthly_ws10m_ms": [
+        4.13,
+        3.99,
+        3.86,
+        3.52,
+        3.35,
+        3.16,
+        3.0,
+        3.01,
+        3.32,
+        3.66,
+        3.8,
+        4.1
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=54.6896, lon=25.2799)"
     },
@@ -1887,8 +2825,8 @@
       "elevation_m": 277.9,
       "wind_speed_ms": 4.1,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2952.0,
-      "dry_season_vc_harmonic_m2_s": 1696.8,
+      "vc_harmonic_m2_s": 2914.2,
+      "dry_season_vc_harmonic_m2_s": 1682.0,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         2.17,
@@ -1904,6 +2842,20 @@
         2.27,
         2.56
       ],
+      "monthly_ws10m_ms": [
+        4.82,
+        4.81,
+        4.56,
+        3.92,
+        3.82,
+        3.55,
+        3.64,
+        3.49,
+        3.64,
+        4.11,
+        4.2,
+        4.67
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=49.6100, lon=6.1296)"
     },
@@ -1915,8 +2867,8 @@
       "elevation_m": 42.6,
       "wind_speed_ms": 4.9,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3528.0,
-      "dry_season_vc_harmonic_m2_s": 1939.0,
+      "vc_harmonic_m2_s": 3470.5,
+      "dry_season_vc_harmonic_m2_s": 1927.3,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.89,
@@ -1932,6 +2884,20 @@
         2.48,
         2.02
       ],
+      "monthly_ws10m_ms": [
+        5.77,
+        5.36,
+        5.07,
+        4.59,
+        4.19,
+        4.25,
+        4.0,
+        4.18,
+        4.78,
+        5.26,
+        5.41,
+        5.98
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=56.9465, lon=24.1048)"
     },
@@ -1943,8 +2909,8 @@
       "elevation_m": 6.2,
       "wind_speed_ms": 5.3,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3816.0,
-      "dry_season_vc_harmonic_m2_s": 2480.8,
+      "vc_harmonic_m2_s": 3774.6,
+      "dry_season_vc_harmonic_m2_s": 2467.0,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         1.3,
@@ -1960,6 +2926,20 @@
         1.05,
         0.85
       ],
+      "monthly_ws10m_ms": [
+        5.83,
+        5.35,
+        5.02,
+        4.7,
+        4.56,
+        5.31,
+        5.3,
+        4.65,
+        4.89,
+        5.59,
+        5.95,
+        6.42
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=22.1667, lon=113.5500)"
     },
@@ -1971,8 +2951,8 @@
       "elevation_m": 100.7,
       "wind_speed_ms": 3.8,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2736.0,
-      "dry_season_vc_harmonic_m2_s": 1468.6,
+      "vc_harmonic_m2_s": 2723.6,
+      "dry_season_vc_harmonic_m2_s": 1467.1,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         2.12,
@@ -1988,6 +2968,20 @@
         3.27,
         2.17
       ],
+      "monthly_ws10m_ms": [
+        3.8,
+        4.07,
+        4.18,
+        4.21,
+        3.99,
+        3.64,
+        3.48,
+        3.37,
+        3.4,
+        3.59,
+        4.01,
+        3.92
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=33.9905, lon=-6.8704)"
     },
@@ -1999,8 +2993,8 @@
       "elevation_m": 455.5,
       "wind_speed_ms": 3.01,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2167.2,
-      "dry_season_vc_harmonic_m2_s": 1401.4,
+      "vc_harmonic_m2_s": 2144.0,
+      "dry_season_vc_harmonic_m2_s": 1399.0,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         10.63,
@@ -2016,6 +3010,20 @@
         3.01,
         5.81
       ],
+      "monthly_ws10m_ms": [
+        2.92,
+        2.81,
+        2.54,
+        2.51,
+        2.79,
+        3.21,
+        3.53,
+        3.27,
+        3.35,
+        3.35,
+        3.14,
+        2.74
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-20.4667, lon=45.7167)"
     },
@@ -2027,8 +3035,8 @@
       "elevation_m": 0.0,
       "wind_speed_ms": 4.73,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3405.6,
-      "dry_season_vc_harmonic_m2_s": 1863.4,
+      "vc_harmonic_m2_s": 3315.6,
+      "dry_season_vc_harmonic_m2_s": 1807.2,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         1.71,
@@ -2044,6 +3052,20 @@
         7.75,
         5.92
       ],
+      "monthly_ws10m_ms": [
+        5.21,
+        4.66,
+        3.44,
+        3.52,
+        5.78,
+        5.47,
+        4.99,
+        4.88,
+        5.11,
+        5.04,
+        3.97,
+        4.6
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=4.1742, lon=73.5109)"
     },
@@ -2055,8 +3077,8 @@
       "elevation_m": 2626.9,
       "wind_speed_ms": 1.97,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1418.4,
-      "dry_season_vc_harmonic_m2_s": 838.6,
+      "vc_harmonic_m2_s": 1405.0,
+      "dry_season_vc_harmonic_m2_s": 835.4,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.29,
@@ -2072,6 +3094,20 @@
         0.64,
         0.18
       ],
+      "monthly_ws10m_ms": [
+        2.04,
+        2.12,
+        2.3,
+        2.16,
+        1.94,
+        1.9,
+        1.64,
+        1.78,
+        1.92,
+        2.07,
+        1.9,
+        1.83
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=19.4270, lon=-99.1276)"
     },
@@ -2083,8 +3119,8 @@
       "elevation_m": 745.3,
       "wind_speed_ms": 2.54,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1828.8,
-      "dry_season_vc_harmonic_m2_s": 985.6,
+      "vc_harmonic_m2_s": 1815.9,
+      "dry_season_vc_harmonic_m2_s": 984.7,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         2.47,
@@ -2100,6 +3136,20 @@
         3.23,
         2.74
       ],
+      "monthly_ws10m_ms": [
+        2.72,
+        2.92,
+        2.94,
+        2.64,
+        2.48,
+        2.37,
+        2.42,
+        2.25,
+        2.33,
+        2.34,
+        2.46,
+        2.61
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=42.0024, lon=21.4361)"
     },
@@ -2111,8 +3161,8 @@
       "elevation_m": 4.4,
       "wind_speed_ms": 5.58,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4017.6,
-      "dry_season_vc_harmonic_m2_s": 1684.2,
+      "vc_harmonic_m2_s": 3839.5,
+      "dry_season_vc_harmonic_m2_s": 1682.5,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         2.39,
@@ -2128,6 +3178,20 @@
         3.18,
         2.65
       ],
+      "monthly_ws10m_ms": [
+        6.97,
+        7.02,
+        6.59,
+        5.92,
+        5.34,
+        4.18,
+        3.98,
+        3.87,
+        4.79,
+        5.01,
+        6.27,
+        7.16
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=35.9042, lon=14.5189)"
     },
@@ -2139,8 +3203,8 @@
       "elevation_m": 352.4,
       "wind_speed_ms": 3.17,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2282.4,
-      "dry_season_vc_harmonic_m2_s": 1146.6,
+      "vc_harmonic_m2_s": 2166.1,
+      "dry_season_vc_harmonic_m2_s": 1143.6,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         0.34,
@@ -2156,6 +3220,20 @@
         0.29,
         0.24
       ],
+      "monthly_ws10m_ms": [
+        2.67,
+        2.79,
+        2.86,
+        3.06,
+        3.41,
+        4.6,
+        4.67,
+        3.9,
+        2.91,
+        2.26,
+        2.39,
+        2.54
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=21.9140, lon=95.9562)"
     },
@@ -2167,8 +3245,8 @@
       "elevation_m": 1545.3,
       "wind_speed_ms": 4.0,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2880.0,
-      "dry_season_vc_harmonic_m2_s": 1495.2,
+      "vc_harmonic_m2_s": 2833.6,
+      "dry_season_vc_harmonic_m2_s": 1493.4,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.09,
@@ -2184,6 +3262,20 @@
         0.25,
         0.13
       ],
+      "monthly_ws10m_ms": [
+        3.43,
+        3.73,
+        4.41,
+        5.03,
+        5.07,
+        4.04,
+        3.56,
+        3.52,
+        3.93,
+        3.94,
+        3.82,
+        3.52
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=47.9129, lon=106.9370)"
     },
@@ -2195,8 +3287,8 @@
       "elevation_m": 63.6,
       "wind_speed_ms": 4.51,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3247.2,
-      "dry_season_vc_harmonic_m2_s": 1835.4,
+      "vc_harmonic_m2_s": 3211.7,
+      "dry_season_vc_harmonic_m2_s": 1828.8,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         4.92,
@@ -2212,6 +3304,20 @@
         3.28,
         3.95
       ],
+      "monthly_ws10m_ms": [
+        4.5,
+        4.25,
+        4.14,
+        4.04,
+        3.84,
+        4.08,
+        4.31,
+        4.72,
+        5.2,
+        5.2,
+        5.07,
+        4.71
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=-25.9664, lon=32.5713)"
     },
@@ -2223,8 +3329,8 @@
       "elevation_m": 2.1,
       "wind_speed_ms": 5.48,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3945.6,
-      "dry_season_vc_harmonic_m2_s": 2534.0,
+      "vc_harmonic_m2_s": 3904.4,
+      "dry_season_vc_harmonic_m2_s": 2524.0,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.06,
@@ -2240,6 +3346,20 @@
         0.08,
         0.0
       ],
+      "monthly_ws10m_ms": [
+        5.58,
+        5.72,
+        5.69,
+        6.26,
+        6.33,
+        5.76,
+        5.51,
+        4.97,
+        4.37,
+        4.87,
+        5.17,
+        5.51
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=18.2367, lon=-15.9824)"
     },
@@ -2251,8 +3371,8 @@
       "elevation_m": 30.1,
       "wind_speed_ms": 6.79,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4888.8,
-      "dry_season_vc_harmonic_m2_s": 3189.2,
+      "vc_harmonic_m2_s": 4842.8,
+      "dry_season_vc_harmonic_m2_s": 3185.7,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         4.12,
@@ -2268,6 +3388,20 @@
         0.98,
         1.42
       ],
+      "monthly_ws10m_ms": [
+        6.21,
+        6.14,
+        6.58,
+        6.7,
+        6.8,
+        7.81,
+        7.79,
+        7.75,
+        7.24,
+        6.67,
+        5.9,
+        5.92
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=-20.1605, lon=57.4977)"
     },
@@ -2279,8 +3413,8 @@
       "elevation_m": 231.9,
       "wind_speed_ms": 1.55,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1116.0,
-      "dry_season_vc_harmonic_m2_s": 621.6,
+      "vc_harmonic_m2_s": 1105.4,
+      "dry_season_vc_harmonic_m2_s": 620.1,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         6.64,
@@ -2296,6 +3430,20 @@
         10.46,
         8.47
       ],
+      "monthly_ws10m_ms": [
+        1.82,
+        1.8,
+        1.49,
+        1.3,
+        1.39,
+        1.48,
+        1.57,
+        1.6,
+        1.55,
+        1.51,
+        1.42,
+        1.66
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=3.1243, lon=101.6840)"
     },
@@ -2307,8 +3455,8 @@
       "elevation_m": 140.5,
       "wind_speed_ms": 5.3,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3816.0,
-      "dry_season_vc_harmonic_m2_s": 3031.0,
+      "vc_harmonic_m2_s": 3588.4,
+      "dry_season_vc_harmonic_m2_s": 3029.9,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.03,
@@ -2324,6 +3472,20 @@
         3.75,
         0.26
       ],
+      "monthly_ws10m_ms": [
+        7.1,
+        7.41,
+        7.14,
+        6.03,
+        4.64,
+        4.23,
+        5.18,
+        4.53,
+        3.55,
+        3.51,
+        4.5,
+        5.83
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=12.1475, lon=-86.2734)"
     },
@@ -2335,8 +3497,8 @@
       "elevation_m": -0.9,
       "wind_speed_ms": 5.56,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4003.2,
-      "dry_season_vc_harmonic_m2_s": 2261.0,
+      "vc_harmonic_m2_s": 3944.2,
+      "dry_season_vc_harmonic_m2_s": 2251.3,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         2.42,
@@ -2352,6 +3514,20 @@
         2.53,
         2.6
       ],
+      "monthly_ws10m_ms": [
+        6.68,
+        6.37,
+        5.89,
+        5.09,
+        5.17,
+        4.82,
+        4.71,
+        4.77,
+        5.06,
+        5.83,
+        5.93,
+        6.37
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=52.3738, lon=4.8910)"
     },
@@ -2363,7 +3539,7 @@
       "elevation_m": 258.7,
       "wind_speed_ms": 1.94,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1396.8,
+      "vc_harmonic_m2_s": 1391.4,
       "dry_season_vc_harmonic_m2_s": 826.0,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
@@ -2380,6 +3556,20 @@
         3.12,
         2.52
       ],
+      "monthly_ws10m_ms": [
+        2.08,
+        1.98,
+        1.97,
+        1.95,
+        1.94,
+        1.86,
+        1.75,
+        1.78,
+        1.99,
+        1.9,
+        1.97,
+        2.08
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=59.9138, lon=10.7387)"
     },
@@ -2391,8 +3581,8 @@
       "elevation_m": 1269.4,
       "wind_speed_ms": 2.13,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1533.6,
-      "dry_season_vc_harmonic_m2_s": 732.2,
+      "vc_harmonic_m2_s": 1488.1,
+      "dry_season_vc_harmonic_m2_s": 728.6,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.32,
@@ -2408,6 +3598,20 @@
         0.11,
         0.15
       ],
+      "monthly_ws10m_ms": [
+        1.92,
+        2.27,
+        2.58,
+        2.7,
+        2.5,
+        2.37,
+        2.3,
+        2.07,
+        1.83,
+        1.69,
+        1.64,
+        1.67
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=27.6939, lon=85.3157)"
     },
@@ -2419,8 +3623,8 @@
       "elevation_m": 70.6,
       "wind_speed_ms": 6.84,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4924.8,
-      "dry_season_vc_harmonic_m2_s": 2760.8,
+      "vc_harmonic_m2_s": 4911.9,
+      "dry_season_vc_harmonic_m2_s": 2758.5,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.66,
@@ -2436,6 +3640,20 @@
         2.13,
         2.21
       ],
+      "monthly_ws10m_ms": [
+        6.83,
+        6.52,
+        6.37,
+        6.3,
+        6.69,
+        6.88,
+        6.94,
+        6.73,
+        7.43,
+        7.29,
+        7.2,
+        6.88
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-41.2865, lon=174.7760)"
     },
@@ -2447,7 +3665,7 @@
       "elevation_m": 149.3,
       "wind_speed_ms": 2.61,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1879.2,
+      "vc_harmonic_m2_s": 1820.9,
       "dry_season_vc_harmonic_m2_s": 876.4,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
@@ -2464,6 +3682,20 @@
         0.67,
         0.25
       ],
+      "monthly_ws10m_ms": [
+        2.1,
+        2.39,
+        2.52,
+        2.79,
+        2.89,
+        3.28,
+        3.27,
+        3.18,
+        2.56,
+        2.08,
+        2.12,
+        2.08
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=30.5167, lon=72.8000)"
     },
@@ -2475,8 +3707,8 @@
       "elevation_m": 81.5,
       "wind_speed_ms": 4.56,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3283.2,
-      "dry_season_vc_harmonic_m2_s": 2961.0,
+      "vc_harmonic_m2_s": 2888.2,
+      "dry_season_vc_harmonic_m2_s": 2959.0,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.64,
@@ -2492,6 +3724,20 @@
         8.25,
         3.49
       ],
+      "monthly_ws10m_ms": [
+        6.8,
+        7.12,
+        7.23,
+        5.81,
+        3.74,
+        2.91,
+        3.25,
+        2.9,
+        2.69,
+        3.19,
+        3.9,
+        5.31
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=8.9943, lon=-79.5188)"
     },
@@ -2503,8 +3749,8 @@
       "elevation_m": 1194.8,
       "wind_speed_ms": 3.17,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2282.4,
-      "dry_season_vc_harmonic_m2_s": 1342.6,
+      "vc_harmonic_m2_s": 2273.5,
+      "dry_season_vc_harmonic_m2_s": 1335.7,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         0.09,
@@ -2520,6 +3766,20 @@
         0.06,
         0.1
       ],
+      "monthly_ws10m_ms": [
+        3.11,
+        2.88,
+        2.8,
+        2.91,
+        3.07,
+        3.21,
+        3.36,
+        3.42,
+        3.47,
+        3.37,
+        3.3,
+        3.17
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=-12.0931, lon=-77.0465)"
     },
@@ -2531,8 +3791,8 @@
       "elevation_m": 201.2,
       "wind_speed_ms": 2.83,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2037.6,
-      "dry_season_vc_harmonic_m2_s": 1331.4,
+      "vc_harmonic_m2_s": 1973.2,
+      "dry_season_vc_harmonic_m2_s": 1315.8,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         4.77,
@@ -2548,6 +3808,20 @@
         11.5,
         12.68
       ],
+      "monthly_ws10m_ms": [
+        3.57,
+        3.45,
+        3.2,
+        2.74,
+        2.2,
+        2.19,
+        2.4,
+        2.74,
+        2.29,
+        2.48,
+        3.11,
+        3.61
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=14.5515, lon=121.0350)"
     },
@@ -2559,7 +3833,7 @@
       "elevation_m": 457.2,
       "wind_speed_ms": 3.79,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2728.8,
+      "vc_harmonic_m2_s": 2663.7,
       "dry_season_vc_harmonic_m2_s": 1939.0,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
@@ -2576,6 +3850,20 @@
         2.33,
         3.51
       ],
+      "monthly_ws10m_ms": [
+        3.33,
+        3.35,
+        3.04,
+        3.13,
+        3.71,
+        4.12,
+        4.63,
+        4.62,
+        4.6,
+        4.17,
+        3.65,
+        3.12
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-9.4736, lon=147.1940)"
     },
@@ -2587,8 +3875,8 @@
       "elevation_m": 108.2,
       "wind_speed_ms": 4.38,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3153.6,
-      "dry_season_vc_harmonic_m2_s": 1971.2,
+      "vc_harmonic_m2_s": 3117.0,
+      "dry_season_vc_harmonic_m2_s": 1964.0,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.42,
@@ -2604,6 +3892,20 @@
         1.45,
         1.44
       ],
+      "monthly_ws10m_ms": [
+        5.14,
+        4.9,
+        4.88,
+        4.3,
+        4.08,
+        3.94,
+        3.75,
+        3.59,
+        4.01,
+        4.44,
+        4.66,
+        4.94
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=52.2600, lon=21.0200)"
     },
@@ -2615,8 +3917,8 @@
       "elevation_m": 23.9,
       "wind_speed_ms": 5.7,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4104.0,
-      "dry_season_vc_harmonic_m2_s": 2422.0,
+      "vc_harmonic_m2_s": 4085.0,
+      "dry_season_vc_harmonic_m2_s": 2419.3,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         2.09,
@@ -2632,6 +3934,20 @@
         3.07,
         2.08
       ],
+      "monthly_ws10m_ms": [
+        5.87,
+        6.01,
+        5.9,
+        5.68,
+        5.68,
+        5.64,
+        6.04,
+        5.62,
+        4.82,
+        5.21,
+        5.86,
+        6.03
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=38.7072, lon=-9.1355)"
     },
@@ -2643,8 +3959,8 @@
       "elevation_m": 99.8,
       "wind_speed_ms": 3.83,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2757.6,
-      "dry_season_vc_harmonic_m2_s": 1818.6,
+      "vc_harmonic_m2_s": 2726.4,
+      "dry_season_vc_harmonic_m2_s": 1816.2,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         4.06,
@@ -2660,6 +3976,20 @@
         6.35,
         5.78
       ],
+      "monthly_ws10m_ms": [
+        3.42,
+        3.38,
+        3.27,
+        3.45,
+        3.68,
+        3.87,
+        4.12,
+        4.49,
+        4.38,
+        4.31,
+        3.99,
+        3.59
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-25.3005, lon=-57.6362)"
     },
@@ -2671,8 +4001,8 @@
       "elevation_m": 63.0,
       "wind_speed_ms": 5.34,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3844.8,
-      "dry_season_vc_harmonic_m2_s": 2429.0,
+      "vc_harmonic_m2_s": 3826.2,
+      "dry_season_vc_harmonic_m2_s": 2425.5,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         6.12,
@@ -2688,6 +4018,20 @@
         3.78,
         7.13
       ],
+      "monthly_ws10m_ms": [
+        5.32,
+        5.38,
+        4.78,
+        4.76,
+        5.18,
+        5.58,
+        5.79,
+        5.51,
+        6.05,
+        5.58,
+        5.22,
+        4.94
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-17.5350, lon=-149.5700)"
     },
@@ -2699,8 +4043,8 @@
       "elevation_m": 21.1,
       "wind_speed_ms": 4.31,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3103.2,
-      "dry_season_vc_harmonic_m2_s": 1834.0,
+      "vc_harmonic_m2_s": 3046.3,
+      "dry_season_vc_harmonic_m2_s": 1779.5,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.2,
@@ -2716,6 +4060,20 @@
         0.32,
         0.28
       ],
+      "monthly_ws10m_ms": [
+        4.63,
+        4.85,
+        4.7,
+        4.41,
+        4.46,
+        5.21,
+        4.47,
+        3.51,
+        3.42,
+        3.36,
+        4.21,
+        4.5
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=25.2948, lon=51.5082)"
     },
@@ -2727,8 +4085,8 @@
       "elevation_m": 76.7,
       "wind_speed_ms": 3.31,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2383.2,
-      "dry_season_vc_harmonic_m2_s": 1544.2,
+      "vc_harmonic_m2_s": 2357.5,
+      "dry_season_vc_harmonic_m2_s": 1534.0,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.42,
@@ -2744,6 +4102,20 @@
         1.41,
         1.55
       ],
+      "monthly_ws10m_ms": [
+        3.54,
+        3.83,
+        3.93,
+        3.63,
+        3.15,
+        2.84,
+        2.76,
+        2.89,
+        3.27,
+        3.24,
+        3.27,
+        3.41
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=44.4479, lon=26.0979)"
     },
@@ -2755,8 +4127,8 @@
       "elevation_m": 614.5,
       "wind_speed_ms": 3.91,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2815.2,
-      "dry_season_vc_harmonic_m2_s": 1773.8,
+      "vc_harmonic_m2_s": 2790.4,
+      "dry_season_vc_harmonic_m2_s": 1769.7,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.18,
@@ -2772,6 +4144,20 @@
         0.23,
         0.2
       ],
+      "monthly_ws10m_ms": [
+        3.83,
+        4.12,
+        4.17,
+        4.29,
+        3.92,
+        4.35,
+        4.38,
+        3.94,
+        3.43,
+        3.3,
+        3.59,
+        3.58
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=24.6748, lon=46.6977)"
     },
@@ -2783,8 +4169,8 @@
       "elevation_m": 0.3,
       "wind_speed_ms": 5.27,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3794.4,
-      "dry_season_vc_harmonic_m2_s": 2483.6,
+      "vc_harmonic_m2_s": 3689.5,
+      "dry_season_vc_harmonic_m2_s": 2477.6,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.34,
@@ -2800,6 +4186,20 @@
         0.31,
         0.41
       ],
+      "monthly_ws10m_ms": [
+        6.15,
+        6.4,
+        6.09,
+        6.14,
+        5.51,
+        4.79,
+        4.6,
+        4.46,
+        3.83,
+        4.07,
+        5.32,
+        5.91
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=14.7247, lon=-17.4734)"
     },
@@ -2811,8 +4211,8 @@
       "elevation_m": 25.8,
       "wind_speed_ms": 2.8,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2016.0,
-      "dry_season_vc_harmonic_m2_s": 1282.4,
+      "vc_harmonic_m2_s": 1949.8,
+      "dry_season_vc_harmonic_m2_s": 1254.9,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         7.57,
@@ -2828,6 +4228,20 @@
         9.44,
         9.69
       ],
+      "monthly_ws10m_ms": [
+        3.71,
+        3.71,
+        2.8,
+        2.1,
+        2.25,
+        2.65,
+        2.93,
+        3.07,
+        2.72,
+        2.26,
+        2.24,
+        3.19
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=1.2894, lon=103.8500)"
     },
@@ -2839,8 +4253,8 @@
       "elevation_m": 259.6,
       "wind_speed_ms": 4.54,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3268.8,
-      "dry_season_vc_harmonic_m2_s": 2497.6,
+      "vc_harmonic_m2_s": 3137.7,
+      "dry_season_vc_harmonic_m2_s": 2495.3,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         8.48,
@@ -2856,6 +4270,20 @@
         5.55,
         7.14
       ],
+      "monthly_ws10m_ms": [
+        3.83,
+        4.27,
+        3.78,
+        3.46,
+        4.07,
+        5.21,
+        6.15,
+        5.98,
+        5.71,
+        4.76,
+        3.89,
+        3.39
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-9.4268, lon=159.9490)"
     },
@@ -2867,8 +4295,8 @@
       "elevation_m": 272.1,
       "wind_speed_ms": 3.55,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2556.0,
-      "dry_season_vc_harmonic_m2_s": 1899.8,
+      "vc_harmonic_m2_s": 2417.2,
+      "dry_season_vc_harmonic_m2_s": 1890.6,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.13,
@@ -2884,6 +4312,20 @@
         1.6,
         0.31
       ],
+      "monthly_ws10m_ms": [
+        4.98,
+        4.31,
+        4.28,
+        3.6,
+        3.05,
+        2.71,
+        2.56,
+        2.52,
+        2.6,
+        3.23,
+        4.34,
+        4.52
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=13.7034, lon=-89.2073)"
     },
@@ -2895,8 +4337,8 @@
       "elevation_m": 3.9,
       "wind_speed_ms": 3.45,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2484.0,
-      "dry_season_vc_harmonic_m2_s": 1426.6,
+      "vc_harmonic_m2_s": 2442.7,
+      "dry_season_vc_harmonic_m2_s": 1422.7,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         4.57,
@@ -2912,6 +4354,20 @@
         2.7,
         5.32
       ],
+      "monthly_ws10m_ms": [
+        3.88,
+        4.08,
+        4.05,
+        3.81,
+        3.39,
+        2.93,
+        2.69,
+        2.8,
+        3.15,
+        3.5,
+        3.54,
+        3.65
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=5.8232, lon=-55.1679)"
     },
@@ -2923,8 +4379,8 @@
       "elevation_m": 162.2,
       "wind_speed_ms": 4.22,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3038.4,
-      "dry_season_vc_harmonic_m2_s": 1916.6,
+      "vc_harmonic_m2_s": 3020.5,
+      "dry_season_vc_harmonic_m2_s": 1913.0,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.3,
@@ -2940,6 +4396,20 @@
         1.44,
         1.31
       ],
+      "monthly_ws10m_ms": [
+        4.53,
+        4.82,
+        4.69,
+        4.34,
+        4.34,
+        3.93,
+        3.91,
+        3.55,
+        3.94,
+        3.99,
+        4.32,
+        4.34
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=48.1484, lon=17.1073)"
     },
@@ -2951,8 +4421,8 @@
       "elevation_m": 597.5,
       "wind_speed_ms": 1.83,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1317.6,
-      "dry_season_vc_harmonic_m2_s": 875.0,
+      "vc_harmonic_m2_s": 1286.8,
+      "dry_season_vc_harmonic_m2_s": 872.4,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.94,
@@ -2968,6 +4438,20 @@
         3.62,
         2.73
       ],
+      "monthly_ws10m_ms": [
+        2.07,
+        2.32,
+        2.23,
+        1.95,
+        1.71,
+        1.5,
+        1.45,
+        1.49,
+        1.64,
+        1.76,
+        1.84,
+        1.98
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=46.0546, lon=14.5044)"
     },
@@ -2979,8 +4463,8 @@
       "elevation_m": 26.6,
       "wind_speed_ms": 2.74,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1972.8,
-      "dry_season_vc_harmonic_m2_s": 1159.2,
+      "vc_harmonic_m2_s": 1965.3,
+      "dry_season_vc_harmonic_m2_s": 1159.1,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.5,
@@ -2996,6 +4480,20 @@
         2.03,
         1.74
       ],
+      "monthly_ws10m_ms": [
+        2.94,
+        2.77,
+        2.79,
+        2.72,
+        2.58,
+        2.55,
+        2.46,
+        2.54,
+        2.84,
+        2.87,
+        2.86,
+        2.95
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=59.3327, lon=18.0645)"
     },
@@ -3007,8 +4505,8 @@
       "elevation_m": 1072.0,
       "wind_speed_ms": 3.44,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2476.8,
-      "dry_season_vc_harmonic_m2_s": 1446.2,
+      "vc_harmonic_m2_s": 2454.6,
+      "dry_season_vc_harmonic_m2_s": 1440.5,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         2.22,
@@ -3024,6 +4522,20 @@
         1.15,
         1.83
       ],
+      "monthly_ws10m_ms": [
+        3.66,
+        3.85,
+        3.86,
+        3.7,
+        3.64,
+        3.65,
+        3.53,
+        3.15,
+        3.04,
+        2.93,
+        3.02,
+        3.26
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=33.5146, lon=36.3119)"
     },
@@ -3035,8 +4547,8 @@
       "elevation_m": 8.0,
       "wind_speed_ms": 3.42,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2462.4,
-      "dry_season_vc_harmonic_m2_s": 1419.6,
+      "vc_harmonic_m2_s": 2436.5,
+      "dry_season_vc_harmonic_m2_s": 1415.6,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.68,
@@ -3052,6 +4564,20 @@
         1.63,
         0.33
       ],
+      "monthly_ws10m_ms": [
+        3.13,
+        3.51,
+        3.82,
+        3.56,
+        3.4,
+        3.73,
+        3.8,
+        3.72,
+        3.02,
+        2.65,
+        3.22,
+        3.5
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=13.7308, lon=100.5210)"
     },
@@ -3063,8 +4589,8 @@
       "elevation_m": 1326.7,
       "wind_speed_ms": 2.38,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1713.6,
-      "dry_season_vc_harmonic_m2_s": 1174.6,
+      "vc_harmonic_m2_s": 1684.2,
+      "dry_season_vc_harmonic_m2_s": 1172.6,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         1.15,
@@ -3080,6 +4606,20 @@
         1.11,
         1.14
       ],
+      "monthly_ws10m_ms": [
+        2.03,
+        2.17,
+        2.2,
+        2.23,
+        2.4,
+        2.77,
+        2.9,
+        2.85,
+        2.64,
+        2.28,
+        2.04,
+        2.03
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=38.5878, lon=68.7864)"
     },
@@ -3091,8 +4631,8 @@
       "elevation_m": 2.3,
       "wind_speed_ms": 6.41,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4615.2,
-      "dry_season_vc_harmonic_m2_s": 2742.6,
+      "vc_harmonic_m2_s": 4613.0,
+      "dry_season_vc_harmonic_m2_s": 2742.4,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         6.36,
@@ -3108,6 +4648,20 @@
         3.69,
         3.72
       ],
+      "monthly_ws10m_ms": [
+        6.22,
+        6.22,
+        5.96,
+        6.68,
+        6.41,
+        6.74,
+        6.6,
+        6.45,
+        6.54,
+        6.5,
+        6.13,
+        6.53
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-21.1360, lon=-175.2160)"
     },
@@ -3119,8 +4673,8 @@
       "elevation_m": 86.5,
       "wind_speed_ms": 6.05,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4356.0,
-      "dry_season_vc_harmonic_m2_s": 2963.8,
+      "vc_harmonic_m2_s": 4242.2,
+      "dry_season_vc_harmonic_m2_s": 2963.0,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         3.23,
@@ -3136,6 +4690,20 @@
         7.09,
         5.73
       ],
+      "monthly_ws10m_ms": [
+        6.46,
+        6.92,
+        7.04,
+        7.21,
+        7.19,
+        6.66,
+        5.59,
+        4.72,
+        4.61,
+        4.86,
+        5.27,
+        6.09
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=10.6596, lon=-61.4789)"
     },
@@ -3147,8 +4715,8 @@
       "elevation_m": 54.5,
       "wind_speed_ms": 4.73,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3405.6,
-      "dry_season_vc_harmonic_m2_s": 1806.0,
+      "vc_harmonic_m2_s": 3381.6,
+      "dry_season_vc_harmonic_m2_s": 1804.0,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         2.05,
@@ -3164,6 +4732,20 @@
         1.91,
         2.14
       ],
+      "monthly_ws10m_ms": [
+        5.27,
+        5.25,
+        5.18,
+        4.85,
+        4.85,
+        4.34,
+        4.45,
+        4.11,
+        4.17,
+        4.31,
+        4.89,
+        5.14
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=36.7899, lon=10.2100)"
     },
@@ -3175,8 +4757,8 @@
       "elevation_m": 1037.1,
       "wind_speed_ms": 3.44,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2476.8,
-      "dry_season_vc_harmonic_m2_s": 1440.6,
+      "vc_harmonic_m2_s": 2466.4,
+      "dry_season_vc_harmonic_m2_s": 1438.1,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         1.46,
@@ -3192,6 +4774,20 @@
         0.97,
         1.42
       ],
+      "monthly_ws10m_ms": [
+        3.68,
+        3.93,
+        3.88,
+        3.42,
+        3.1,
+        3.19,
+        3.54,
+        3.52,
+        3.23,
+        3.19,
+        3.24,
+        3.42
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=39.7153, lon=32.3606)"
     },
@@ -3203,8 +4799,8 @@
       "elevation_m": 1146.8,
       "wind_speed_ms": 2.33,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1677.6,
-      "dry_season_vc_harmonic_m2_s": 1115.8,
+      "vc_harmonic_m2_s": 1655.0,
+      "dry_season_vc_harmonic_m2_s": 1109.2,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         2.1,
@@ -3220,6 +4816,20 @@
         5.52,
         3.73
       ],
+      "monthly_ws10m_ms": [
+        2.38,
+        2.5,
+        2.37,
+        2.24,
+        2.54,
+        2.75,
+        2.84,
+        2.29,
+        1.99,
+        1.93,
+        1.95,
+        2.21
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=0.3143, lon=32.5729)"
     },
@@ -3231,8 +4841,8 @@
       "elevation_m": 128.7,
       "wind_speed_ms": 4.24,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3052.8,
-      "dry_season_vc_harmonic_m2_s": 1951.6,
+      "vc_harmonic_m2_s": 3027.9,
+      "dry_season_vc_harmonic_m2_s": 1946.7,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         1.4,
@@ -3248,6 +4858,20 @@
         1.5,
         1.62
       ],
+      "monthly_ws10m_ms": [
+        4.7,
+        4.66,
+        4.9,
+        4.34,
+        4.02,
+        3.96,
+        3.54,
+        3.61,
+        3.99,
+        4.23,
+        4.39,
+        4.63
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=50.4536, lon=30.5038)"
     },
@@ -3259,8 +4883,8 @@
       "elevation_m": 9.9,
       "wind_speed_ms": 5.6,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4032.0,
-      "dry_season_vc_harmonic_m2_s": 2315.6,
+      "vc_harmonic_m2_s": 4028.5,
+      "dry_season_vc_harmonic_m2_s": 2313.9,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         3.29,
@@ -3276,6 +4900,20 @@
         3.2,
         2.77
       ],
+      "monthly_ws10m_ms": [
+        5.67,
+        5.63,
+        5.53,
+        5.49,
+        5.34,
+        5.45,
+        5.49,
+        5.49,
+        5.8,
+        5.73,
+        5.86,
+        5.71
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-34.8941, lon=-56.0675)"
     },
@@ -3287,8 +4925,8 @@
       "elevation_m": 70.8,
       "wind_speed_ms": 3.97,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2858.4,
-      "dry_season_vc_harmonic_m2_s": 1904.0,
+      "vc_harmonic_m2_s": 2783.6,
+      "dry_season_vc_harmonic_m2_s": 1899.5,
       "dry_season_burn_intensity_mult": 1.0,
       "monthly_precip_mm_day": [
         2.16,
@@ -3304,6 +4942,20 @@
         2.67,
         3.06
       ],
+      "monthly_ws10m_ms": [
+        4.65,
+        4.72,
+        4.76,
+        4.52,
+        3.74,
+        3.34,
+        2.98,
+        2.96,
+        3.49,
+        4.0,
+        4.23,
+        4.3
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=38.8895, lon=-77.0320)"
     },
@@ -3315,8 +4967,8 @@
       "elevation_m": 28.2,
       "wind_speed_ms": 6.83,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4917.6,
-      "dry_season_vc_harmonic_m2_s": 3073.0,
+      "vc_harmonic_m2_s": 4850.7,
+      "dry_season_vc_harmonic_m2_s": 3068.7,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         0.88,
@@ -3332,6 +4984,20 @@
         2.97,
         1.39
       ],
+      "monthly_ws10m_ms": [
+        7.58,
+        7.7,
+        7.2,
+        7.05,
+        7.15,
+        7.55,
+        7.07,
+        6.1,
+        5.24,
+        5.74,
+        6.33,
+        7.25
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=13.2035, lon=-61.2653)"
     },
@@ -3343,8 +5009,8 @@
       "elevation_m": 2.7,
       "wind_speed_ms": 6.29,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4528.8,
-      "dry_season_vc_harmonic_m2_s": 2751.0,
+      "vc_harmonic_m2_s": 4493.1,
+      "dry_season_vc_harmonic_m2_s": 2746.4,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         0.74,
@@ -3360,6 +5026,20 @@
         2.91,
         1.28
       ],
+      "monthly_ws10m_ms": [
+        6.69,
+        6.78,
+        6.18,
+        6.0,
+        6.2,
+        6.48,
+        7.14,
+        6.55,
+        5.29,
+        5.42,
+        5.88,
+        6.87
+      ],
       "ipcc_zone": "tropical_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=18.4314, lon=-64.6231)"
     },
@@ -3371,8 +5051,8 @@
       "elevation_m": 87.7,
       "wind_speed_ms": 2.63,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 1893.6,
-      "dry_season_vc_harmonic_m2_s": 1171.8,
+      "vc_harmonic_m2_s": 1872.6,
+      "dry_season_vc_harmonic_m2_s": 1166.7,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         1.03,
@@ -3388,6 +5068,20 @@
         1.74,
         0.81
       ],
+      "monthly_ws10m_ms": [
+        2.71,
+        3.05,
+        3.12,
+        3.04,
+        2.75,
+        2.32,
+        2.33,
+        2.17,
+        2.39,
+        2.58,
+        2.54,
+        2.61
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=21.0069, lon=105.8250)"
     },
@@ -3399,8 +5093,8 @@
       "elevation_m": 8.7,
       "wind_speed_ms": 6.58,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 4737.6,
-      "dry_season_vc_harmonic_m2_s": 2975.0,
+      "vc_harmonic_m2_s": 4696.5,
+      "dry_season_vc_harmonic_m2_s": 2974.5,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         6.35,
@@ -3416,6 +5110,20 @@
         3.66,
         4.48
       ],
+      "monthly_ws10m_ms": [
+        5.64,
+        5.86,
+        5.7,
+        6.4,
+        6.68,
+        7.48,
+        7.21,
+        7.04,
+        7.0,
+        7.02,
+        6.77,
+        6.14
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-17.7404, lon=168.3210)"
     },
@@ -3427,8 +5135,8 @@
       "elevation_m": 63.0,
       "wind_speed_ms": 5.18,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 3729.6,
-      "dry_season_vc_harmonic_m2_s": 2599.8,
+      "vc_harmonic_m2_s": 3644.2,
+      "dry_season_vc_harmonic_m2_s": 2599.7,
       "dry_season_burn_intensity_mult": 1.2,
       "monthly_precip_mm_day": [
         8.33,
@@ -3444,6 +5152,20 @@
         7.09,
         7.39
       ],
+      "monthly_ws10m_ms": [
+        4.65,
+        4.72,
+        3.98,
+        4.27,
+        4.96,
+        6.15,
+        6.24,
+        6.18,
+        6.25,
+        5.52,
+        4.7,
+        4.58
+      ],
       "ipcc_zone": "tropical_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-13.8314, lon=-171.7520)"
     },
@@ -3455,8 +5177,8 @@
       "elevation_m": 2320.0,
       "wind_speed_ms": 3.24,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2332.8,
-      "dry_season_vc_harmonic_m2_s": 1250.2,
+      "vc_harmonic_m2_s": 2238.3,
+      "dry_season_vc_harmonic_m2_s": 1196.4,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         0.02,
@@ -3472,6 +5194,20 @@
         0.05,
         0.07
       ],
+      "monthly_ws10m_ms": [
+        2.38,
+        2.66,
+        2.74,
+        2.79,
+        3.41,
+        3.89,
+        4.19,
+        4.07,
+        3.98,
+        3.46,
+        2.76,
+        2.48
+      ],
       "ipcc_zone": "temperate_boreal_dry",
       "source": "NASA POWER MERRA-2 Climatology (lat=15.3520, lon=44.2075)"
     },
@@ -3483,8 +5219,8 @@
       "elevation_m": 1198.6,
       "wind_speed_ms": 3.13,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2253.6,
-      "dry_season_vc_harmonic_m2_s": 1358.0,
+      "vc_harmonic_m2_s": 2217.8,
+      "dry_season_vc_harmonic_m2_s": 1352.2,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         3.72,
@@ -3500,6 +5236,20 @@
         2.64,
         3.6
       ],
+      "monthly_ws10m_ms": [
+        2.84,
+        2.76,
+        2.66,
+        2.68,
+        2.78,
+        3.07,
+        3.09,
+        3.54,
+        3.76,
+        3.81,
+        3.49,
+        3.07
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-25.7460, lon=28.1871)"
     },
@@ -3511,8 +5261,8 @@
       "elevation_m": 1432.6,
       "wind_speed_ms": 3.76,
       "mixing_height_m": 720.0,
-      "vc_harmonic_m2_s": 2707.2,
-      "dry_season_vc_harmonic_m2_s": 1691.2,
+      "vc_harmonic_m2_s": 2668.7,
+      "dry_season_vc_harmonic_m2_s": 1674.2,
       "dry_season_burn_intensity_mult": 1.8,
       "monthly_precip_mm_day": [
         5.8,
@@ -3528,9 +5278,23 @@
         3.14,
         6.28
       ],
+      "monthly_ws10m_ms": [
+        3.37,
+        3.34,
+        3.51,
+        3.55,
+        3.32,
+        3.58,
+        3.87,
+        3.93,
+        4.57,
+        4.63,
+        4.03,
+        3.35
+      ],
       "ipcc_zone": "temperate_boreal_wet",
       "source": "NASA POWER MERRA-2 Climatology (lat=-17.8312, lon=31.0672)"
     }
   },
-  "payload_sha256": "eb8ff2092001eeceb6a18797c295eb2fbfdc5e760f4271a77f1b25af618cf513"
+  "payload_sha256": "228823f57c7f07bf58922853c45159a5728d0bff7e2ad2df9b4ef6267df8c7fb"
 }

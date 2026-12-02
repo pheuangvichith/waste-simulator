@@ -1,4 +1,6 @@
-# Data & Model Card: Cross-Regional Waste Density & Waste-Sector Emission Simulator (`v1.7-ds-hardened`)
+# Data & Model Card: Legacy Cross-Sectional Baseline (`v1.7-ds-hardened` / `v2.1` Audit-Aligned)
+
+> **Note:** For the **Primary Closed-Loop Dynamic Physical Model (`v2.0`)**, see [MODEL_CARD_V2.md](ds-pipeline/waste_model/MODEL_CARD_V2.md). This document describes the companion cross-sectional `Ridge (alpha=2.0)` + `K-Means` benchmark preserved in `web-simulator/src/data/model_artifacts.json`.
 
 ## 1. Model Identity & Purpose
 - **System Name:** Cross-Regional Waste Density & Waste-Sector Emission Simulator
@@ -30,9 +32,9 @@
 | **Primary `Ridge (alpha=2.0)` CV `R² (log1p)` (`5×10`)** | **`0.7761 ± 0.0642`** | Strong multiplicative rank/order fit across orders of magnitude (`N = 126`). |
 | **Primary Raw-Scale CV `R²` / `MAPE` / `Median APE`** | Fold-mean `-1.7577` (pooled `+0.0136`) / `106.4%` / **`42.7%`** (`RMSE 367.14`) | Right-tail heteroscedasticity and microstate leverage (`SGP`, `HKG`, `MAC`) skew raw squared error; individual point estimates carry substantial relative uncertainty (`~42%` median APE). |
 | **Retransformation Bias & GLM Benchmark (`5×10` Nested CV)** | Duan `1.2161 ± 0.0179` (`log1p R² 0.7598`, pooled orig `-0.1781`); Gamma `0.7091` (`orig -1.0576`); Tweedie `0.4223` (`orig -5.9602`) | On non-microstates (`n=112`), Duan improves pooled `R²_orig` (`0.5084 → 0.5979`); across all 126 countries, `Q4` residual heteroscedasticity (`MAC`) degrades pooled `R²_orig`, so conditional median (`expm1`) stays primary for Vientiane curves calibrated at `t=0`. |
-| **Area-Decoupled Check (Nested `RidgeCV`, `log Total GHG ~ log Total MSW + mgmt4`)** | **`0.8401 ± 0.0536`** | Confirms zero shared-denominator illusion (`r = 0.9094`). |
+| **Area-Decoupled Check (Nested `RidgeCV`, `log Total GHG ~ log Total MSW + mgmt4`)** | **`0.8401 ± 0.0536`** | Reduces concern about shared-denominator coupling (`r = 0.9094`; partial `r` controlling for `log1p(Area)` = `0.7926`; non-microstate `r = 0.8564`). |
 | **Confounder Checks (`11` Nested Specs)** | `+ Income 0.7821` / `+ GDP 0.7841` / `+ Full 0.7832` | `pct_controlled` stays strongly negative (`-0.2921` / `-0.2908` full), while `collection_rate` attenuates `59.9%` (`+0.2436 → +0.0977`) under Income and `72.9%` (`+0.0659`) under `log1p(GDP)+DisposalOnly+WhereMissing+Vintage`. Mass-normalized `GHG/ton` yields `0.1307`, confirming non-causal limits. |
-| **Global Empirical Critical Benchmark (`K-Means k=3`)** | **`29.40 [19.71–41.43]`** | Cluster 2 median (`Silhouette = 0.3277`, 80% subsample `ARI = 0.8029`); treat as empirical benchmark rather than fixed planetary threshold. |
+| **Global Empirical Reference (`K-Means k=3`)** | **`29.40 [19.71–41.43]`** | Cluster 2 (`High-Stress`) median (`Silhouette = 0.3277`, 80% subsample `ARI = 0.8029`); stored as `empirical_critical_reference` / `tipping_point_value` — treat as empirical reference benchmark (not an exogenous planetary threshold). |
 | **Leave-Laos-Out (`2017–2019` / `2024`)** | `1.25%` / **`22.07%`** | Close baseline match (`0.6468` vs `0.6388`), widening under EDGAR 2024 temporal drift (`0.6468` vs `0.8300`). |
 | **10-Peer Leave-One-Country-Out Range** | `1.3%` (`LAO`) – `305.4%` (`IND`) | Shows real country-level spread (`PHL 4.2%`, `THA 23.9%`, `KHM 28.1%`, `VNM 58.1%`, `SGP 69.4%`, `JPN 71.4%`, `IDN 131.3%`). |
 | **Out-of-Fold Temporal Drift (`5×10`, `2018 → 2022 → 2024`)** | `0.7773 → 0.7453 → 0.7292` | Stable multi-year out-of-fold ranking generalization across `N = 126`. |

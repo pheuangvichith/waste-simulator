@@ -24,11 +24,11 @@
 | `selected_model` | Object | Active Ridge model (`alpha: 2.0`, `target_transform: "log1p"`, `features[5]`, `intercept`, `scaler_mean`, `scaler_std`, `coefficients`, `feature_importance`) |
 | `air_pollutants_ef` | Object | Open-burning EFs (`kg_per_kg_burned`: `pm25: 0.0098`, `pm10: 0.0119`, `bc: 0.00065`, `co: 0.038`; `dry_season_peak_multiplier: 2.0`) |
 | `legacy_decay_config` | Object | IPCC FOD params (`spin_up_years: 100`, `organic_fast_share: 0.64`, `paper_slow_share: 0.07`, `half_life_fast_yrs: 4.0`, `half_life_slow_yrs: 12.0`, `ridge_equilibrium_weight: 0.65`, `fod_legacy_weight: 0.35`, `ramp_years: 5`) |
-| `open_burning_pm25_engine` | Object | Bottom-up Wiedinmyer (2014) PM2.5 physical layer (`laos_physics_validation`: `3.8102` vs `3.7474`), `pm25_reference_high_benchmark: 29.892` (EDGAR PHL), `pm25_reference_phl_physics_kg_km2_yr: 112.505` (same EF scale), `accounting_note`, `asean_edgar_reference[6]` |
+| `open_burning_pm25_engine` | Object | Bottom-up Wiedinmyer (2014) PM2.5 physical layer (`laos_physics_validation`: `3.8102` vs `3.7474` = `1.68%` single-country consistency check), `pm25_reference_high_benchmark: 29.892` (EDGAR PHL), `pm25_reference_phl_physics_kg_km2_yr: 112.505` (same EF scale), `accounting_note` (`~5.25x` global median; `3.8x–36.9x` ASEAN), `asean_edgar_reference[6]` |
 | `pm25_regression_diagnostic` | Object | Honest negative diagnostic (`status: "rejected_for_extrapolation_documented_transparently"`, Ridge CV $R^2 = -0.1362$) for the Model Transparency drawer |
-| `benchmarks` | Object | `tipping_point_value: 29.398`, `early_warning_value: 17.122`, `clusters[3]` (`0 Best-Case`, `1 Transition`, `2 Critical`), `regional_summary[8]` (7 WB regions + `ASEAN_PEERS`), `countries[126]` (`pca_x`, `pca_y`, `cluster_id`, `waste_density`, `actual_emission`, `predicted_emission`, `physics_pm25`, etc.) |
+| `benchmarks` | Object | `empirical_critical_reference` / `tipping_point_value: 29.398`, `early_warning_value: 17.122`, `clusters[3]` (`0 High-Control`, `1 Low-Density`, `2 High-Stress`), `regional_summary[8]` (7 WB regions + `ASEAN_PEERS`), `countries[126]` (`pca_x`, `pca_y`, `cluster_id`, `waste_density`, `actual_emission`, `predicted_emission`, `physics_pm25`, etc.) |
 | `scenarios_presets` | Object | `low` (`Policy Action`), `mid` (`Vientiane BAU`), `high` (`Urban Stress`) with `growth_rate`, `per_capita_growth`, `ramp_years`, `collection_rate`, `pct_open_burn`, `pct_open_dump`, `pct_landfill`, `pct_controlled` |
-| `laos_validation` | Object | Laos country proof (`solid_waste_ghg`: actual `0.6388` vs LLO pred `0.6468` = `1.25%` error; `open_burning_pm25_physics`: `3.7474` vs `3.8102` = `1.68%` error) |
+| `laos_validation` | Object | Laos country check (`solid_waste_ghg`: actual `0.6388` vs LLO pred `0.6468` = `1.25%` error; `open_burning_pm25_physics`: `3.7474` vs `3.8102` = `1.68%` single-country consistency check) |
 | `vientiane_baseline` | Object | Baseline city state (`population: 997000`, `administrative_area_km2: 3920.0`, `waste_density_kg_km2_day: 162.5`, `collection_rate: 0.48`, `pct_open_burn: 0.236`, `pct_open_dump: 0.2`, `pct_landfill: 0.5`, `pct_controlled: 0.1`, `composition`, `scenario_projections`) |
 | `vientiane_spatial_presets` | Object | **Dual Spatial Views:** `.prefecture` (`3,920 km2`, `997,000` pop, `base_waste_density_kg_km2_day: 162.5`) and `.urban_core` (`348 km2`, `380,000` pop, `base_waste_density_kg_km2_day: 697.65`) — each contains precomputed `scenario_projections.{low,mid,high}` (`trajectory[0..15]`) |
 | `social_impact_comparison` | Object | 15-Year Social Co-Benefits (`Policy Action` vs `BAU`) for `.prefecture` and `.urban_core` (`years_bought_back`, `ghg_avoided_15yr_tons`, `equivalent_cars_removed_per_yr`, `pm25_avoided_15yr_tons`, `uncollected_waste_avoided_15yr_tons`) |
@@ -143,7 +143,7 @@ export function simulateV2Trajectory({
     // Compounded waste generation density
     const wd = baseWasteDensity * Math.pow(1 + growthRate, t) * Math.pow(1 + perCapitaGrowth, t);
     const wNet = wd * (1 - st.collection_rate);
-    cumUncollected += (365 * wNet) / 1000; // tons / km2
+    if (t > 0) cumUncollected += (365 * wNet) / 1000; // tons / km2
 
     // IPCC FOD legacy update
     const dT = (365 * wd * Math.min(st.pct_landfill + st.pct_open_dump, 1.0)) / 1000;
@@ -163,7 +163,7 @@ export function simulateV2Trajectory({
     });
     if (ghg0 === null) ghg0 = ghgRidge;
     const ghgLegacy = cfg.ridge_equilibrium_weight * ghgRidge + cfg.fod_legacy_weight * (ghg0 * legacyIdx);
-    cumGhg += ghgLegacy;
+    if (t > 0) cumGhg += ghgLegacy;
 
     // Multi-pollutant open-burning air layer
     const burnedKgKm2Yr = 365 * wd * st.pct_open_burn;
@@ -171,7 +171,7 @@ export function simulateV2Trajectory({
     const pm10 = burnedKgKm2Yr * efs.kg_per_kg_burned.pm10;
     const bc = burnedKgKm2Yr * efs.kg_per_kg_burned.bc;
     const co = burnedKgKm2Yr * efs.kg_per_kg_burned.co;
-    cumPm25 += pm25;
+    if (t > 0) cumPm25 += pm25;
 
     trajectory.push({
       year: t,
@@ -214,7 +214,7 @@ export function simulateV2Trajectory({
 ## 4. Recommended 4-Section UI & Crucial Guardrails
 
 1. **Cluster Benchmark View (`benchmarks`):**
-   - Scatter plot of all `126` countries colored by `cluster_id` (`0=#10b981 Best-Case`, `1=#f59e0b Transition`, `2=#ef4444 Critical`), toggling between `log(Waste Density) vs log(Solid GHG)` and `PCA 2D (85.0% variance)` + regional comparison bar chart (`benchmarks.regional_summary`).
+   - Scatter plot of all `126` countries colored by `cluster_id` (`0=#10b981 High-Control`, `1=#f59e0b Low-Density`, `2=#ef4444 High-Stress`), toggling between `log(Waste Density) vs log(Solid GHG)` and `PCA 2D (85.0% variance)` + regional comparison bar chart (`benchmarks.regional_summary`).
    - Annotate `is_peer === true` countries (`LAO, THA, VNM, KHM, IDN, PHL, IND, JPN, KOR, SGP`) plus Vientiane Prefecture (`162.5`, `24.68`) & Urban Core (`697.65`, `84.39`).
 2. **15-Year Scenario & Uncertainty Band Explorer (`scientific_hardening` + `stress_test_summary`):**
    - Frame clearly as **"Scenario Explorer & Modelled Range" (not official point forecasts)**. Render solid lines for deterministic `ridge_point` (Low / Median BAU / High) + live Custom Policy line + **Bootstrap 95% Param CI (`p025–p975`)** and optional **Full 95% Pred PI (`pred_pi_p025–pred_pi_p975`)** from `scientific_hardening.bootstrap_uncertainty_bands_95.spatial_views.{prefecture,urban_core}.{low,mid,high}` + horizontal **Global Empirical Critical Benchmark (`29.40 [95% CI: 19.71–41.43]`)** & Early Warning (`17.12`).
@@ -233,15 +233,15 @@ export function simulateV2Trajectory({
 
 Use these exact values from `vientiane_spatial_presets` to unit-test your JS/TS engine:
 
-| Spatial View | Scenario | Year 0 GHG | Year 5 GHG (Ridge / Legacy) | Year 15 GHG (Ridge / Legacy) | Benchmark Yr (Ridge) | Year 0 -> Year 15 PM2.5 (Annual / Dry Peak) | Yr 15 `W_cum` (`t/km²`) |
+| Spatial View | Scenario | Year 0 GHG | Year 5 GHG (Ridge / Legacy) | Year 15 GHG (Ridge / Legacy) | Benchmark Yr (Ridge) | Year 0 -> Year 15 PM2.5 (Annual / Dry Peak) | Yr 15 `W_cum` (`t/km²`, `t=1..15`) |
 |---|---|---:|---:|---:|---:|---|---:|
-| **Prefecture** (`3,920 km²`, `wd0=162.5`) | **Low (Policy)** | `24.6821` | `24.4456` / `24.1464` | `30.2066` / `27.6530` | **`13.71y`** | `137.178` -> `33.723` / `67.446` | `240.64` |
-| **Prefecture** (`3,920 km²`, `wd0=162.5`) | **Mid (BAU)** | `24.6821` | `30.8126` / `30.5545` | `45.6011` / `46.0833` | **`3.94y`** | `137.178` -> `274.851` / `549.702` | `667.17` |
-| **Prefecture** (`3,920 km²`, `wd0=162.5`) | **High (Stress)** | `24.6821` | `32.0078` / `32.4695` | `55.2836` / `58.7398` | **`3.35y`** | `137.178` -> `644.551` / `1,289.103` | `951.36` |
-| **Urban Core** (`348 km²`, `wd0=697.65`) | **Low (Policy)** | `84.3875` | `83.6395` / `82.5952` | `102.8805` / `94.2881` | `0.00y` | `588.937` -> `144.780` / `289.561` | `1,033.13` |
-| **Urban Core** (`348 km²`, `wd0=697.65`) | **Mid (BAU)** | `84.3875` | `104.8551` / `104.1449` | `154.2404` / `156.4733` | `0.00y` | `588.937` -> `1,179.999` / `2,359.997` | `2,864.33` |
-| **Urban Core** (`348 km²`, `wd0=697.65`) | **High (Stress)** | `84.3875` | `108.8618` / `110.6407` | `186.5832` / `199.2505` | `0.00y` | `588.937` -> `2,767.208` / `5,534.415` | `4,084.41` |
+| **Prefecture** (`3,920 km²`, `wd0=162.5`) | **Low (Policy)** | `24.6821` | `24.4456` / `24.1464` | `30.2066` / `27.6530` | **`13.71y`** | `137.178` -> `33.723` / `67.446` | `209.80` |
+| **Prefecture** (`3,920 km²`, `wd0=162.5`) | **Mid (BAU)** | `24.6821` | `30.8126` / `30.5545` | `45.6011` / `46.0833` | **`3.94y`** | `137.178` -> `274.851` / `549.702` | `636.33` |
+| **Prefecture** (`3,920 km²`, `wd0=162.5`) | **High (Stress)** | `24.6821` | `32.0078` / `32.4695` | `55.2836` / `58.7398` | **`3.35y`** | `137.178` -> `644.551` / `1,289.103` | `920.52` |
+| **Urban Core** (`348 km²`, `wd0=697.65`) | **Low (Policy)** | `84.3875` | `83.6395` / `82.5952` | `102.8805` / `94.2881` | `0.00y` | `588.937` -> `144.780` / `289.561` | `900.71` |
+| **Urban Core** (`348 km²`, `wd0=697.65`) | **Mid (BAU)** | `84.3875` | `104.8551` / `104.1449` | `154.2404` / `156.4733` | `0.00y` | `588.937` -> `1,179.999` / `2,359.997` | `2,731.91` |
+| **Urban Core** (`348 km²`, `wd0=697.65`) | **High (Stress)** | `84.3875` | `108.8618` / `110.6407` | `186.5832` / `199.2505` | `0.00y` | `588.937` -> `2,767.208` / `5,534.415` | `3,952.00` |
 
-**Social Co-Benefits (`Low Policy` vs `Mid BAU`, 15 Years):**
-- **Prefecture (`997k` pop, `3,920 km²`):** `+9.77 yrs` bought back | `570,909 t CO2e` avoided (`~8,274 cars/yr`) | `9,305.0 t PM2.5` avoided | `1,671,998 t` uncollected waste avoided.
-- **Urban Core (`380k` pop, `348 km²`):** `170,844 t CO2e` avoided (`~2,476 cars/yr`) | `3,546.5 t PM2.5` avoided | `637,258 t` uncollected waste avoided.
+**Social Co-Benefits (`Low Policy` vs `Mid BAU`, 15 Years `t = 1..15`):**
+- **Prefecture (`997k` pop, `3,920 km²`):** `+9.77 yrs` bought back | `570,948 t CO2e` avoided (`~8,275 cars/yr`) | `~6,646–23,737 t PM2.5` loading avoided (`[7.0..25.0 kg/t]`, centered on `9,305.0 t` at `9.8 kg/t`) | `1,671,998 t` uncollected waste avoided.
+- **Urban Core (`380k` pop, `348 km²`):** `170,844 t CO2e` avoided (`~2,476 cars/yr`) | `~2,533–9,047 t PM2.5` loading avoided (`[7.0..25.0 kg/t]`, centered on `3,546.5 t` at `9.8 kg/t`) | `637,258 t` uncollected waste avoided.

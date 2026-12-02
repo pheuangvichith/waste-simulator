@@ -64,12 +64,17 @@ def parse_nasa_power_climatology(
     elev_m = float(coords[2]) if len(coords) >= 3 else 150.0
 
     monthly_p = tuple(float(precip[m]) for m in _MONTHS)
+    monthly_ws = tuple(float(ws10m[m]) for m in _MONTHS)
     driest_3 = sorted(_MONTHS, key=lambda m: float(precip[m]))[:3]
-    ws_dry = sum(float(ws10m[m]) for m in driest_3) / 3.0
     dry_p_mean = sum(float(precip[m]) for m in driest_3) / 3.0
 
-    vc_ann = max(wind_ann * mixing_height_m, 100.0)
-    vc_dry = max(ws_dry * dry_mixing_height_m, 80.0)
+    # True harmonic mean of monthly Ventilation Coefficients VC_m = u_m * H
+    vc_ann = len(_MONTHS) / sum(
+        1.0 / max(float(ws10m[m]) * mixing_height_m, 100.0) for m in _MONTHS
+    )
+    vc_dry = len(driest_3) / sum(
+        1.0 / max(float(ws10m[m]) * dry_mixing_height_m, 80.0) for m in driest_3
+    )
 
     seasonality_ratio = dry_p_mean / max(ann_precip_mm_day, 1e-6)
     if seasonality_ratio < 0.25:
@@ -91,6 +96,7 @@ def parse_nasa_power_climatology(
         dry_season_vc_harmonic_m2_s=round(vc_dry, 1),
         dry_season_burn_intensity_mult=burn_mult,
         monthly_precip_mm_day=monthly_p,
+        monthly_ws10m_ms=monthly_ws,
     )
 
 
@@ -142,6 +148,7 @@ def fetch_nasa_power_batch(
                     "dry_season_vc_harmonic_m2_s": clim.dry_season_vc_harmonic_m2_s,
                     "dry_season_burn_intensity_mult": clim.dry_season_burn_intensity_mult,
                     "monthly_precip_mm_day": list(clim.monthly_precip_mm_day or ()),
+                    "monthly_ws10m_ms": list(clim.monthly_ws10m_ms or ()),
                     "ipcc_zone": classify_ipcc_climate(clim.mat_c, clim.map_mm),
                     "source": clim.source,
                 }
@@ -169,6 +176,7 @@ def fetch_nasa_power_batch(
 def climate_profile_from_cache_entry(iso: str, entry: dict[str, Any]) -> ClimateProfile:
     """Reconstruct a ClimateProfile from a cached NASA POWER country record."""
     monthly = entry.get("monthly_precip_mm_day")
+    monthly_ws = entry.get("monthly_ws10m_ms")
     return ClimateProfile(
         name=f"{iso} (NASA POWER MERRA-2)",
         mat_c=float(entry["mat_c"]),
@@ -185,6 +193,7 @@ def climate_profile_from_cache_entry(iso: str, entry: dict[str, Any]) -> Climate
         ),
         dry_season_burn_intensity_mult=float(entry.get("dry_season_burn_intensity_mult", 1.0)),
         monthly_precip_mm_day=tuple(float(x) for x in monthly) if monthly else None,
+        monthly_ws10m_ms=tuple(float(x) for x in monthly_ws) if monthly_ws else None,
     )
 
 

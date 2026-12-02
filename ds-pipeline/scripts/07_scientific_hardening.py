@@ -273,6 +273,16 @@ def run_area_decoupled_audit(df: pd.DataFrame) -> dict[str, Any]:
     r_total_msw = float(np.corrcoef(log_msw[:, 0], y_tot_log)[0, 1])
     r_dens = float(np.corrcoef(log_wd[:, 0], y_dens_log)[0, 1])
 
+    # Partial correlation controlling for log1p(Area) via OLS residual-on-residual orthogonalization
+    design_area = np.column_stack([np.ones(len(df)), log_area[:, 0]])
+    res_msw = log_msw[:, 0] - design_area @ np.linalg.lstsq(design_area, log_msw[:, 0], rcond=None)[0]
+    res_ghg = y_tot_log - design_area @ np.linalg.lstsq(design_area, y_tot_log, rcond=None)[0]
+    r_partial_area = float(np.corrcoef(res_msw, res_ghg)[0, 1])
+
+    non_micro_mask = df["land_area_km2"].to_numpy(dtype=float) >= 5000.0
+    r_non_micro = float(np.corrcoef(log_msw[non_micro_mask, 0], y_tot_log[non_micro_mask])[0, 1])
+    r_micro = float(np.corrcoef(log_msw[~non_micro_mask, 0], y_tot_log[~non_micro_mask])[0, 1])
+
     lao_row = df[df["iso3c"] == "LAO"].iloc[0]
     vte_kg_cap = float(json.loads(VIENTIANE_JSON.read_text(encoding="utf-8"))["msw_kg_per_capita_day"]) if VIENTIANE_JSON.exists() else 0.6389
     lao_kg_cap = float(lao_row["msw_kg_per_capita_day"])
@@ -300,8 +310,10 @@ def run_area_decoupled_audit(df: pd.DataFrame) -> dict[str, Any]:
     interpretation = (
         f"Removing land area completely (Total GHG ~ Total MSW + mgmt4) raises nested RidgeCV R2 from "
         f"{base_row['cv_r2']:.4f} (+/-{base_row['cv_r2_std']:.4f}) to {tot_row['cv_r2']:.4f} "
-        f"(+/-{tot_row['cv_r2_std']:.4f}; Pearson r={r_total_msw:.4f}), confirming that per-km2 predictive "
-        f"skill is driven by physical waste mass rather than shared-denominator coupling. Under Income controls "
+        f"(+/-{tot_row['cv_r2_std']:.4f}; Pearson r={r_total_msw:.4f}), which reduces concern about "
+        f"shared-denominator coupling (note: totals still co-vary with country scale; partial r controlling for "
+        f"log1p(Area) = {r_partial_area:.4f}; non-microstate >=5,000 km2 n={int(np.sum(non_micro_mask))} r={r_non_micro:.4f} vs "
+        f"small/microstate n={int(np.sum(~non_micro_mask))} r={r_micro:.4f}). Under Income controls "
         f"(CV R2={inc_row['cv_r2']:.4f}) and WB Region controls (CV R2={reg_row['cv_r2']:.4f}), pct_controlled "
         f"remains strongly negative ({inc_row['coef_pct_controlled']:+.4f} and {reg_row['coef_pct_controlled']:+.4f} "
         f"vs baseline {base_row['coef_pct_controlled']:+.4f}), whereas collection_rate attenuates by "
@@ -318,6 +330,11 @@ def run_area_decoupled_audit(df: pd.DataFrame) -> dict[str, Any]:
         "cv_protocol": "5-Fold x 10 Repeated K-Fold (Nested RidgeCV alphas=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0])",
         "pearson_r_log_total_msw_vs_total_ghg": round(r_total_msw, 4),
         "pearson_r_log_waste_density_vs_ghg_density": round(r_dens, 4),
+        "partial_r_total_msw_ghg_given_log_area": round(r_partial_area, 4),
+        "non_microstate_n": int(np.sum(non_micro_mask)),
+        "non_microstate_r_total_msw_ghg": round(r_non_micro, 4),
+        "microstate_n": int(np.sum(~non_micro_mask)),
+        "microstate_r_total_msw_ghg": round(r_micro, 4),
         "laos_measurement_gap": laos_gap,
         "specifications": rows,
         "interpretation": interpretation,

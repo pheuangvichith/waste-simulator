@@ -422,6 +422,29 @@ class TestModelsAndIPCCPhysics(unittest.TestCase):
                     base_state={**pure_lf, "pct_open_burn": bad_val},
                 )
 
+    def test_v17_15yr_horizon_cluster_labels_and_partial_r(self) -> None:
+        artifacts = json.loads((WEB_DIR / "src" / "data" / "model_artifacts.json").read_text(encoding="utf-8"))
+        # 1. t=0 cumulative must be 0.0 and Yr15 must sum t=1..15 (not t=0..15)
+        for vk in ("prefecture", "urban_core"):
+            for sk in ("low", "mid", "high"):
+                traj = artifacts["vientiane_spatial_presets"][vk]["scenario_projections"][sk]["trajectory"]
+                self.assertEqual(traj[0]["cumulative_ghg_t_km2"], 0.0)
+                self.assertEqual(traj[0]["cumulative_pm25_kg_km2"], 0.0)
+                self.assertEqual(traj[0]["cumulative_uncollected_tons_km2"], 0.0)
+                sum_1_15 = sum(pt["emission_with_legacy"] for pt in traj[1:])
+                self.assertAlmostEqual(traj[15]["cumulative_ghg_t_km2"], sum_1_15, delta=0.5)
+
+        # 2. Cluster 0 must not be mislabeled "Low Emission" when its median GHG exceeds Cluster 1
+        clusters = {c["id"]: c for c in artifacts["benchmarks"]["clusters"]}
+        self.assertGreater(clusters[0]["centroid"]["solid_waste_ghg_median"], clusters[1]["centroid"]["solid_waste_ghg_median"])
+        self.assertNotIn("Low Emission", clusters[0]["label"])
+        self.assertEqual(artifacts["benchmarks"]["empirical_critical_reference"], artifacts["benchmarks"]["tipping_point_value"])
+
+        # 3. Area-decoupled audit includes partial correlation controlling for log1p(Area)
+        ad = artifacts["scientific_hardening"]["area_decoupled_audit"]
+        self.assertGreater(ad["partial_r_total_msw_ghg_given_log_area"], 0.5)
+        self.assertLess(ad["partial_r_total_msw_ghg_given_log_area"], 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()

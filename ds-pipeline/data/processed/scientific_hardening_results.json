@@ -1,11 +1,16 @@
 {
-  "generated_at": "2026-12-01T13:59:48.998940+00:00",
+  "generated_at": "2026-12-02T03:28:20.523813+00:00",
   "random_state": 42,
   "area_decoupled_and_confounder_audit": {
     "n_samples": 126,
     "cv_protocol": "5-Fold x 10 Repeated K-Fold (Nested RidgeCV alphas=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0])",
     "pearson_r_log_total_msw_vs_total_ghg": 0.9094,
     "pearson_r_log_waste_density_vs_ghg_density": 0.8736,
+    "partial_r_total_msw_ghg_given_log_area": 0.7926,
+    "non_microstate_n": 107,
+    "non_microstate_r_total_msw_ghg": 0.8564,
+    "microstate_n": 19,
+    "microstate_r_total_msw_ghg": 0.8508,
     "laos_measurement_gap": {
       "laos_national_kg_cap_day": 0.1447,
       "vientiane_city_kg_cap_day": 0.6389,
@@ -148,7 +153,7 @@
         "coef_scale_driver": 1.2947
       }
     ],
-    "interpretation": "Removing land area completely (Total GHG ~ Total MSW + mgmt4) raises nested RidgeCV R2 from 0.7761 (+/-0.0642) to 0.8401 (+/-0.0536; Pearson r=0.9094), confirming that per-km2 predictive skill is driven by physical waste mass rather than shared-denominator coupling. Under Income controls (CV R2=0.7821) and WB Region controls (CV R2=0.7594), pct_controlled remains strongly negative (-0.2921 and -0.2516 vs baseline -0.2771), whereas collection_rate attenuates by 59.9% under Income controls (+0.2436 -> +0.0977) and by 72.9% under continuous log1p(GDP)+DisposalOnly+Vintage controls (CV R2=0.7832, coef=+0.0659; GDP-only coef=+0.1086, Disposal+Vintage CV R2=0.7686). Pure per-ton intensity CV R2=0.1307 further underscores that policy sliders represent empirical scenario associations rather than RCT causal estimates."
+    "interpretation": "Removing land area completely (Total GHG ~ Total MSW + mgmt4) raises nested RidgeCV R2 from 0.7761 (+/-0.0642) to 0.8401 (+/-0.0536; Pearson r=0.9094), which reduces concern about shared-denominator coupling (note: totals still co-vary with country scale; partial r controlling for log1p(Area) = 0.7926; non-microstate >=5,000 km2 n=107 r=0.8564 vs small/microstate n=19 r=0.8508). Under Income controls (CV R2=0.7821) and WB Region controls (CV R2=0.7594), pct_controlled remains strongly negative (-0.2921 and -0.2516 vs baseline -0.2771), whereas collection_rate attenuates by 59.9% under Income controls (+0.2436 -> +0.0977) and by 72.9% under continuous log1p(GDP)+DisposalOnly+Vintage controls (CV R2=0.7832, coef=+0.0659; GDP-only coef=+0.1086, Disposal+Vintage CV R2=0.7686). Pure per-ton intensity CV R2=0.1307 further underscores that policy sliders represent empirical scenario associations rather than RCT causal estimates."
   },
   "true_ipcc_tier2_process_comparison": {
     "parameters": {
@@ -210,7 +215,7 @@
             "year15_process_ghg": 31.0065,
             "year15_ch4_co2e": 29.458,
             "year15_open_burn_co2e": 1.5485,
-            "year15_cumulative_process_ghg": 492.0,
+            "year15_cumulative_process_ghg": 458.75,
             "year15_ridge_ghg": 30.2066,
             "year15_ridge_fod_blend_ghg": 27.653,
             "trajectory": [
@@ -221,7 +226,7 @@
                 "ch4_co2e_t_km2_yr": 26.9502,
                 "open_burn_co2e_t_km2_yr": 6.299,
                 "total_process_ghg_t_km2_yr": 33.2492,
-                "cumulative_process_ghg_t_km2": 33.25,
+                "cumulative_process_ghg_t_km2": 0.0,
                 "ddocm_stock_t_km2": 14.06,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.664
@@ -233,7 +238,7 @@
                 "ch4_co2e_t_km2_yr": 27.8935,
                 "open_burn_co2e_t_km2_yr": 5.3846,
                 "total_process_ghg_t_km2_yr": 33.278,
-                "cumulative_process_ghg_t_km2": 66.53,
+                "cumulative_process_ghg_t_km2": 33.28,
                 "ddocm_stock_t_km2": 14.4,
                 "effective_open_burn_share": 0.1968,
                 "effective_disposal_share": 0.6132
@@ -245,7 +250,7 @@
                 "ch4_co2e_t_km2_yr": 28.531,
                 "open_burn_co2e_t_km2_yr": 4.4203,
                 "total_process_ghg_t_km2_yr": 32.9512,
-                "cumulative_process_ghg_t_km2": 99.48,
+                "cumulative_process_ghg_t_km2": 66.23,
                 "ddocm_stock_t_km2": 14.61,
                 "effective_open_burn_share": 0.1576,
                 "effective_disposal_share": 0.5624
@@ -257,7 +262,7 @@
                 "ch4_co2e_t_km2_yr": 28.8908,
                 "open_burn_co2e_t_km2_yr": 3.4042,
                 "total_process_ghg_t_km2_yr": 32.295,
-                "cumulative_process_ghg_t_km2": 131.77,
+                "cumulative_process_ghg_t_km2": 98.52,
                 "ddocm_stock_t_km2": 14.7,
                 "effective_open_burn_share": 0.1184,
                 "effective_disposal_share": 0.5116
@@ -269,7 +274,7 @@
                 "ch4_co2e_t_km2_yr": 28.9965,
                 "open_burn_co2e_t_km2_yr": 2.3343,
                 "total_process_ghg_t_km2_yr": 31.3307,
-                "cumulative_process_ghg_t_km2": 163.1,
+                "cumulative_process_ghg_t_km2": 129.85,
                 "ddocm_stock_t_km2": 14.67,
                 "effective_open_burn_share": 0.0792,
                 "effective_disposal_share": 0.46
@@ -281,7 +286,7 @@
                 "ch4_co2e_t_km2_yr": 28.8641,
                 "open_burn_co2e_t_km2_yr": 1.2085,
                 "total_process_ghg_t_km2_yr": 30.0726,
-                "cumulative_process_ghg_t_km2": 193.18,
+                "cumulative_process_ghg_t_km2": 159.93,
                 "ddocm_stock_t_km2": 14.53,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -293,7 +298,7 @@
                 "ch4_co2e_t_km2_yr": 28.4758,
                 "open_burn_co2e_t_km2_yr": 1.2388,
                 "total_process_ghg_t_km2_yr": 29.7146,
-                "cumulative_process_ghg_t_km2": 222.89,
+                "cumulative_process_ghg_t_km2": 189.64,
                 "ddocm_stock_t_km2": 14.44,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -305,7 +310,7 @@
                 "ch4_co2e_t_km2_yr": 28.2226,
                 "open_burn_co2e_t_km2_yr": 1.2699,
                 "total_process_ghg_t_km2_yr": 29.4925,
-                "cumulative_process_ghg_t_km2": 252.38,
+                "cumulative_process_ghg_t_km2": 219.13,
                 "ddocm_stock_t_km2": 14.39,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -317,7 +322,7 @@
                 "ch4_co2e_t_km2_yr": 28.0872,
                 "open_burn_co2e_t_km2_yr": 1.3018,
                 "total_process_ghg_t_km2_yr": 29.389,
-                "cumulative_process_ghg_t_km2": 281.77,
+                "cumulative_process_ghg_t_km2": 248.52,
                 "ddocm_stock_t_km2": 14.4,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -329,7 +334,7 @@
                 "ch4_co2e_t_km2_yr": 28.0549,
                 "open_burn_co2e_t_km2_yr": 1.3345,
                 "total_process_ghg_t_km2_yr": 29.3894,
-                "cumulative_process_ghg_t_km2": 311.16,
+                "cumulative_process_ghg_t_km2": 277.91,
                 "ddocm_stock_t_km2": 14.44,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -341,7 +346,7 @@
                 "ch4_co2e_t_km2_yr": 28.1135,
                 "open_burn_co2e_t_km2_yr": 1.368,
                 "total_process_ghg_t_km2_yr": 29.4815,
-                "cumulative_process_ghg_t_km2": 340.64,
+                "cumulative_process_ghg_t_km2": 307.39,
                 "ddocm_stock_t_km2": 14.52,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -353,7 +358,7 @@
                 "ch4_co2e_t_km2_yr": 28.2525,
                 "open_burn_co2e_t_km2_yr": 1.4023,
                 "total_process_ghg_t_km2_yr": 29.6549,
-                "cumulative_process_ghg_t_km2": 370.3,
+                "cumulative_process_ghg_t_km2": 337.05,
                 "ddocm_stock_t_km2": 14.63,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -365,7 +370,7 @@
                 "ch4_co2e_t_km2_yr": 28.4633,
                 "open_burn_co2e_t_km2_yr": 1.4375,
                 "total_process_ghg_t_km2_yr": 29.9008,
-                "cumulative_process_ghg_t_km2": 400.2,
+                "cumulative_process_ghg_t_km2": 366.95,
                 "ddocm_stock_t_km2": 14.77,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -377,7 +382,7 @@
                 "ch4_co2e_t_km2_yr": 28.7385,
                 "open_burn_co2e_t_km2_yr": 1.4736,
                 "total_process_ghg_t_km2_yr": 30.2121,
-                "cumulative_process_ghg_t_km2": 430.41,
+                "cumulative_process_ghg_t_km2": 397.16,
                 "ddocm_stock_t_km2": 14.94,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -389,7 +394,7 @@
                 "ch4_co2e_t_km2_yr": 29.0718,
                 "open_burn_co2e_t_km2_yr": 1.5106,
                 "total_process_ghg_t_km2_yr": 30.5824,
-                "cumulative_process_ghg_t_km2": 460.99,
+                "cumulative_process_ghg_t_km2": 427.74,
                 "ddocm_stock_t_km2": 15.13,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -401,7 +406,7 @@
                 "ch4_co2e_t_km2_yr": 29.458,
                 "open_burn_co2e_t_km2_yr": 1.5485,
                 "total_process_ghg_t_km2_yr": 31.0065,
-                "cumulative_process_ghg_t_km2": 492.0,
+                "cumulative_process_ghg_t_km2": 458.75,
                 "ddocm_stock_t_km2": 15.35,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -415,7 +420,7 @@
             "year15_process_ghg": 62.0702,
             "year15_ch4_co2e": 49.4495,
             "year15_open_burn_co2e": 12.6207,
-            "year15_cumulative_process_ghg": 732.86,
+            "year15_cumulative_process_ghg": 699.61,
             "year15_ridge_ghg": 45.6011,
             "year15_ridge_fod_blend_ghg": 46.0833,
             "trajectory": [
@@ -426,7 +431,7 @@
                 "ch4_co2e_t_km2_yr": 26.9502,
                 "open_burn_co2e_t_km2_yr": 6.299,
                 "total_process_ghg_t_km2_yr": 33.2492,
-                "cumulative_process_ghg_t_km2": 33.25,
+                "cumulative_process_ghg_t_km2": 0.0,
                 "ddocm_stock_t_km2": 14.06,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.664
@@ -438,7 +443,7 @@
                 "ch4_co2e_t_km2_yr": 27.8935,
                 "open_burn_co2e_t_km2_yr": 6.5977,
                 "total_process_ghg_t_km2_yr": 34.4912,
-                "cumulative_process_ghg_t_km2": 67.74,
+                "cumulative_process_ghg_t_km2": 34.49,
                 "ddocm_stock_t_km2": 14.57,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.66
@@ -450,7 +455,7 @@
                 "ch4_co2e_t_km2_yr": 28.9066,
                 "open_burn_co2e_t_km2_yr": 6.9105,
                 "total_process_ghg_t_km2_yr": 35.8172,
-                "cumulative_process_ghg_t_km2": 103.56,
+                "cumulative_process_ghg_t_km2": 70.31,
                 "ddocm_stock_t_km2": 15.11,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.656
@@ -462,7 +467,7 @@
                 "ch4_co2e_t_km2_yr": 29.9889,
                 "open_burn_co2e_t_km2_yr": 7.2382,
                 "total_process_ghg_t_km2_yr": 37.2271,
-                "cumulative_process_ghg_t_km2": 140.78,
+                "cumulative_process_ghg_t_km2": 107.54,
                 "ddocm_stock_t_km2": 15.69,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.652
@@ -474,7 +479,7 @@
                 "ch4_co2e_t_km2_yr": 31.1398,
                 "open_burn_co2e_t_km2_yr": 7.5815,
                 "total_process_ghg_t_km2_yr": 38.7213,
-                "cumulative_process_ghg_t_km2": 179.51,
+                "cumulative_process_ghg_t_km2": 146.26,
                 "ddocm_stock_t_km2": 16.3,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.648
@@ -486,7 +491,7 @@
                 "ch4_co2e_t_km2_yr": 32.3597,
                 "open_burn_co2e_t_km2_yr": 7.941,
                 "total_process_ghg_t_km2_yr": 40.3007,
-                "cumulative_process_ghg_t_km2": 219.81,
+                "cumulative_process_ghg_t_km2": 186.56,
                 "ddocm_stock_t_km2": 16.94,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -498,7 +503,7 @@
                 "ch4_co2e_t_km2_yr": 33.6491,
                 "open_burn_co2e_t_km2_yr": 8.3176,
                 "total_process_ghg_t_km2_yr": 41.9666,
-                "cumulative_process_ghg_t_km2": 261.77,
+                "cumulative_process_ghg_t_km2": 228.52,
                 "ddocm_stock_t_km2": 17.63,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -510,7 +515,7 @@
                 "ch4_co2e_t_km2_yr": 35.0279,
                 "open_burn_co2e_t_km2_yr": 8.712,
                 "total_process_ghg_t_km2_yr": 43.7398,
-                "cumulative_process_ghg_t_km2": 305.51,
+                "cumulative_process_ghg_t_km2": 272.26,
                 "ddocm_stock_t_km2": 18.37,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -522,7 +527,7 @@
                 "ch4_co2e_t_km2_yr": 36.4966,
                 "open_burn_co2e_t_km2_yr": 9.1251,
                 "total_process_ghg_t_km2_yr": 45.6217,
-                "cumulative_process_ghg_t_km2": 351.13,
+                "cumulative_process_ghg_t_km2": 317.89,
                 "ddocm_stock_t_km2": 19.14,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -534,7 +539,7 @@
                 "ch4_co2e_t_km2_yr": 38.0565,
                 "open_burn_co2e_t_km2_yr": 9.5578,
                 "total_process_ghg_t_km2_yr": 47.6143,
-                "cumulative_process_ghg_t_km2": 398.75,
+                "cumulative_process_ghg_t_km2": 365.5,
                 "ddocm_stock_t_km2": 19.97,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -546,7 +551,7 @@
                 "ch4_co2e_t_km2_yr": 39.709,
                 "open_burn_co2e_t_km2_yr": 10.011,
                 "total_process_ghg_t_km2_yr": 49.7201,
-                "cumulative_process_ghg_t_km2": 448.47,
+                "cumulative_process_ghg_t_km2": 415.22,
                 "ddocm_stock_t_km2": 20.84,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -558,7 +563,7 @@
                 "ch4_co2e_t_km2_yr": 41.4564,
                 "open_burn_co2e_t_km2_yr": 10.4858,
                 "total_process_ghg_t_km2_yr": 51.9422,
-                "cumulative_process_ghg_t_km2": 500.41,
+                "cumulative_process_ghg_t_km2": 467.16,
                 "ddocm_stock_t_km2": 21.76,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -570,7 +575,7 @@
                 "ch4_co2e_t_km2_yr": 43.3011,
                 "open_burn_co2e_t_km2_yr": 10.983,
                 "total_process_ghg_t_km2_yr": 54.2841,
-                "cumulative_process_ghg_t_km2": 554.7,
+                "cumulative_process_ghg_t_km2": 521.45,
                 "ddocm_stock_t_km2": 22.73,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -582,7 +587,7 @@
                 "ch4_co2e_t_km2_yr": 45.2459,
                 "open_burn_co2e_t_km2_yr": 11.5038,
                 "total_process_ghg_t_km2_yr": 56.7498,
-                "cumulative_process_ghg_t_km2": 611.45,
+                "cumulative_process_ghg_t_km2": 578.2,
                 "ddocm_stock_t_km2": 23.75,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -594,7 +599,7 @@
                 "ch4_co2e_t_km2_yr": 47.2942,
                 "open_burn_co2e_t_km2_yr": 12.0493,
                 "total_process_ghg_t_km2_yr": 59.3436,
-                "cumulative_process_ghg_t_km2": 670.79,
+                "cumulative_process_ghg_t_km2": 637.54,
                 "ddocm_stock_t_km2": 24.82,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -606,7 +611,7 @@
                 "ch4_co2e_t_km2_yr": 49.4495,
                 "open_burn_co2e_t_km2_yr": 12.6207,
                 "total_process_ghg_t_km2_yr": 62.0702,
-                "cumulative_process_ghg_t_km2": 732.86,
+                "cumulative_process_ghg_t_km2": 699.61,
                 "ddocm_stock_t_km2": 25.95,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -620,7 +625,7 @@
             "year15_process_ghg": 80.8213,
             "year15_ch4_co2e": 51.2246,
             "year15_open_burn_co2e": 29.5967,
-            "year15_cumulative_process_ghg": 873.39,
+            "year15_cumulative_process_ghg": 840.14,
             "year15_ridge_ghg": 55.2836,
             "year15_ridge_fod_blend_ghg": 58.7398,
             "trajectory": [
@@ -631,7 +636,7 @@
                 "ch4_co2e_t_km2_yr": 26.9502,
                 "open_burn_co2e_t_km2_yr": 6.299,
                 "total_process_ghg_t_km2_yr": 33.2492,
-                "cumulative_process_ghg_t_km2": 33.25,
+                "cumulative_process_ghg_t_km2": 0.0,
                 "ddocm_stock_t_km2": 14.06,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.664
@@ -643,7 +648,7 @@
                 "ch4_co2e_t_km2_yr": 27.8935,
                 "open_burn_co2e_t_km2_yr": 7.7681,
                 "total_process_ghg_t_km2_yr": 35.6615,
-                "cumulative_process_ghg_t_km2": 68.91,
+                "cumulative_process_ghg_t_km2": 35.66,
                 "ddocm_stock_t_km2": 14.55,
                 "effective_open_burn_share": 0.2728,
                 "effective_disposal_share": 0.6372
@@ -655,7 +660,7 @@
                 "ch4_co2e_t_km2_yr": 28.862,
                 "open_burn_co2e_t_km2_yr": 9.4054,
                 "total_process_ghg_t_km2_yr": 38.2674,
-                "cumulative_process_ghg_t_km2": 107.18,
+                "cumulative_process_ghg_t_km2": 73.93,
                 "ddocm_stock_t_km2": 15.05,
                 "effective_open_burn_share": 0.3096,
                 "effective_disposal_share": 0.6104
@@ -667,7 +672,7 @@
                 "ch4_co2e_t_km2_yr": 29.8526,
                 "open_burn_co2e_t_km2_yr": 11.227,
                 "total_process_ghg_t_km2_yr": 41.0796,
-                "cumulative_process_ghg_t_km2": 148.26,
+                "cumulative_process_ghg_t_km2": 115.01,
                 "ddocm_stock_t_km2": 15.56,
                 "effective_open_burn_share": 0.3464,
                 "effective_disposal_share": 0.5836
@@ -679,7 +684,7 @@
                 "ch4_co2e_t_km2_yr": 30.862,
                 "open_burn_co2e_t_km2_yr": 13.2501,
                 "total_process_ghg_t_km2_yr": 44.1121,
-                "cumulative_process_ghg_t_km2": 192.37,
+                "cumulative_process_ghg_t_km2": 159.12,
                 "ddocm_stock_t_km2": 16.08,
                 "effective_open_burn_share": 0.3832,
                 "effective_disposal_share": 0.5568
@@ -691,7 +696,7 @@
                 "ch4_co2e_t_km2_yr": 31.8865,
                 "open_burn_co2e_t_km2_yr": 15.4936,
                 "total_process_ghg_t_km2_yr": 47.3801,
-                "cumulative_process_ghg_t_km2": 239.75,
+                "cumulative_process_ghg_t_km2": 206.5,
                 "ddocm_stock_t_km2": 16.61,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -703,7 +708,7 @@
                 "ch4_co2e_t_km2_yr": 32.9221,
                 "open_burn_co2e_t_km2_yr": 16.5296,
                 "total_process_ghg_t_km2_yr": 49.4517,
-                "cumulative_process_ghg_t_km2": 289.2,
+                "cumulative_process_ghg_t_km2": 255.95,
                 "ddocm_stock_t_km2": 17.22,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -715,7 +720,7 @@
                 "ch4_co2e_t_km2_yr": 34.1593,
                 "open_burn_co2e_t_km2_yr": 17.6348,
                 "total_process_ghg_t_km2_yr": 51.7941,
-                "cumulative_process_ghg_t_km2": 341.0,
+                "cumulative_process_ghg_t_km2": 307.75,
                 "ddocm_stock_t_km2": 17.94,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -727,7 +732,7 @@
                 "ch4_co2e_t_km2_yr": 35.5937,
                 "open_burn_co2e_t_km2_yr": 18.814,
                 "total_process_ghg_t_km2_yr": 54.4077,
-                "cumulative_process_ghg_t_km2": 395.4,
+                "cumulative_process_ghg_t_km2": 362.15,
                 "ddocm_stock_t_km2": 18.74,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -739,7 +744,7 @@
                 "ch4_co2e_t_km2_yr": 37.2233,
                 "open_burn_co2e_t_km2_yr": 20.072,
                 "total_process_ghg_t_km2_yr": 57.2953,
-                "cumulative_process_ghg_t_km2": 452.7,
+                "cumulative_process_ghg_t_km2": 419.45,
                 "ddocm_stock_t_km2": 19.64,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -751,7 +756,7 @@
                 "ch4_co2e_t_km2_yr": 39.0482,
                 "open_burn_co2e_t_km2_yr": 21.414,
                 "total_process_ghg_t_km2_yr": 60.4622,
-                "cumulative_process_ghg_t_km2": 513.16,
+                "cumulative_process_ghg_t_km2": 479.91,
                 "ddocm_stock_t_km2": 20.64,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -763,7 +768,7 @@
                 "ch4_co2e_t_km2_yr": 41.0701,
                 "open_burn_co2e_t_km2_yr": 22.8459,
                 "total_process_ghg_t_km2_yr": 63.9159,
-                "cumulative_process_ghg_t_km2": 577.08,
+                "cumulative_process_ghg_t_km2": 543.83,
                 "ddocm_stock_t_km2": 21.73,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -775,7 +780,7 @@
                 "ch4_co2e_t_km2_yr": 43.2927,
                 "open_burn_co2e_t_km2_yr": 24.3734,
                 "total_process_ghg_t_km2_yr": 67.6662,
-                "cumulative_process_ghg_t_km2": 644.74,
+                "cumulative_process_ghg_t_km2": 611.49,
                 "ddocm_stock_t_km2": 22.92,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -787,7 +792,7 @@
                 "ch4_co2e_t_km2_yr": 45.7213,
                 "open_burn_co2e_t_km2_yr": 26.0031,
                 "total_process_ghg_t_km2_yr": 71.7245,
-                "cumulative_process_ghg_t_km2": 716.47,
+                "cumulative_process_ghg_t_km2": 683.22,
                 "ddocm_stock_t_km2": 24.22,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -799,7 +804,7 @@
                 "ch4_co2e_t_km2_yr": 48.3626,
                 "open_burn_co2e_t_km2_yr": 27.7418,
                 "total_process_ghg_t_km2_yr": 76.1044,
-                "cumulative_process_ghg_t_km2": 792.57,
+                "cumulative_process_ghg_t_km2": 759.32,
                 "ddocm_stock_t_km2": 25.63,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -811,7 +816,7 @@
                 "ch4_co2e_t_km2_yr": 51.2246,
                 "open_burn_co2e_t_km2_yr": 29.5967,
                 "total_process_ghg_t_km2_yr": 80.8213,
-                "cumulative_process_ghg_t_km2": 873.39,
+                "cumulative_process_ghg_t_km2": 840.14,
                 "ddocm_stock_t_km2": 27.15,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -833,7 +838,7 @@
             "year15_process_ghg": 133.1181,
             "year15_ch4_co2e": 126.4701,
             "year15_open_burn_co2e": 6.6481,
-            "year15_cumulative_process_ghg": 2112.27,
+            "year15_cumulative_process_ghg": 1969.53,
             "year15_ridge_ghg": 102.8805,
             "year15_ridge_fod_blend_ghg": 94.2881,
             "trajectory": [
@@ -844,7 +849,7 @@
                 "ch4_co2e_t_km2_yr": 115.7035,
                 "open_burn_co2e_t_km2_yr": 27.043,
                 "total_process_ghg_t_km2_yr": 142.7465,
-                "cumulative_process_ghg_t_km2": 142.75,
+                "cumulative_process_ghg_t_km2": 0.0,
                 "ddocm_stock_t_km2": 60.37,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.664
@@ -856,7 +861,7 @@
                 "ch4_co2e_t_km2_yr": 119.7532,
                 "open_burn_co2e_t_km2_yr": 23.1172,
                 "total_process_ghg_t_km2_yr": 142.8703,
-                "cumulative_process_ghg_t_km2": 285.62,
+                "cumulative_process_ghg_t_km2": 142.87,
                 "ddocm_stock_t_km2": 61.82,
                 "effective_open_burn_share": 0.1968,
                 "effective_disposal_share": 0.6132
@@ -868,7 +873,7 @@
                 "ch4_co2e_t_km2_yr": 122.4901,
                 "open_burn_co2e_t_km2_yr": 18.9772,
                 "total_process_ghg_t_km2_yr": 141.4672,
-                "cumulative_process_ghg_t_km2": 427.08,
+                "cumulative_process_ghg_t_km2": 284.34,
                 "ddocm_stock_t_km2": 62.71,
                 "effective_open_burn_share": 0.1576,
                 "effective_disposal_share": 0.5624
@@ -880,7 +885,7 @@
                 "ch4_co2e_t_km2_yr": 124.035,
                 "open_burn_co2e_t_km2_yr": 14.6148,
                 "total_process_ghg_t_km2_yr": 138.6498,
-                "cumulative_process_ghg_t_km2": 565.73,
+                "cumulative_process_ghg_t_km2": 422.99,
                 "ddocm_stock_t_km2": 63.09,
                 "effective_open_burn_share": 0.1184,
                 "effective_disposal_share": 0.5116
@@ -892,7 +897,7 @@
                 "ch4_co2e_t_km2_yr": 124.4885,
                 "open_burn_co2e_t_km2_yr": 10.0215,
                 "total_process_ghg_t_km2_yr": 134.51,
-                "cumulative_process_ghg_t_km2": 700.24,
+                "cumulative_process_ghg_t_km2": 557.5,
                 "ddocm_stock_t_km2": 62.99,
                 "effective_open_burn_share": 0.0792,
                 "effective_disposal_share": 0.46
@@ -904,7 +909,7 @@
                 "ch4_co2e_t_km2_yr": 123.9202,
                 "open_burn_co2e_t_km2_yr": 5.1884,
                 "total_process_ghg_t_km2_yr": 129.1086,
-                "cumulative_process_ghg_t_km2": 829.35,
+                "cumulative_process_ghg_t_km2": 686.61,
                 "ddocm_stock_t_km2": 62.36,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -916,7 +921,7 @@
                 "ch4_co2e_t_km2_yr": 122.2532,
                 "open_burn_co2e_t_km2_yr": 5.3186,
                 "total_process_ghg_t_km2_yr": 127.5718,
-                "cumulative_process_ghg_t_km2": 956.92,
+                "cumulative_process_ghg_t_km2": 814.18,
                 "ddocm_stock_t_km2": 61.98,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -928,7 +933,7 @@
                 "ch4_co2e_t_km2_yr": 121.1662,
                 "open_burn_co2e_t_km2_yr": 5.4521,
                 "total_process_ghg_t_km2_yr": 126.6183,
-                "cumulative_process_ghg_t_km2": 1083.54,
+                "cumulative_process_ghg_t_km2": 940.8,
                 "ddocm_stock_t_km2": 61.8,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -940,7 +945,7 @@
                 "ch4_co2e_t_km2_yr": 120.5847,
                 "open_burn_co2e_t_km2_yr": 5.589,
                 "total_process_ghg_t_km2_yr": 126.1737,
-                "cumulative_process_ghg_t_km2": 1209.72,
+                "cumulative_process_ghg_t_km2": 1066.97,
                 "ddocm_stock_t_km2": 61.81,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -952,7 +957,7 @@
                 "ch4_co2e_t_km2_yr": 120.4462,
                 "open_burn_co2e_t_km2_yr": 5.7293,
                 "total_process_ghg_t_km2_yr": 126.1754,
-                "cumulative_process_ghg_t_km2": 1335.89,
+                "cumulative_process_ghg_t_km2": 1193.15,
                 "ddocm_stock_t_km2": 62.0,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -964,7 +969,7 @@
                 "ch4_co2e_t_km2_yr": 120.6976,
                 "open_burn_co2e_t_km2_yr": 5.8731,
                 "total_process_ghg_t_km2_yr": 126.5707,
-                "cumulative_process_ghg_t_km2": 1462.46,
+                "cumulative_process_ghg_t_km2": 1319.72,
                 "ddocm_stock_t_km2": 62.33,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -976,7 +981,7 @@
                 "ch4_co2e_t_km2_yr": 121.2946,
                 "open_burn_co2e_t_km2_yr": 6.0205,
                 "total_process_ghg_t_km2_yr": 127.3151,
-                "cumulative_process_ghg_t_km2": 1589.78,
+                "cumulative_process_ghg_t_km2": 1447.03,
                 "ddocm_stock_t_km2": 62.81,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -988,7 +993,7 @@
                 "ch4_co2e_t_km2_yr": 122.1996,
                 "open_burn_co2e_t_km2_yr": 6.1716,
                 "total_process_ghg_t_km2_yr": 128.3712,
-                "cumulative_process_ghg_t_km2": 1718.15,
+                "cumulative_process_ghg_t_km2": 1575.4,
                 "ddocm_stock_t_km2": 63.41,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -1000,7 +1005,7 @@
                 "ch4_co2e_t_km2_yr": 123.3809,
                 "open_burn_co2e_t_km2_yr": 6.3265,
                 "total_process_ghg_t_km2_yr": 129.7075,
-                "cumulative_process_ghg_t_km2": 1847.86,
+                "cumulative_process_ghg_t_km2": 1705.11,
                 "ddocm_stock_t_km2": 64.13,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -1012,7 +1017,7 @@
                 "ch4_co2e_t_km2_yr": 124.8119,
                 "open_burn_co2e_t_km2_yr": 6.4853,
                 "total_process_ghg_t_km2_yr": 131.2972,
-                "cumulative_process_ghg_t_km2": 1979.15,
+                "cumulative_process_ghg_t_km2": 1836.41,
                 "ddocm_stock_t_km2": 64.96,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -1024,7 +1029,7 @@
                 "ch4_co2e_t_km2_yr": 126.4701,
                 "open_burn_co2e_t_km2_yr": 6.6481,
                 "total_process_ghg_t_km2_yr": 133.1181,
-                "cumulative_process_ghg_t_km2": 2112.27,
+                "cumulative_process_ghg_t_km2": 1969.53,
                 "ddocm_stock_t_km2": 65.88,
                 "effective_open_burn_share": 0.04,
                 "effective_disposal_share": 0.4
@@ -1038,7 +1043,7 @@
             "year15_process_ghg": 266.4819,
             "year15_ch4_co2e": 212.2983,
             "year15_open_burn_co2e": 54.1836,
-            "year15_cumulative_process_ghg": 3146.33,
+            "year15_cumulative_process_ghg": 3003.59,
             "year15_ridge_ghg": 154.2404,
             "year15_ridge_fod_blend_ghg": 156.4733,
             "trajectory": [
@@ -1049,7 +1054,7 @@
                 "ch4_co2e_t_km2_yr": 115.7035,
                 "open_burn_co2e_t_km2_yr": 27.043,
                 "total_process_ghg_t_km2_yr": 142.7465,
-                "cumulative_process_ghg_t_km2": 142.75,
+                "cumulative_process_ghg_t_km2": 0.0,
                 "ddocm_stock_t_km2": 60.37,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.664
@@ -1061,7 +1066,7 @@
                 "ch4_co2e_t_km2_yr": 119.7532,
                 "open_burn_co2e_t_km2_yr": 28.3254,
                 "total_process_ghg_t_km2_yr": 148.0786,
-                "cumulative_process_ghg_t_km2": 290.83,
+                "cumulative_process_ghg_t_km2": 148.08,
                 "ddocm_stock_t_km2": 62.56,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.66
@@ -1073,7 +1078,7 @@
                 "ch4_co2e_t_km2_yr": 124.1029,
                 "open_burn_co2e_t_km2_yr": 29.6686,
                 "total_process_ghg_t_km2_yr": 153.7715,
-                "cumulative_process_ghg_t_km2": 444.6,
+                "cumulative_process_ghg_t_km2": 301.85,
                 "ddocm_stock_t_km2": 64.89,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.656
@@ -1085,7 +1090,7 @@
                 "ch4_co2e_t_km2_yr": 128.7491,
                 "open_burn_co2e_t_km2_yr": 31.0755,
                 "total_process_ghg_t_km2_yr": 159.8245,
-                "cumulative_process_ghg_t_km2": 604.42,
+                "cumulative_process_ghg_t_km2": 461.67,
                 "ddocm_stock_t_km2": 67.36,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.652
@@ -1097,7 +1102,7 @@
                 "ch4_co2e_t_km2_yr": 133.6904,
                 "open_burn_co2e_t_km2_yr": 32.5491,
                 "total_process_ghg_t_km2_yr": 166.2395,
-                "cumulative_process_ghg_t_km2": 770.66,
+                "cumulative_process_ghg_t_km2": 627.91,
                 "ddocm_stock_t_km2": 69.98,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.648
@@ -1109,7 +1114,7 @@
                 "ch4_co2e_t_km2_yr": 138.9277,
                 "open_burn_co2e_t_km2_yr": 34.0925,
                 "total_process_ghg_t_km2_yr": 173.0202,
-                "cumulative_process_ghg_t_km2": 943.68,
+                "cumulative_process_ghg_t_km2": 800.93,
                 "ddocm_stock_t_km2": 72.75,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -1121,7 +1126,7 @@
                 "ch4_co2e_t_km2_yr": 144.4633,
                 "open_burn_co2e_t_km2_yr": 35.7092,
                 "total_process_ghg_t_km2_yr": 180.1725,
-                "cumulative_process_ghg_t_km2": 1123.85,
+                "cumulative_process_ghg_t_km2": 981.11,
                 "ddocm_stock_t_km2": 75.7,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -1133,7 +1138,7 @@
                 "ch4_co2e_t_km2_yr": 150.3827,
                 "open_burn_co2e_t_km2_yr": 37.4025,
                 "total_process_ghg_t_km2_yr": 187.7852,
-                "cumulative_process_ghg_t_km2": 1311.64,
+                "cumulative_process_ghg_t_km2": 1168.89,
                 "ddocm_stock_t_km2": 78.85,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -1145,7 +1150,7 @@
                 "ch4_co2e_t_km2_yr": 156.6884,
                 "open_burn_co2e_t_km2_yr": 39.1762,
                 "total_process_ghg_t_km2_yr": 195.8645,
-                "cumulative_process_ghg_t_km2": 1507.5,
+                "cumulative_process_ghg_t_km2": 1364.76,
                 "ddocm_stock_t_km2": 82.18,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -1157,7 +1162,7 @@
                 "ch4_co2e_t_km2_yr": 163.3852,
                 "open_burn_co2e_t_km2_yr": 41.0339,
                 "total_process_ghg_t_km2_yr": 204.4191,
-                "cumulative_process_ghg_t_km2": 1711.92,
+                "cumulative_process_ghg_t_km2": 1569.18,
                 "ddocm_stock_t_km2": 85.72,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -1169,7 +1174,7 @@
                 "ch4_co2e_t_km2_yr": 170.4801,
                 "open_burn_co2e_t_km2_yr": 42.9797,
                 "total_process_ghg_t_km2_yr": 213.4598,
-                "cumulative_process_ghg_t_km2": 1925.38,
+                "cumulative_process_ghg_t_km2": 1782.64,
                 "ddocm_stock_t_km2": 89.46,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -1181,7 +1186,7 @@
                 "ch4_co2e_t_km2_yr": 177.9819,
                 "open_burn_co2e_t_km2_yr": 45.0178,
                 "total_process_ghg_t_km2_yr": 222.9998,
-                "cumulative_process_ghg_t_km2": 2148.38,
+                "cumulative_process_ghg_t_km2": 2005.64,
                 "ddocm_stock_t_km2": 93.4,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -1193,7 +1198,7 @@
                 "ch4_co2e_t_km2_yr": 185.9016,
                 "open_burn_co2e_t_km2_yr": 47.1526,
                 "total_process_ghg_t_km2_yr": 233.0541,
-                "cumulative_process_ghg_t_km2": 2381.44,
+                "cumulative_process_ghg_t_km2": 2238.69,
                 "ddocm_stock_t_km2": 97.57,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -1205,7 +1210,7 @@
                 "ch4_co2e_t_km2_yr": 194.2513,
                 "open_burn_co2e_t_km2_yr": 49.3885,
                 "total_process_ghg_t_km2_yr": 243.6398,
-                "cumulative_process_ghg_t_km2": 2625.08,
+                "cumulative_process_ghg_t_km2": 2482.33,
                 "ddocm_stock_t_km2": 101.95,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -1217,7 +1222,7 @@
                 "ch4_co2e_t_km2_yr": 203.045,
                 "open_burn_co2e_t_km2_yr": 51.7305,
                 "total_process_ghg_t_km2_yr": 254.7756,
-                "cumulative_process_ghg_t_km2": 2879.85,
+                "cumulative_process_ghg_t_km2": 2737.1,
                 "ddocm_stock_t_km2": 106.56,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -1229,7 +1234,7 @@
                 "ch4_co2e_t_km2_yr": 212.2983,
                 "open_burn_co2e_t_km2_yr": 54.1836,
                 "total_process_ghg_t_km2_yr": 266.4819,
-                "cumulative_process_ghg_t_km2": 3146.33,
+                "cumulative_process_ghg_t_km2": 3003.59,
                 "ddocm_stock_t_km2": 111.42,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.644
@@ -1243,7 +1248,7 @@
             "year15_process_ghg": 346.9846,
             "year15_ch4_co2e": 219.9189,
             "year15_open_burn_co2e": 127.0657,
-            "year15_cumulative_process_ghg": 3749.68,
+            "year15_cumulative_process_ghg": 3606.93,
             "year15_ridge_ghg": 186.5832,
             "year15_ridge_fod_blend_ghg": 199.2505,
             "trajectory": [
@@ -1254,7 +1259,7 @@
                 "ch4_co2e_t_km2_yr": 115.7035,
                 "open_burn_co2e_t_km2_yr": 27.043,
                 "total_process_ghg_t_km2_yr": 142.7465,
-                "cumulative_process_ghg_t_km2": 142.75,
+                "cumulative_process_ghg_t_km2": 0.0,
                 "ddocm_stock_t_km2": 60.37,
                 "effective_open_burn_share": 0.236,
                 "effective_disposal_share": 0.664
@@ -1266,7 +1271,7 @@
                 "ch4_co2e_t_km2_yr": 119.7532,
                 "open_burn_co2e_t_km2_yr": 33.35,
                 "total_process_ghg_t_km2_yr": 153.1032,
-                "cumulative_process_ghg_t_km2": 295.85,
+                "cumulative_process_ghg_t_km2": 153.1,
                 "ddocm_stock_t_km2": 62.47,
                 "effective_open_burn_share": 0.2728,
                 "effective_disposal_share": 0.6372
@@ -1278,7 +1283,7 @@
                 "ch4_co2e_t_km2_yr": 123.9112,
                 "open_burn_co2e_t_km2_yr": 40.3796,
                 "total_process_ghg_t_km2_yr": 164.2908,
-                "cumulative_process_ghg_t_km2": 460.14,
+                "cumulative_process_ghg_t_km2": 317.39,
                 "ddocm_stock_t_km2": 64.62,
                 "effective_open_burn_share": 0.3096,
                 "effective_disposal_share": 0.6104
@@ -1290,7 +1295,7 @@
                 "ch4_co2e_t_km2_yr": 128.164,
                 "open_burn_co2e_t_km2_yr": 48.2001,
                 "total_process_ghg_t_km2_yr": 176.3641,
-                "cumulative_process_ghg_t_km2": 636.5,
+                "cumulative_process_ghg_t_km2": 493.76,
                 "ddocm_stock_t_km2": 66.81,
                 "effective_open_burn_share": 0.3464,
                 "effective_disposal_share": 0.5836
@@ -1302,7 +1307,7 @@
                 "ch4_co2e_t_km2_yr": 132.4975,
                 "open_burn_co2e_t_km2_yr": 56.8859,
                 "total_process_ghg_t_km2_yr": 189.3834,
-                "cumulative_process_ghg_t_km2": 825.89,
+                "cumulative_process_ghg_t_km2": 683.14,
                 "ddocm_stock_t_km2": 69.04,
                 "effective_open_burn_share": 0.3832,
                 "effective_disposal_share": 0.5568
@@ -1314,7 +1319,7 @@
                 "ch4_co2e_t_km2_yr": 136.8959,
                 "open_burn_co2e_t_km2_yr": 66.5178,
                 "total_process_ghg_t_km2_yr": 203.4136,
-                "cumulative_process_ghg_t_km2": 1029.3,
+                "cumulative_process_ghg_t_km2": 886.56,
                 "ddocm_stock_t_km2": 71.29,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -1326,7 +1331,7 @@
                 "ch4_co2e_t_km2_yr": 141.3421,
                 "open_burn_co2e_t_km2_yr": 70.9654,
                 "total_process_ghg_t_km2_yr": 212.3075,
-                "cumulative_process_ghg_t_km2": 1241.61,
+                "cumulative_process_ghg_t_km2": 1098.86,
                 "ddocm_stock_t_km2": 73.95,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -1338,7 +1343,7 @@
                 "ch4_co2e_t_km2_yr": 146.6538,
                 "open_burn_co2e_t_km2_yr": 75.7104,
                 "total_process_ghg_t_km2_yr": 222.3642,
-                "cumulative_process_ghg_t_km2": 1463.97,
+                "cumulative_process_ghg_t_km2": 1321.23,
                 "ddocm_stock_t_km2": 77.0,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -1350,7 +1355,7 @@
                 "ch4_co2e_t_km2_yr": 152.8122,
                 "open_burn_co2e_t_km2_yr": 80.7727,
                 "total_process_ghg_t_km2_yr": 233.5849,
-                "cumulative_process_ghg_t_km2": 1697.56,
+                "cumulative_process_ghg_t_km2": 1554.81,
                 "ddocm_stock_t_km2": 80.46,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -1362,7 +1367,7 @@
                 "ch4_co2e_t_km2_yr": 159.8084,
                 "open_burn_co2e_t_km2_yr": 86.1735,
                 "total_process_ghg_t_km2_yr": 245.9819,
-                "cumulative_process_ghg_t_km2": 1943.54,
+                "cumulative_process_ghg_t_km2": 1800.79,
                 "ddocm_stock_t_km2": 84.32,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -1374,7 +1379,7 @@
                 "ch4_co2e_t_km2_yr": 167.6427,
                 "open_burn_co2e_t_km2_yr": 91.9354,
                 "total_process_ghg_t_km2_yr": 259.5782,
-                "cumulative_process_ghg_t_km2": 2203.12,
+                "cumulative_process_ghg_t_km2": 2060.37,
                 "ddocm_stock_t_km2": 88.59,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -1386,7 +1391,7 @@
                 "ch4_co2e_t_km2_yr": 176.3233,
                 "open_burn_co2e_t_km2_yr": 98.0826,
                 "total_process_ghg_t_km2_yr": 274.4059,
-                "cumulative_process_ghg_t_km2": 2477.52,
+                "cumulative_process_ghg_t_km2": 2334.78,
                 "ddocm_stock_t_km2": 93.29,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -1398,7 +1403,7 @@
                 "ch4_co2e_t_km2_yr": 185.8657,
                 "open_burn_co2e_t_km2_yr": 104.6408,
                 "total_process_ghg_t_km2_yr": 290.5065,
-                "cumulative_process_ghg_t_km2": 2768.03,
+                "cumulative_process_ghg_t_km2": 2625.28,
                 "ddocm_stock_t_km2": 98.41,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -1410,7 +1415,7 @@
                 "ch4_co2e_t_km2_yr": 196.2922,
                 "open_burn_co2e_t_km2_yr": 111.6375,
                 "total_process_ghg_t_km2_yr": 307.9297,
-                "cumulative_process_ghg_t_km2": 3075.96,
+                "cumulative_process_ghg_t_km2": 2933.21,
                 "ddocm_stock_t_km2": 103.99,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -1422,7 +1427,7 @@
                 "ch4_co2e_t_km2_yr": 207.6317,
                 "open_burn_co2e_t_km2_yr": 119.102,
                 "total_process_ghg_t_km2_yr": 326.7337,
-                "cumulative_process_ghg_t_km2": 3402.69,
+                "cumulative_process_ghg_t_km2": 3259.95,
                 "ddocm_stock_t_km2": 110.03,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
@@ -1434,7 +1439,7 @@
                 "ch4_co2e_t_km2_yr": 219.9189,
                 "open_burn_co2e_t_km2_yr": 127.0657,
                 "total_process_ghg_t_km2_yr": 346.9846,
-                "cumulative_process_ghg_t_km2": 3749.68,
+                "cumulative_process_ghg_t_km2": 3606.93,
                 "ddocm_stock_t_km2": 116.57,
                 "effective_open_burn_share": 0.42,
                 "effective_disposal_share": 0.53
