@@ -1,5 +1,5 @@
 # Phase 2 Full-Scale Volatility & Robustness Stress-Test Report
-Generated (UTC): 2026-11-28T14:26:11.096770+00:00 | Runtime: `424.83s`
+Generated (UTC): 2026-12-02T03:25:37.092611+00:00 | Runtime: `379.68s`
 
 ## Executive Scorecard
 - **Axis 1 (Measurement Noise Sweep 0%–50%):** Ridge CV R2 = `0.7778` (0% noise) -> **`0.7595` (20% noise)** -> `0.6462` (50% extreme noise). Verdict: **PASS**

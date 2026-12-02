@@ -134,16 +134,20 @@ def load_pinned_manifest_hashes(manifest_path: Path) -> dict[str, str]:
 
 
 def verify_against_pinned_manifest(
-    entry: dict[str, Any], pinned_hashes: dict[str, str], force: bool = False
+    entry: dict[str, Any], pinned_hashes: dict[str, str], refresh_manifest: bool = False
 ) -> None:
-    if force:
-        return
     fname = str(entry.get("file", ""))
     expected = pinned_hashes.get(fname)
-    if expected is not None and entry.get("sha256") != expected:
-        raise RuntimeError(
-            f"SHA-256 mismatch for {fname}: got {entry.get('sha256')}, expected pinned {expected}"
-        )
+    actual = str(entry.get("sha256", ""))
+    if expected is None or actual == expected:
+        return
+    if refresh_manifest:
+        print(f"[REFRESH-DIFF] {fname}: pinned {expected[:12]} -> upstream {actual[:12]}")
+        return
+    raise RuntimeError(
+        f"SHA-256 mismatch for {fname}: got {actual}, expected pinned {expected}. "
+        "Pass --refresh-manifest only to intentionally accept a new upstream file version."
+    )
 
 
 def extract_zip(zip_path: Path, extract_dir: Path, force: bool = False) -> list[str]:
@@ -373,14 +377,25 @@ def build_wb_open_data_tables(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Fetch real Phase 1 raw datasets.")
-    parser.add_argument("--force", action="store_true", help="Re-download existing files.")
+    parser.add_argument(
+        "--force-download",
+        "--force",
+        dest="force_download",
+        action="store_true",
+        help="Re-download existing files while still verifying against pinned MANIFEST SHA-256.",
+    )
+    parser.add_argument(
+        "--refresh-manifest",
+        action="store_true",
+        help="Explicitly accept upstream SHA-256 changes, print hash diffs, and update MANIFEST.json.",
+    )
     args = parser.parse_args()
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     WAW_DIR.mkdir(parents=True, exist_ok=True)
     WB_API_DIR.mkdir(parents=True, exist_ok=True)
     EDGAR_DIR.mkdir(parents=True, exist_ok=True)
-    pinned_hashes = {} if args.force else load_pinned_manifest_hashes(MANIFEST_PATH)
+    pinned_hashes = load_pinned_manifest_hashes(MANIFEST_PATH)
     session = requests.Session()
     session.headers.update({"User-Agent": "sic-waste-simulator/1.0 (academic-research)"})
 
@@ -391,17 +406,19 @@ def main() -> None:
 
     # 1. World Bank What a Waste 2.0
     for rel_path, url in WB_FILES.items():
-        entry = download_file(session, url, RAW_DIR / rel_path, force=args.force)
-        verify_against_pinned_manifest(entry, pinned_hashes, force=args.force)
+        entry = download_file(session, url, RAW_DIR / rel_path, force=args.force_download)
+        verify_against_pinned_manifest(entry, pinned_hashes, refresh_manifest=args.refresh_manifest)
         manifest["files"].append(entry)
 
     # 2. World Bank Open Data API
-    valid_iso3, meta_entry = fetch_wb_country_metadata(session, force=args.force)
+    valid_iso3, meta_entry = fetch_wb_country_metadata(session, force=args.force_download)
+    verify_against_pinned_manifest(meta_entry, pinned_hashes, refresh_manifest=args.refresh_manifest)
     manifest["files"].append(meta_entry)
 
     all_records: dict[str, list[dict[str, Any]]] = {}
     for code in WB_INDICATORS:
-        records, entry = fetch_wb_indicator(session, code, force=args.force)
+        records, entry = fetch_wb_indicator(session, code, force=args.force_download)
+        verify_against_pinned_manifest(entry, pinned_hashes, refresh_manifest=args.refresh_manifest)
         all_records[code] = records
         manifest["files"].append(entry)
 
@@ -410,15 +427,18 @@ def main() -> None:
     # 3. EDGAR 2025
     for filename, cfg in EDGAR_FILES.items():
         dest = EDGAR_DIR / filename
-        entry = download_file(session, cfg["url"], dest, force=args.force)
-        verify_against_pinned_manifest(entry, pinned_hashes, force=args.force)
+        entry = download_file(session, cfg["url"], dest, force=args.force_download)
+        verify_against_pinned_manifest(entry, pinned_hashes, refresh_manifest=args.refresh_manifest)
         if cfg["extract_dir"]:
-            extracted = extract_zip(dest, EDGAR_DIR / cfg["extract_dir"], force=args.force)
+            extracted = extract_zip(dest, EDGAR_DIR / cfg["extract_dir"], force=args.force_download)
             entry["extracted_files"] = extracted
         manifest["files"].append(entry)
 
-    MANIFEST_PATH.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"[DONE] Manifest written to {MANIFEST_PATH}")
+    if not MANIFEST_PATH.exists() or args.refresh_manifest or set(e["file"] for e in manifest["files"]) != set(pinned_hashes):
+        MANIFEST_PATH.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"[DONE] Manifest written to {MANIFEST_PATH}")
+    else:
+        print(f"[OK] Pinned manifest verified with 0 hash changes ({MANIFEST_PATH.name})")
 
 
 if __name__ == "__main__":

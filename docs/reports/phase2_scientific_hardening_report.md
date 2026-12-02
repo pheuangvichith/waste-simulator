@@ -1,5 +1,5 @@
 # Phase 2 Scientific Hardening Report (`v1.7-ds-hardened`)
-Generated (UTC): 2026-12-01T13:59:48.998467+00:00
+Generated (UTC): 2026-12-02T03:28:20.523224+00:00
 
 ## 1. Area-Decoupled & Confounder Sensitivity Audit (`N = 126`, `5x10` Nested `RidgeCV`)
 | Specification | Features | CV R2 (log1p) | Std | CV Med APE (%) | `pct_controlled` Coef | `collection_rate` Coef |
@@ -16,7 +16,7 @@ Generated (UTC): 2026-12-01T13:59:48.998467+00:00
 | Measurement-Controlled Density: log1p(GHG/km2) ~ log1p(WD) + mgmt4 + DisposalOnly + WhereMissing + VintageGap | 8 | 0.7686 | 0.0664 | 46.8% | -0.1968 | +0.2148 |
 | Full Confounder Controls: log1p(GHG/km2) ~ log1p(WD) + mgmt4 + log1p(GDP) + DisposalOnly + WhereMissing + VintageGap | 9 | 0.7832 | 0.0692 | 45.6% | -0.2908 | +0.0659 |
 
-- **Note:** Removing land area completely (Total GHG ~ Total MSW + mgmt4) raises nested RidgeCV R2 from 0.7761 (+/-0.0642) to 0.8401 (+/-0.0536; Pearson r=0.9094), confirming that per-km2 predictive skill is driven by physical waste mass rather than shared-denominator coupling. Under Income controls (CV R2=0.7821) and WB Region controls (CV R2=0.7594), pct_controlled remains strongly negative (-0.2921 and -0.2516 vs baseline -0.2771), whereas collection_rate attenuates by 59.9% under Income controls (+0.2436 -> +0.0977) and by 72.9% under continuous log1p(GDP)+DisposalOnly+Vintage controls (CV R2=0.7832, coef=+0.0659; GDP-only coef=+0.1086, Disposal+Vintage CV R2=0.7686). Pure per-ton intensity CV R2=0.1307 further underscores that policy sliders represent empirical scenario associations rather than RCT causal estimates.
+- **Note:** Removing land area completely (Total GHG ~ Total MSW + mgmt4) raises nested RidgeCV R2 from 0.7761 (+/-0.0642) to 0.8401 (+/-0.0536; Pearson r=0.9094), which reduces concern about shared-denominator coupling (note: totals still co-vary with country scale; partial r controlling for log1p(Area) = 0.7926; non-microstate >=5,000 km2 n=107 r=0.8564 vs small/microstate n=19 r=0.8508). Under Income controls (CV R2=0.7821) and WB Region controls (CV R2=0.7594), pct_controlled remains strongly negative (-0.2921 and -0.2516 vs baseline -0.2771), whereas collection_rate attenuates by 59.9% under Income controls (+0.2436 -> +0.0977) and by 72.9% under continuous log1p(GDP)+DisposalOnly+Vintage controls (CV R2=0.7832, coef=+0.0659; GDP-only coef=+0.1086, Disposal+Vintage CV R2=0.7686). Pure per-ton intensity CV R2=0.1307 further underscores that policy sliders represent empirical scenario associations rather than RCT causal estimates.
 - **Laos Measurement & Vintage Gap:** National WAW (`At disposal site`): `0.1447 kg/cap/day` vs Vientiane city survey: `0.6389` (`4.42x` higher); `19` countries measure at disposal/landfill site only, `28` surveys pre-2013.
 
 ## 2. True IPCC 2006 Tier-2 Stoichiometric FOD Cross-Check & Uncertainty Decomposition

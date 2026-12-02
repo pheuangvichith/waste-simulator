@@ -1,12 +1,13 @@
 PY := $(if $(wildcard ds-pipeline/.venv/bin/python),ds-pipeline/.venv/bin/python,python3)
 
 .DEFAULT_GOAL := help
-.PHONY: help test run-offline run-all bundle drive-zip clean
+.PHONY: help test run-offline run-v2 run-all bundle drive-zip clean
 
 help:
 	@echo "Available targets:"
 	@echo "  make test         Run automated unittest suite (offline + Node JS parity)"
-	@echo "  make run-offline  Re-run offline modeling, stress tests, geo-engine, hardening & bundle"
+	@echo "  make run-offline  Re-run v1.7 offline modeling, stress tests, geo-engine, hardening & bundle"
+	@echo "  make run-v2       Run v2.0 primary closed-loop dynamic model & export strict JSON report"
 	@echo "  make run-all      Full rebuild from World Bank / EU EDGAR raw data through bundle"
 	@echo "  make bundle       Build handoff-bundle/ and sic-waste-simulator-handoff.zip"
 	@echo "  make drive-zip    Build clean waste-simulator-drive.zip (~55MB, excludes .venv/.git) for Google Drive"
@@ -21,6 +22,9 @@ run-offline:
 	$(PY) ds-pipeline/scripts/06_run_geo_climate_engine.py
 	$(PY) ds-pipeline/scripts/07_scientific_hardening.py
 	$(PY) ds-pipeline/scripts/08_export_handoff_bundle.py
+
+run-v2:
+	PYTHONPATH=ds-pipeline $(PY) -m waste_model --all-scenarios --validate-126 --compare-climate-126 --triangulate-lao --sensitivity --global-10-cities --export-json ds-pipeline/data/processed/waste_model_v2_report.json
 
 run-all:
 	$(PY) ds-pipeline/scripts/00_fetch_raw_data.py

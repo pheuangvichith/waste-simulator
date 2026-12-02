@@ -393,7 +393,8 @@ def simulate_v2_trajectory(
 
         wd = base_waste_density_kg_km2_day * ((1.0 + growth_rate) ** t) * ((1.0 + per_capita_growth) ** t)
         w_net = wd * (1.0 - coll)
-        cum_uncollected_tons_km2 += 365.0 * w_net / 1000.0
+        if t > 0:
+            cum_uncollected_tons_km2 += 365.0 * w_net / 1000.0
 
         # IPCC FOD legacy stock update
         d_t = 365.0 * wd * min(lf + od, 1.0) / 1000.0
@@ -416,7 +417,8 @@ def simulate_v2_trajectory(
             ghg_0 = ghg_ridge
         # Blend instantaneous Ridge equilibrium (65%) with FOD legacy methane inertia (35%)
         ghg_legacy = 0.65 * ghg_ridge + 0.35 * (ghg_0 * legacy_idx)
-        cum_ghg_t_km2 += ghg_legacy
+        if t > 0:
+            cum_ghg_t_km2 += ghg_legacy
 
         # Multi-pollutant open burning air emissions (annual & dry-season rate)
         burned_kg_km2_yr = 365.0 * wd * burn
@@ -424,7 +426,8 @@ def simulate_v2_trajectory(
         pm10 = burned_kg_km2_yr * AIR_POLLUTANTS_EF["pm10"]
         bc = burned_kg_km2_yr * AIR_POLLUTANTS_EF["bc"]
         co = burned_kg_km2_yr * AIR_POLLUTANTS_EF["co"]
-        cum_pm25_kg_km2 += pm25
+        if t > 0:
+            cum_pm25_kg_km2 += pm25
 
         series.append(
             {
@@ -500,22 +503,22 @@ def run_clustering(df: pd.DataFrame) -> dict[str, Any]:
         {
             "id": 0,
             "raw_id": best_raw,
-            "label": "Low Emission / High-Control Best-Case",
-            "short_label": "Best-Case",
+            "label": "High-Control / High-Density Systems",
+            "short_label": "High-Control",
             "color": "#10b981",
         },
         {
             "id": 1,
             "raw_id": trans_raw,
-            "label": "Transition / Low-Density Developing",
-            "short_label": "Transition",
+            "label": "Low-Density / Lower-Intensity Transition",
+            "short_label": "Low-Density",
             "color": "#f59e0b",
         },
         {
             "id": 2,
             "raw_id": crit_raw,
-            "label": "High-Emission Density / Critical Stress",
-            "short_label": "Critical",
+            "label": "High-Density / Low-Control Stress",
+            "short_label": "High-Stress",
             "color": "#ef4444",
         },
     ]
@@ -1185,7 +1188,9 @@ def main() -> None:
         "benchmarks": {
             "tipping_point_value": tipping_ghg,
             "early_warning_value": early_warning_ghg,
-            "tipping_point_definition": f"Median of Solid Waste GHG (tons CO2e/km2/yr) in High-Emission Stress Cluster (Cluster 2); 25th percentile ({early_warning_ghg:.2f}) used as Early Warning threshold",
+            "tipping_point_definition": f"Empirical reference benchmark: median Solid Waste GHG (tons CO2e/km2/yr) in High-Density / Low-Control Stress Cluster (Cluster 2); 25th percentile ({early_warning_ghg:.2f}) used as Early Warning reference",
+            "empirical_critical_reference": tipping_ghg,
+            "empirical_critical_reference_definition": f"Cluster 2 (High-Density / Low-Control Stress) median GHG ({tipping_ghg:.3f} t CO2e/km2/yr); empirical reference benchmark only (K-Means includes log_solid_ghg, so not an exogenous planetary threshold)",
             "clusters": cluster_res["clusters"],
             "regional_summary": regional_summary,
             "countries": countries_payload,
@@ -1315,7 +1320,7 @@ def main() -> None:
     report_lines.append(
         f"- **Methodological Notes:** (1) On the unlogged raw scale across all 126 countries including extreme-density microstates (`SGP/HKG/MAC`), Ridge `cv_r2_orig = {ridge_row_cmp['cv_r2_orig']:.4f}` and `cv_mape = {ridge_row_cmp['cv_mape']:.1f}%`, motivating the `log1p` formulation and microstate sensitivity check; "
         "(2) `collection_rate` has a positive standardized coefficient (`+0.2436`) while `pct_controlled` is negative (`-0.2771`), indicating collection must be coupled with controlled recovery rather than routing organics into open dumps/uncontrolled landfills; "
-        "(3) `cumulative_ghg_t_km2`, `cumulative_pm25_kg_km2`, and `cumulative_uncollected_tons_km2` accumulate over `t = 0..15` inclusive (`16` annual points), whereas `Policy vs BAU` Social Co-Benefits cancel `t=0` identically to yield exact `15`-year avoided totals.\n"
+        "(3) `cumulative_ghg_t_km2`, `cumulative_pm25_kg_km2`, and `cumulative_uncollected_tons_km2` equal `0.0` at `t=0` (baseline snapshot) and accumulate strictly over the `15` annual forecast intervals `t = 1..15`.\n"
     )
 
     report_lines.append("## 4. Vientiane 15-Year v2 Scenarios (Unified t=0, 5y Ramp-Up, Legacy + Multi-Pollutant)\n")

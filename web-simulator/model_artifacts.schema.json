@@ -218,6 +218,8 @@
         "tipping_point_value": { "type": "number", "exclusiveMinimum": 0 },
         "early_warning_value": { "type": "number", "exclusiveMinimum": 0 },
         "tipping_point_definition": { "type": "string" },
+        "empirical_critical_reference": { "type": "number", "exclusiveMinimum": 0 },
+        "empirical_critical_reference_definition": { "type": "string" },
         "clusters": {
           "type": "array",
           "minItems": 3,
@@ -663,6 +665,11 @@
             "cv_protocol": { "type": "string" },
             "pearson_r_log_total_msw_vs_total_ghg": { "type": "number" },
             "pearson_r_log_waste_density_vs_ghg_density": { "type": "number" },
+            "partial_r_total_msw_ghg_given_log_area": { "type": "number" },
+            "non_microstate_n": { "type": "integer", "minimum": 1 },
+            "non_microstate_r_total_msw_ghg": { "type": "number" },
+            "microstate_n": { "type": "integer", "minimum": 1 },
+            "microstate_r_total_msw_ghg": { "type": "number" },
             "specifications": {
               "type": "array",
               "minItems": 8,

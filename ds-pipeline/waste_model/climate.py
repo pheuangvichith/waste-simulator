@@ -22,11 +22,12 @@ class ClimateProfile:
     elevation_m: float
     wind_speed_ms: float      # Climatological 10m wind speed (m/s)
     mixing_height_m: float    # Climatological boundary layer height (m)
-    vc_harmonic_m2_s: float   # Harmonic-mean Ventilation Coefficient u * H (m2/s)
+    vc_harmonic_m2_s: float   # Harmonic-mean Ventilation Coefficient across monthly normals u * H (m2/s)
     source: str
     dry_season_vc_harmonic_m2_s: float | None = None
     dry_season_burn_intensity_mult: float = 1.0
     monthly_precip_mm_day: tuple[float, ...] | None = None
+    monthly_ws10m_ms: tuple[float, ...] | None = None
 
 
 CLIMATE_PRESETS: dict[str, ClimateProfile] = {
@@ -82,7 +83,11 @@ CLIMATE_PRESETS: dict[str, ClimateProfile] = {
 
 
 def classify_ipcc_climate(mat_c: float, map_mm: float, map_pet_ratio: float | None = None) -> str:
-    """Classify site climate strictly using IPCC 2006/2019 Vol. 5 Table 3.3 thresholds."""
+    """
+    Classify site climate using IPCC 2006/2019 Vol. 5 Table 3.3 thresholds.
+    Note: when PET is unavailable in cool climates (MAT <= 20 C), uses MAP >= 500 mm
+    as a climate-zone proxy for MAP/PET > 1.
+    """
     if not (math.isfinite(mat_c) and math.isfinite(map_mm)) or map_mm < 0.0:
         raise ValueError(f"Invalid climate parameters: mat_c={mat_c}, map_mm={map_mm}")
     if mat_c > 20.0:
@@ -105,9 +110,11 @@ def compute_box_model_pm25_increment(
     vc_harmonic_m2_s: float,
 ) -> dict[str, Any]:
     """
-    Apte et al. (2012) urban box model linking emission loading Q (kg/km2/yr) to ambient Delta_C (ug/m3):
+    Screening-level Apte et al. (2012) urban box model linking emission loading Q (kg/km2/yr)
+    to a screening-level ambient Delta_C increment (ug/m3):
         Delta_C = (3.17098e-5 * Q * sqrt(A_m2)) / VC
     Combined with Holzworth (1967) Ventilation Coefficient threshold (VC < 6,000 m2/s).
+    Note: Screening-level box-model increment only; NOT a validated local ambient AQI monitor.
     """
     if pm25_loading_kg_km2_yr < 0.0 or not math.isfinite(pm25_loading_kg_km2_yr):
         raise ValueError(f"pm25_loading_kg_km2_yr must be finite >= 0, got {pm25_loading_kg_km2_yr}")
@@ -128,6 +135,7 @@ def compute_box_model_pm25_increment(
         stagnation_risk = "low"
 
     return {
+        "dispersion_tier": "screening_level_box_model",
         "delta_c_ug_m3": round(delta_c_ug_m3, 4),
         "vc_harmonic_m2_s": round(vc_harmonic_m2_s, 1),
         "fetch_length_km": round(fetch_m / 1000.0, 2),
@@ -141,9 +149,9 @@ def compute_dry_season_peak_box_pm25(
     climate: ClimateProfile,
 ) -> dict[str, Any]:
     """
-    Layer-2 seasonal dispersion sensitivity for dry-season inversion / stagnant valley conditions.
-    Applies dry-season Ventilation Coefficient and burn-intensity flux concentration without modifying
-    annual emitted mass.
+    Screening-level seasonal dispersion sensitivity for dry-season inversion / stagnant valley conditions.
+    Applies dry-season harmonic Ventilation Coefficient and burn-intensity flux concentration
+    without modifying annual emitted mass (NOT a validated local ambient AQI monitor).
     """
     vc_dry = (
         climate.dry_season_vc_harmonic_m2_s

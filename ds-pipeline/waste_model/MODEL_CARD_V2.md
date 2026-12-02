@@ -1,8 +1,7 @@
 # Waste Simulator v2.0 — Unified Closed-Loop Dynamic Model Card
 
-**Package:** `ds-pipeline/waste_model/`  
-**Milestone Tag:** `v2.0-model-ready` (branch `feat/v2-unified-dynamic-model`)  
-**Scope:** Strictly standalone dynamic physical simulation engine (`IPCC 2019 Vol. 5` + capacity feedback + Layer-2 dispersion + external satellite/inventory triangulation + global sensitivity). Isolated from `v1.7` (`main`, `v1.7-ds-hardened`), `presentation-assets/`, and `web-simulator/`.
+**Package:** `ds-pipeline/waste_model/` (`make run-v2`)  
+**Role & Status:** **Primary Closed-Loop Dynamic Physical Model (`v2.0` merged into `main`, audit-hardened `v2.1`)**. Coexists alongside the legacy `v1.7-ds-hardened` cross-sectional Ridge empirical benchmark (`ds-pipeline/scripts/02_–08_`) for backward compatibility with `web-simulator/model_artifacts.schema.json`.
 
 ---
 
@@ -29,11 +28,11 @@ Mass conservation is enforced per fraction (`abs(sum_fates - generated[f]) <= ma
 ## 2. Governing Equations & Peer-Reviewed Constants ([config.py](config.py), [climate.py](climate.py))
 
 - **Landfill Methane (IPCC 2019 Vol. 5 Ch. 3 Eq. 3.1–3.6, 1-yr delay, 100-yr FOD spin-up):**  
-  Fraction-specific `DOCf` (`food = 0.70`, `garden = 0.70`, `paper = 0.50`, `wood = 0.10`, `textiles = 0.50`, `plastic/other_inert = 0.00`) and Table 3.3 climate-zone decay rates `k` (`tropical_wet`, `tropical_dry`, `temperate_boreal_wet`, `temperate_boreal_dry`).
+  Fraction-specific `DOCf` (`food = 0.70`, `garden = 0.70`, `paper = 0.50`, `wood = 0.10`, `textiles = 0.50`, `plastic/other_inert = 0.00`) and Table 3.3 climate-zone decay rates `k` (`tropical_wet`, `tropical_dry`, `temperate_boreal_wet`, `temperate_boreal_dry`; uses `MAP >= 500 mm` as an IPCC-aligned cool-climate proxy for `MAP/PET > 1` when PET is unavailable).
 - **Biological Treatment (`4.B`):** IPCC Corrigenda Table 4.1 wet-weight EFs (`compost: 4.0 kg CH4/t, 0.24 kg N2O/t`; `AD: 0.8 kg CH4/t, 0.0 kg N2O/t`).
 - **Open Burning (`4.C` & Air):** IPCC 2019 Table 5.2 (`OF = 0.71`), wet `CH4 = 6.5 kg/t`, dry `N2O = 0.15 kg/t_dry`; biogenic CO2 reported strictly as `memo_biogenic_co2_t` (excluded from inventory totals).
 - **PM2.5 Emission Factors & Bounds:** Baseline dry mixed-MSW `9.8 kg/t` (Wiedinmyer et al. 2014) with literature sensitivity bounds `[7.0..25.0] kg/t` (`low_flaming` to `high_smoldering_damp`, Jayarathne et al. 2018 / Stockwell et al. 2016).
-- **Layer-2 Urban Box Model ([climate.py](climate.py)):** Apte et al. (2012) & Holzworth (1967) Ventilation Coefficient (`VC = u * H`, `Delta_C = flux * sqrt(A) / VC`), computing both annual average and dry-season peak `pm25_box_dry_peak_delta_c_ug_m3`.
+- **Layer-2 Urban Box Model ([climate.py](climate.py)):** Screening-level Apte et al. (2012) & Holzworth (1967) true monthly harmonic-mean Ventilation Coefficient (`VC = 12 / sum(1 / (u_m * H))`, `Delta_C = flux * sqrt(A) / VC`, `dispersion_tier: screening_level_box_model`), computing both annual and dry-season peak screening concentration increments `pm25_box_dry_peak_delta_c_ug_m3` (NOT validated local AQI monitoring).
 
 ---
 
@@ -41,8 +40,8 @@ Mass conservation is enforced per fraction (`abs(sum_fates - generated[f]) <= ma
 
 | Dataset | Local Cache | Scope & Verification |
 |---|---|---|
-| **NASA POWER MERRA-2 (126 countries)** | [nasa_power_126_countries.json](../data/raw/nasa_power/nasa_power_126_countries.json) | 30-yr monthly `T2M, PRECTOTCORR, WS10M` (`sha256: eb8ff2092001eeceb6a18797c295eb2fbfdc5e760f4271a77f1b25af618cf513`) |
-| **NASA POWER MERRA-2 (10 global cities)** | [nasa_power_10_global_cities.json](../data/raw/nasa_power/nasa_power_10_global_cities.json) | City-level climatology covering all 4 IPCC climate zones (`sha256: 0769e41308b31b8a6030e77569e2472eaf303d7c198abaa947d6864f7c9759a9`) |
+| **NASA POWER MERRA-2 (126 countries)** | [nasa_power_126_countries.json](../data/raw/nasa_power/nasa_power_126_countries.json) | 30-yr monthly `T2M, PRECTOTCORR, WS10M` + true harmonic VC (`sha256: 228823f57c7f07bf58922853c45159a5728d0bff7e2ad2df9b4ef6267df8c7fb`) |
+| **NASA POWER MERRA-2 (10 global cities)** | [nasa_power_10_global_cities.json](../data/raw/nasa_power/nasa_power_10_global_cities.json) | City-level climatology covering all 4 IPCC climate zones (`sha256: 248e705c2983849fe19ae8c23a05d828dae15c3b50de8e8c0d7f58cdeedbf08c`) |
 | **Eurostat `env_wasmun` (1995–2024)** | [eurostat_eu_landfill_history.json](../data/raw/eurostat/eurostat_eu_landfill_history.json) | Official EU/EFTA `DSP_L_OTH / GEN` landfill share history for 30 countries (`sha256: b4213a697bdf833c58b8529171cf02eb874d06df9482b5c559900ddafbd84531`) |
 | **Climate TRACE v6 (`LAO`)** | [climatetrace_lao_waste.json](../data/raw/climate_trace/climatetrace_lao_waste.json) | 9 Lao dumpsite assets (incl. `ID 46013692` Xaythany/KM32) & national `4.A–4.C` `2021–2024` (`sha256: a803570208b19a0db1d782a55db190fffccd11d18b990531f4a05979ae79549c`) |
 | **World Bank What a Waste 2.0 + JRC EDGAR** | [MANIFEST.json](../data/raw/MANIFEST.json) | Base country & city waste surveys (`clean_merged_dataset.csv`, 126 countries) + EDGAR AR5 `4.A–4.C` |
@@ -60,12 +59,12 @@ Mass conservation is enforced per fraction (`abs(sum_fates - generated[f]) <= ma
 - **QC-Clean Subset (`119` countries)** — excludes only `7` countries flagged strictly on raw physical inconsistencies (`BLZ, GTM, KWT, MAR, SUR, TTO` with `EDGAR > 2.0 t CO2e/t MSW`; `MAC` with unreported WTE/landfill vs `0.062 t/t`):
   - `Pearson r(log1p) = 0.9104`, `R2(log1p) = 0.8251`, `Median APE = 41.87%`, `Median Pred/Actual = 0.892`.
 
-### B. Vientiane Capital Prefecture (`1,167 t/d`, KM32 `1.05 Mt` remaining) — 15-Year Scenarios
-- `bau_km32_overflow`: Overflows **Year 6** (`2,514,293 t`), Yr15 GHG `103.30 t/km2/yr` (Cum `5,751,602 t`), DryPeak `ΔC = 3.57 ug/m3`.
-- `pwmp_sanitary_no_lfg_trap`: Overflows Year 10, Yr15 GHG **`121.41 t/km2/yr`** (Cum `7,012,584 t` — proves `MCF 0.80 -> 1.00` without LFG raises methane).
-- `pwmp_sanitary_with_lfg`: Overflows Year 10, Yr15 GHG `106.40 t/km2/yr` (Cum `5,387,682 t`).
-- `integrated_policy_action`: Overflows Year 10, Yr15 GHG `84.15 t/km2/yr` (Cum `4,654,864 t`), DryPeak `ΔC = 0.80 ug/m3`.
-- `integrated_zero_overflow`: **No overflow (`0 t`) across 15 years**, Yr15 GHG `66.67 t/km2/yr` (Cum `4,024,661 t`), DryPeak `ΔC = 0.11 ug/m3`.
+### B. Vientiane Capital Prefecture (`1,167 t/d`, KM32 `1.05 Mt` remaining) — 15-Year Scenarios (`t=0` = Baseline Snapshot `0.0`, Accumulated Strictly Over `t=1..15`)
+- `bau_km32_overflow`: Overflows **Year 6** (`2,360,446 t`), Yr15 GHG `104.23 t/km2/yr` (Cum `5,552,918 t`), DryPeak `ΔC = 3.57 ug/m3` (screening-level).
+- `pwmp_sanitary_no_lfg_trap`: Overflows Year 10 (`2,013,684 t`), Yr15 GHG **`124.27 t/km2/yr`** (Cum `6,811,810 t` — proves `MCF 0.80 -> 1.00` without LFG raises methane), DryPeak `ΔC = 3.01 ug/m3`.
+- `pwmp_sanitary_with_lfg`: Overflows Year 10 (`2,013,684 t`), Yr15 GHG `107.11 t/km2/yr` (Cum `5,102,559 t`).
+- `integrated_policy_action`: Overflows Year 10 (`1,961,377 t`), Yr15 GHG `84.64 t/km2/yr` (Cum `4,365,821 t`), DryPeak `ΔC = 0.80 ug/m3`.
+- `integrated_zero_overflow`: **No overflow (`0 t`) across 15 years**, Yr15 GHG `66.67 t/km2/yr` (Cum `3,726,182 t`), DryPeak `ΔC = 0.11 ug/m3`.
 
 ### C. 10-City Global Stress Test (`--global-10-cities`)
 All `10/10` cities (`vientiane, bangkok, dhaka, delhi, riyadh, nairobi, kampala, stockholm, santiago, toronto`) pass mass conservation, non-negativity, `DryPeak >= Annual`, and `t CO2e/t MSW in [0.234..0.928]` across all 4 IPCC zones and 4 income tiers ([global_cities.py](global_cities.py)).

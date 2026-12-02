@@ -1,0 +1,9 @@
+# Cross-version reproducible package constraints (Python 3.12 - 3.14)
+pandas>=2.2.3,<3.2
+numpy>=2.0.0,<2.6
+scipy>=1.14.0,<1.19
+openpyxl>=3.1.5,<3.2
+requests>=2.32.3,<2.35
+scikit-learn>=1.5.2,<2.0
+matplotlib>=3.9.2,<3.12
+seaborn>=0.13.2,<0.14

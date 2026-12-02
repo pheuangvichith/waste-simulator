@@ -472,6 +472,58 @@ class TestWasteModelV2(unittest.TestCase):
         self.assertNotIn("/home/", mc_text)
         self.assertNotIn("/Users/", mc_text)
 
+    def test_15yr_cumulative_counts_15_not_16_intervals(self) -> None:
+        comp = {f: (1.0 if f == "wood" else 0.0) for f in FRACTION_ORDER}
+        routing = TreatmentRouting(formal_collection_rate=0.0, open_burn_share_of_uncollected=1.0)
+        city = CityProfile(
+            preset_id="const_burn_test",
+            name="Const Burn",
+            spatial_scale="urban_district",
+            area_km2=100.0,
+            population=50_000,
+            msw_tons_per_day=100.0,
+            composition=comp,
+            base_routing=routing,
+            climate=CLIMATE_PRESETS["vientiane_tropical_wet"],
+            growth_rate=0.0,
+            per_capita_growth=0.0,
+            hist_growth_rate=0.0,
+            landfill_remaining_capacity_tons=100_000.0,
+        )
+        sc = PolicyScenario(scenario_id="const", label="Const", target_routing=routing, ramp_years=0)
+        out = WasteDynamicModel(gwp_profile="AR5", spin_up_years=50).simulate(city, sc, years=15)
+        self.assertEqual(len(out.trajectory), 16)
+        self.assertEqual(out.trajectory[0]["cumulative_ghg_t_co2e"], 0.0)
+        self.assertEqual(out.trajectory[0]["remaining_capacity_tons"], 100_000.0)
+        annual_const = out.trajectory[0]["total_ghg_t_co2e"]
+        self.assertGreater(annual_const, 0.0)
+        # Strictly 15 intervals (t=1..15), NOT 16 intervals (t=0..15)
+        self.assertAlmostEqual(out.cumulative_ghg_t_co2e, 15.0 * annual_const, delta=2.0)
+
+    def test_true_harmonic_mean_vc_and_screening_tier(self) -> None:
+        # Monthly winds vary strongly (1.0 vs 4.0 m/s): true harmonic mean < arithmetic mean
+        winds = {
+            "JAN": 1.0, "FEB": 1.0, "MAR": 1.0, "APR": 1.0, "MAY": 1.0, "JUN": 1.0,
+            "JUL": 4.0, "AUG": 4.0, "SEP": 4.0, "OCT": 4.0, "NOV": 4.0, "DEC": 4.0,
+            "ANN": 2.5,
+        }
+        precip = {
+            "JAN": 0.1, "FEB": 0.2, "MAR": 0.3, "APR": 2.0, "MAY": 5.0, "JUN": 6.0,
+            "JUL": 7.0, "AUG": 8.0, "SEP": 6.0, "OCT": 3.0, "NOV": 1.0, "DEC": 0.5,
+            "ANN": 3.26,
+        }
+        payload = {
+            "geometry": {"coordinates": [102.6, 18.0, 170.0]},
+            "properties": {"parameter": {"T2M": {"ANN": 26.0}, "PRECTOTCORR": precip, "WS10M": winds}},
+        }
+        clim = parse_nasa_power_climatology(payload, name="HarmonicTest", lat=18.0, lon=102.6, mixing_height_m=720.0)
+        # Harmonic mean of 1.0 (x6) and 4.0 (x6) = 12 / (6/720 + 6/2880) = 1152.0 (strictly < arithmetic 2.5*720 = 1800.0)
+        self.assertAlmostEqual(clim.vc_harmonic_m2_s, 1152.0, delta=0.2)
+        self.assertLess(clim.vc_harmonic_m2_s, 2.5 * 720.0)
+        self.assertEqual(len(clim.monthly_ws10m_ms or ()), 12)
+        box = compute_box_model_pm25_increment(200.0, 3920.0, clim.vc_harmonic_m2_s)
+        self.assertEqual(box["dispersion_tier"], "screening_level_box_model")
+
 
 if __name__ == "__main__":
     unittest.main()

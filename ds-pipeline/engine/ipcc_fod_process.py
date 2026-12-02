@@ -287,7 +287,8 @@ def simulate_ipcc_tier2_fod(
         ch4_co2e = ch4_tons * cfg.gwp_ch4
         burn_co2e = msw_t_km2 * cur["pct_open_burn"] * EF_OPEN_BURN_CO2E_T_PER_T
         total_ghg = ch4_co2e + burn_co2e
-        cum_process_ghg += total_ghg
+        if t > 0:
+            cum_process_ghg += total_ghg
         ddocm_total = sum(lf_stock.values()) + sum(od_stock.values())
 
         series.append(
