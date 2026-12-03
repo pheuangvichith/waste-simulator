@@ -1,180 +1,226 @@
-import { useMemo, useState } from "react";
-import rawBundle from "./data/v2_model_bundle.json";
-import { WasteDynamicModel } from "./engine/v2/dynamics.ts";
-import type {
-  CityProfile,
-  GwpProfile,
-  PolicyScenario,
-  V2ModelBundle,
-} from "./engine/v2/types.ts";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Activity, ArrowUp, BarChart3, Check, Cloud, Database, FileDown, Globe, Home, Link2, MapPin, Menu, PanelLeftClose, PanelLeftOpen, SlidersHorizontal } from "lucide-react";
+import type { V2ModelBundle } from "./engine/v2/types.ts";
 import type { Lang } from "./i18n/translations.ts";
-import { LayoutHeader, type TabId } from "./components/LayoutHeader.tsx";
-import type { PolicyLevers } from "./components/ControlDock.tsx";
-import { PolicySimulatorTab } from "./components/PolicySimulatorTab.tsx";
-import { ValidationTab } from "./components/ValidationTab.tsx";
-import { GlobalMapTab } from "./components/GlobalMapTab.tsx";
-import { MethodologyExportTab } from "./components/MethodologyExportTab.tsx";
+import { cityNames, localize, routes, type Copy } from "./workspace/copy.ts";
+import { DEFAULT_CITY, DEFAULT_POLICY, type PresetComparison } from "./workspace/model.ts";
+import type { Experiment, ExperimentDraft } from "./workspace/experiment.ts";
+import Overview from "./pages/Overview.tsx";
 
-const bundle = rawBundle as unknown as V2ModelBundle;
+const Benchmark = lazy(() => import("./pages/Benchmark.tsx"));
+const Country = lazy(() => import("./pages/Country.tsx"));
+const Vientiane = lazy(() => import("./pages/Vientiane.tsx"));
+const Simulator = lazy(() => import("./pages/Simulator.tsx"));
+const Custom = lazy(() => import("./pages/Custom.tsx"));
+const Risk = lazy(() => import("./pages/Risk.tsx"));
+const Air = lazy(() => import("./pages/Air.tsx"));
+const Data = lazy(() => import("./pages/Data.tsx"));
+const Reports = lazy(() => import("./pages/Reports.tsx"));
 
-function leversFromPreset(city: CityProfile, sc: PolicyScenario): PolicyLevers {
-  const bioSum =
-    sc.target_routing.compost_share_of_collected_bio +
-    sc.target_routing.ad_share_of_collected_bio;
-  return {
-    formalCollectionRate: sc.target_routing.formal_collection_rate,
-    bioDiversionShare: bioSum,
-    wteShare: sc.target_routing.wte_share_of_collected_residual,
-    openBurnShare: sc.target_routing.open_burn_share_of_uncollected,
-    lfgCapture: sc.target_lfg_capture_efficiency,
-    expansionCapMt: sc.expansion_capacity_tons / 1_000_000,
-    annualGrowthPct: Number((city.growth_rate * 100).toFixed(2)),
-    legacyClosurePolicy: sc.legacy_closure_policy ?? "fill_legacy_first",
-    spinUpMode: "piecewise",
-  };
+const pages = [Overview, Benchmark, Country, Vientiane, Simulator, Risk, Air, Data, Reports];
+const icons = [Home, Globe, BarChart3, MapPin, SlidersHorizontal, Activity, Cloud, Database, FileDown];
+const sidebarPreference = "waste-simulator-sidebar-collapsed";
+const navGroups: { label: Copy; indices: readonly number[] }[] = [
+  { label: ["ພາບລວມ & ເມືອງ", "Overview & City", "ภาพรวม & เมือง"], indices: [0, 3] },
+  { label: ["ຫ້ອງທົດລອງນະໂຍບາຍ", "Policy Lab", "ห้องจำลองนโยบาย"], indices: [4, 5, 6] },
+  { label: ["ຫຼັກຖານ & ສົ່ງອອກ", "Evidence & Export", "หลักฐาน & ส่งออก"], indices: [1, 2, 7, 8] },
+];
+
+function currentRoute() {
+  const hash = window.location.hash.slice(1) || window.location.pathname;
+  const queryStart = hash.indexOf("?");
+  return queryStart === -1
+    ? { path: hash, query: null }
+    : { path: hash.slice(0, queryStart) || "/", query: new URLSearchParams(hash.slice(queryStart + 1)) };
+}
+
+function hashSelection(query: URLSearchParams | null) {
+  const language = query?.get("lang");
+  const lang: Lang = language === "en" || language === "th" ? language : "lo";
+  return { lang, cityId: query?.get("city") ?? DEFAULT_CITY, scenarioId: query?.get("policy") ?? DEFAULT_POLICY };
+}
+
+function isPastScrollThreshold() {
+  return window.scrollY > 420;
 }
 
 export default function App() {
-  const defaultCityId = "vientiane_prefecture_field_2024";
-  const defaultScenarioId = "integrated_policy_action";
+  const [route, setRoute] = useState(() => {
+    const { path, query } = currentRoute();
+    return { path, ...hashSelection(query) };
+  });
+  const { path, lang, cityId: requestedCity, scenarioId: requestedScenario } = route;
+  const [bundle, setBundle] = useState<V2ModelBundle | null>(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [menu, setMenu] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return window.localStorage.getItem(sidebarPreference) === "true"; }
+    catch { return false; }
+  });
+  const [presetComparison, setPresetComparison] = useState<PresetComparison | null>(null);
+  const [experimentDraft, setExperimentDraft] = useState<ExperimentDraft | null>(null);
+  const [experiment, setExperiment] = useState<Experiment | null>(null);
+  const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(null);
+  const [showBackToTop, setShowBackToTop] = useState(isPastScrollThreshold);
+  const copyTimer = useRef<number | undefined>(undefined);
+  const pageTitle = useRef<HTMLHeadingElement>(null);
+  const t = localize(lang);
+  const cityId = bundle && !Object.hasOwn(bundle.city_presets, requestedCity) ? DEFAULT_CITY : requestedCity;
+  const scenarioId = bundle && !Object.hasOwn(bundle.scenarios, requestedScenario) ? DEFAULT_POLICY : requestedScenario;
+  const query = new URLSearchParams({ city: cityId, policy: scenarioId, lang }).toString();
+  const routeHref = (route: string) => `#${route}?${query}`;
+  const shareHash = routeHref(path);
+  const setLang = (lang: Lang) => setRoute((current) => ({ ...current, lang }));
+  const setCity = (cityId: string) => setRoute((current) => ({ ...current, cityId }));
+  const setScenario = (scenarioId: string) => setRoute((current) => ({ ...current, scenarioId }));
 
-  const [activeTab, setActiveTab] = useState<TabId>("policy");
-  const [gwpProfile, setGwpProfile] = useState<GwpProfile>("AR5");
-  const [lang, setLang] = useState<Lang>("en");
-  const [selectedCityId, setSelectedCityId] = useState<string>(defaultCityId);
-  const [selectedScenarioId, setSelectedScenarioId] = useState<string>(defaultScenarioId);
-  const [isModified, setIsModified] = useState<boolean>(false);
-
-  const [levers, setLevers] = useState<PolicyLevers>(() =>
-    leversFromPreset(bundle.city_presets[defaultCityId], bundle.scenarios[defaultScenarioId]),
-  );
-
-  const baseCity = bundle.city_presets[selectedCityId];
-  const baseScenario = bundle.scenarios[selectedScenarioId];
-
-  const handleCityChange = (newCityId: string) => {
-    setSelectedCityId(newCityId);
-    setLevers(leversFromPreset(bundle.city_presets[newCityId], baseScenario));
-    setIsModified(false);
-  };
-
-  const handleScenarioChange = (newScId: string) => {
-    setSelectedScenarioId(newScId);
-    setLevers(leversFromPreset(baseCity, bundle.scenarios[newScId]));
-    setIsModified(false);
-  };
-
-  const handleReset = () => {
-    setSelectedCityId(defaultCityId);
-    setSelectedScenarioId(defaultScenarioId);
-    setGwpProfile("AR5");
-    setLevers(leversFromPreset(bundle.city_presets[defaultCityId], bundle.scenarios[defaultScenarioId]));
-    setIsModified(false);
-  };
-
-  const handleLeverChange = <K extends keyof PolicyLevers>(key: K, value: PolicyLevers[K]) => {
-    setLevers((prev) => ({ ...prev, [key]: value }));
-    setIsModified(true);
-  };
-
-  const { activeCity, activeScenario, sim, bauBaseline } = useMemo(() => {
-    const modCity: CityProfile = isModified
-      ? { ...baseCity, growth_rate: levers.annualGrowthPct / 100 }
-      : baseCity;
-
-    const origBio =
-      baseScenario.target_routing.compost_share_of_collected_bio +
-      baseScenario.target_routing.ad_share_of_collected_bio;
-    const compRatio =
-      origBio > 1e-6
-        ? baseScenario.target_routing.compost_share_of_collected_bio / origBio
-        : 0.7;
-
-    const modScenario: PolicyScenario = isModified
-      ? {
-          ...baseScenario,
-          legacy_closure_policy: levers.legacyClosurePolicy,
-          target_lfg_capture_efficiency: levers.lfgCapture,
-          expansion_capacity_tons: levers.expansionCapMt * 1_000_000,
-          capacity_expansion_year:
-            baseScenario.capacity_expansion_year ?? (levers.expansionCapMt > 0 ? 2 : null),
-          target_routing: {
-            ...baseScenario.target_routing,
-            formal_collection_rate: levers.formalCollectionRate,
-            compost_share_of_collected_bio: levers.bioDiversionShare * compRatio,
-            ad_share_of_collected_bio: levers.bioDiversionShare * (1 - compRatio),
-            wte_share_of_collected_residual: levers.wteShare,
-            open_burn_share_of_uncollected: levers.openBurnShare,
-          },
-        }
-      : baseScenario;
-
-    const model = new WasteDynamicModel(gwpProfile, 100, levers.spinUpMode);
-    const outSim = model.simulate(modCity, modScenario, 15);
-    const outBau = model.simulate(modCity, bundle.scenarios.bau_km32_overflow, 15);
-    return {
-      activeCity: modCity,
-      activeScenario: modScenario,
-      sim: outSim,
-      bauBaseline: outBau,
+  useEffect(() => {
+    if (window.location.pathname !== "/") {
+      const targetHash = window.location.hash || `#${window.location.pathname}`;
+      window.history.replaceState(window.history.state, "", `/${targetHash}`);
+    }
+    const change = () => {
+      const { path, query } = currentRoute();
+      // In-app links with a bare route carry the current selection forward.
+      setRoute((current) => query ? { path, ...hashSelection(query) } : { ...current, path });
+      setMenu(false);
     };
-  }, [baseCity, baseScenario, levers, isModified, gwpProfile]);
+    window.addEventListener("hashchange", change);
+    window.addEventListener("popstate", change);
+    return () => {
+      window.removeEventListener("hashchange", change);
+      window.removeEventListener("popstate", change);
+    };
+  }, []);
+  useEffect(() => {
+    let active = true;
+    import("./data/v2_model_bundle.json").then((module) => {
+      if (active) setBundle(module.default as unknown as V2ModelBundle);
+    }).catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, [attempt]);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => {
+    if (bundle && currentRoute().path === path && window.location.hash !== shareHash) {
+      window.history.replaceState(window.history.state, "", shareHash);
+    }
+  }, [bundle, path, route, shareHash]);
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+  useEffect(() => {
+    const updateVisibility = () => setShowBackToTop(isPastScrollThreshold());
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    updateVisibility();
+    return () => window.removeEventListener("scroll", updateVisibility);
+  }, []);
 
-  return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
-      <LayoutHeader
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        gwpProfile={gwpProfile}
-        onGwpChange={setGwpProfile}
-        lang={lang}
-        onLangChange={setLang}
-        onReset={handleReset}
-        modelVersion={bundle.meta.model_version}
-      />
+  function scrollToTop() {
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    pageTitle.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
+  }
 
-      <main className="mx-auto max-w-[1440px] px-4 py-4 sm:px-6">
-        {activeTab === "policy" && (
-          <PolicySimulatorTab
-            cityPresets={bundle.city_presets}
-            selectedCityId={selectedCityId}
-            onCityChange={handleCityChange}
-            scenarios={bundle.scenarios}
-            selectedScenarioId={selectedScenarioId}
-            onScenarioChange={handleScenarioChange}
-            levers={levers}
-            onLeverChange={handleLeverChange}
-            sim={sim}
-            bauBaseline={bauBaseline}
-            precomputed={bundle.precomputed_vientiane[selectedScenarioId]}
-            isModifiedFromPreset={isModified}
-            lang={lang}
-          />
-        )}
-        {activeTab === "validation" && (
-          <ValidationTab
-            bundle={bundle}
-            selectedScenarioId={selectedScenarioId}
-            lang={lang}
-          />
-        )}
-        {activeTab === "map" && (
-          <GlobalMapTab
-            bundle={bundle}
-            activeCity={activeCity}
-            activeScenario={activeScenario}
-            gwpProfile={gwpProfile}
-            lang={lang}
-          />
-        )}
-        {activeTab === "methodology" && (
-          <MethodologyExportTab
-            bundle={bundle}
-            sim={sim}
-            lang={lang}
-          />
-        )}
-      </main>
-    </div>
-  );
+  async function copyLink() {
+    const url = new URL(window.location.href);
+    url.hash = shareHash;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("failed");
+    }
+    window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopyStatus(null), 2_000);
+  }
+
+  const copied = copyStatus === "copied";
+  const copyText = copied
+    ? t(["ຄັດລອກແລ້ວ", "Copied", "คัดลอกแล้ว"])
+    : t(["ຄັດລອກລິ້ງ", "Copy link", "คัดลอกลิงก์"]);
+  const CopyIcon = copied ? Check : Link2;
+  const backToTopLabel = t(["ກັບຂຶ້ນເທິງ", "Back to top", "กลับขึ้นด้านบน"]);
+  const sidebarLabel = collapsed
+    ? t(["ຂະຫຍາຍເມນູຂ້າງ", "Expand sidebar", "ขยายแถบด้านข้าง"])
+    : t(["ຫຍໍ້ເມນູຂ້າງ", "Collapse sidebar", "ย่อแถบด้านข้าง"]);
+  const SidebarIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const adjustedLabel = t(["ມີການປັບຄ່ານະໂຍບາຍ", "Comparison includes adjustments", "ผลเปรียบเทียบมีการปรับค่านโยบาย"]);
+
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try { window.localStorage.setItem(sidebarPreference, String(next)); }
+    catch { /* The sidebar still toggles when storage is blocked. */ }
+  }
+
+  const index = routes.findIndex(([route]) => route === path || (route !== "/" && path.startsWith(route + "/")));
+  const Page = (path === "/simulator/custom" || path.startsWith("/simulator/custom/")) ? Custom : pages[index];
+  const loading = <div className="panel skeleton-panel" role="status" aria-busy="true">
+    <span className="sr-only">{t(["ກຳລັງໂຫຼດ…", "Loading…", "กำลังโหลด…"])}</span>
+    <div className="skeleton-line" style={{ width: "36%" }} />
+    <div className="skeleton-box" />
+  </div>;
+
+  return <div className="workspace" data-sidebar-collapsed={collapsed}>
+    <aside className={menu ? "sidebar open" : "sidebar"} id="main-navigation">
+      <div className="sidebar-heading">
+        <div className="sidebar-heading-row">
+          <a className="brand" href={routeHref("/")} title="Waste Simulator" aria-label="Waste Simulator" onClick={() => setMenu(false)}>
+            <Activity size={22} aria-hidden="true" /> <span>Waste Simulator</span>
+          </a>
+          <button type="button" className="sidebar-toggle" title={sidebarLabel} aria-label={sidebarLabel}
+            aria-controls="main-navigation" aria-expanded={!collapsed} onClick={toggleSidebar}>
+            <SidebarIcon size={17} aria-hidden="true" />
+          </button>
+        </div>
+        <p className="sidebar-context">{cityNames[cityId] ? t(cityNames[cityId]) : cityId} · AR5</p>
+      </div>
+      <nav aria-label={t(["ເມນູຫຼັກ", "Main navigation", "เมนูหลัก"])}>
+        {navGroups.map((group) => (
+          <div key={group.label[1]} className="nav-group">
+            <span className="nav-group-label">{t(group.label)}</span>
+            {group.indices.map((item) => {
+              const [route, copy] = routes[item];
+              const Icon = icons[item];
+              const adjusted = route === "/simulator" && presetComparison?.policy.scenario_id.endsWith("_adjusted");
+              const label = t(copy);
+              return <a key={route} href={routeHref(route)} aria-current={item === index ? "page" : undefined}
+                title={adjusted ? `${label} · ${adjustedLabel}` : label} aria-label={label}
+                aria-description={adjusted ? adjustedLabel : undefined} onClick={() => setMenu(false)}>
+                <Icon size={17} aria-hidden="true" /><span className="nav-name">{label}</span>
+                {adjusted && <span className="nav-adjusted" aria-hidden="true" />}
+              </a>;
+            })}
+          </div>
+        ))}
+      </nav>
+      <small className="version">Model {bundle?.meta.model_version ?? "2.2.0"}</small>
+    </aside>
+    <main className="canvas">
+      <header className="page-header">
+        <button className="menu-toggle" aria-controls="main-navigation" aria-expanded={menu}
+          aria-label={t(["ເມນູ", "Menu", "เมนู"])} onClick={() => setMenu(!menu)}><Menu size={20} /></button>
+        <h1 ref={pageTitle} tabIndex={-1}>{index >= 0 ? t(routes[index][1]) : t(["ບໍ່ພົບໜ້າ", "Page not found", "ไม่พบหน้า"])}</h1>
+        <div className="header-tools">
+          <div className="languages" role="group" aria-label={t(["ພາສາ", "Language", "ภาษา"])}>
+            {(["lo", "en", "th"] as const).map((language) => <button key={language} aria-pressed={language === lang}
+              onClick={() => setLang(language)}>{language === "lo" ? "LA" : language.toUpperCase()}</button>)}
+          </div>
+          <button type="button" className="copy-link" data-copied={copied} onClick={copyLink}>
+            <CopyIcon size={16} aria-hidden="true" />{copyText}
+          </button>
+          <span role="status" className="sr-only">{copied ? copyText : copyStatus === "failed"
+            ? t(["ຄັດລອກລິ້ງບໍ່ສຳເລັດ", "Could not copy link", "คัดลอกลิงก์ไม่สำเร็จ"]) : ""}</span>
+        </div>
+      </header>
+      {error ? <div className="panel" role="alert">
+        <p>{t(["ໂຫຼດຂໍ້ມູນບໍ່ໄດ້", "Could not load model data", "โหลดข้อมูลโมเดลไม่สำเร็จ"])}</p>
+        <button onClick={() => { setError(false); setAttempt(attempt + 1); }}>{t(["ລອງໃໝ່", "Retry", "ลองใหม่"])}</button>
+      </div> : !bundle ? loading : !Page ? <a href={routeHref("/")}>{t(routes[0][1])}</a> :
+        <Suspense fallback={loading}><Page key={path.startsWith("/simulator/custom") ? path : undefined} {...{ bundle, path, lang, cityId, scenarioId, setCity, setScenario, presetComparison, setPresetComparison, experiment, setExperiment, experimentDraft, setExperimentDraft }} /></Suspense>}
+    </main>
+    {showBackToTop && <button type="button" className="back-to-top no-print"
+      aria-label={backToTopLabel} title={backToTopLabel} onClick={scrollToTop}>
+      <ArrowUp size={20} aria-hidden="true" />
+    </button>}
+  </div>;
 }
