@@ -29,13 +29,13 @@ export default function Air(props: PageProps) {
           <span className={`source-pill ${riskTone}`}>{t(["ຄວາມສ່ຽງອາກາດນິ້ງ", "Stagnation", "อากาศนิ่ง"])}: {last.dry_peak_stagnation_risk}</span>
         </div>
       </div>
-      <Chart {...{ series, year }} field="pm25_box_dry_peak_delta_c_ug_m3" unit="µg/m³" />
+      <Chart {...{ series, year, lang }} field="pm25_box_dry_peak_delta_c_ug_m3" unit="µg/m³" />
     </section>
     <div className="cards">
       <section className="panel"><h2>{t(["ການປ່ອຍ PM₂.₅ ຕໍ່ພື້ນທີ່", "PM₂.₅ emission loading", "การปล่อย PM₂.₅ ต่อพื้นที่"])}</h2>
-        <Chart {...{ series, year }} field="pm25_loading_kg_km2_yr" unit="kg/km²/yr" /></section>
+        <Chart {...{ series, year, lang }} field="pm25_loading_kg_km2_yr" unit="kg/km²/yr" /></section>
       <section className="panel"><h2>{t(["ຄ່າສະເລ່ຍລາຍປີ Box PM₂.₅", "Annual mean Box PM₂.₅", "ค่าเฉลี่ยรายปี Box PM₂.₅"])}</h2>
-        <Chart {...{ series, year }} field="pm25_box_delta_c_ug_m3" unit="µg/m³" /></section>
+        <Chart {...{ series, year, lang }} field="pm25_box_delta_c_ug_m3" unit="µg/m³" /></section>
     </div>
   </>;
 }

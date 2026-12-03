@@ -1,9 +1,9 @@
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState, type CSSProperties } from "react";
 import type { GwpProfile, PolicyScenario } from "../engine/v2/types.ts";
-import { cityNames, inputNames, localize, scenarioNames, type Copy } from "../workspace/copy.ts";
+import { cityNames, inputNames, localize, scenarioNames, technicalTips, type Copy } from "../workspace/copy.ts";
 import { BASELINE, presetPolicy, presetResult, run } from "../workspace/model.ts";
 import type { PageProps } from "../workspace/types.ts";
-import { Dialog, Selections } from "../workspace/ui.tsx";
+import { Dialog, InfoTip, Selections } from "../workspace/ui.tsx";
 import { ScenarioComparison } from "../workspace/Results.tsx";
 
 const controls = [
@@ -13,11 +13,18 @@ const controls = [
 ] as const;
 type Lever = (typeof controls)[number][0];
 type Levers = Record<Lever, number>;
+const captureTarget = 0.7;
 
 export default function Simulator(props: PageProps) {
   const { bundle, cityId, scenarioId, lang, setPresetComparison } = props;
   const t = localize(lang);
   const city = bundle.city_presets[cityId];
+  const baseValues: Levers = {
+    collection: city.base_routing.formal_collection_rate,
+    burning: city.base_routing.open_burn_share_of_uncollected,
+    capture: city.base_lfg_capture_efficiency,
+  };
+  const percent = new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 1 });
   const policy = useMemo(() => presetPolicy(bundle, cityId, scenarioId), [bundle, cityId, scenarioId]);
   const [adjustment, setAdjustment] = useState<{ city: string; policy: string; values: Levers }>();
   const [gwp, setGwp] = useState<GwpProfile>("AR5");
@@ -48,6 +55,9 @@ export default function Simulator(props: PageProps) {
     return { trajectory, cumulative_overflow_tons, source: "computed" as const };
   }, [bundle, city, cityId, modified, scenarioId, gwp, invalid, changed]);
   const baselineLabel = t(scenarioNames[BASELINE]);
+  const aboveBaseline = data && data.trajectory.at(-1)!.cumulative_ghg_t_co2e > baseline.trajectory.at(-1)!.cumulative_ghg_t_co2e;
+  const trapPreset = scenarioId === "pwmp_sanitary_no_lfg_trap";
+  const offerCapture = values.capture < captureTarget && (aboveBaseline || trapPreset);
   const policyLabel = scenarioNames[scenarioId] ? t(scenarioNames[scenarioId]) : policy.label;
   const series = [{ label: baselineLabel, ...baseline }];
   if (data && (scenarioId !== BASELINE || changed)) series.push({
@@ -65,13 +75,37 @@ export default function Simulator(props: PageProps) {
         <label>GWP<select value={gwp} onChange={(event) => setGwp(event.target.value === "AR6" ? "AR6" : "AR5")}>
           <option>AR5</option><option>AR6</option>
         </select></label>
-        {controls.map(([key, label]) => <label key={key}>{t(label)} · {Number((values[key] * 100).toFixed(1))}%
-          <input type="range" min="0" max={key === "burning" ?
-            Math.floor((1 - (policy.target_routing.aerobic_scattered_share_of_uncollected ?? 0)) * 100) : 100}
-            value={values[key] * 100}
-            onChange={(event) => setAdjustment({ city: cityId, policy: scenarioId,
-              values: { ...values, [key]: Number(event.target.value) / 100 } })} />
-        </label>)}
+        {controls.map(([key, label]) => {
+          const max = key === "burning" ? Math.floor((1 - (policy.target_routing.aerobic_scattered_share_of_uncollected ?? 0)) * 100) : 100;
+          const current = percent.format(values[key]);
+          const base = percent.format(baseValues[key]);
+          const differs = values[key] !== baseValues[key];
+          const name = t(label);
+          return <label key={key}>
+            <span className="slider-label" data-changed={differs}>
+              {name}
+              <span className={differs ? "slider-change" : "muted"} aria-hidden="true">{differs ? `${base} → ${current}` : current}</span>
+            </span>
+            <span className="slider-track">
+              <input type="range" min="0" max={max} value={values[key] * 100}
+                aria-label={name} aria-valuetext={`${current} · ${baselineLabel} ${base}`}
+                onChange={(event) => setAdjustment({ city: cityId, policy: scenarioId,
+                  values: { ...values, [key]: Number(event.target.value) / 100 } })} />
+              <span className="slider-ticks" aria-hidden="true">
+                <span className="slider-baseline" style={{ "--baseline-position": max > 0 ? `${Math.min(100, (baseValues[key] * 100 / max) * 100)}%` : "0%" } as CSSProperties} />
+              </span>
+            </span>
+          </label>;
+        })}
+        {(trapPreset || offerCapture) && <div className="capture-action">
+          <div className="flex flex-wrap items-center gap-x-1">
+            {t(technicalTips.mcf.label)} <InfoTip topic="mcf" lang={lang} />
+          </div>
+          {offerCapture && <button type="button" onClick={() => setAdjustment({ city: cityId, policy: scenarioId,
+            values: { ...values, capture: captureTarget } })}>
+            {t(["ລອງດັກກາຊ 70% ແກ້ກັບດັກ MCF", "Try 70% gas capture", "ลองดักก๊าซ 70% แก้กับดัก MCF"])}
+          </button>}
+        </div>}
         <button onClick={() => setAdjustment(undefined)}>{t(["ຄືນຄ່າເດີມ", "Reset adjustment", "คืนค่าเดิม"])}</button>
         <Dialog title={t(["ຂໍ້ມູນຕັ້ງຕົ້ນ", "Inspect inputs", "ดูข้อมูลตั้งต้น"])} close={t(["ປິດ", "Close", "ปิด"])}>
           <pre className="scroll-table text-xs">{JSON.stringify({ city, policy: modified }, null, 2)}</pre>
@@ -83,7 +117,7 @@ export default function Simulator(props: PageProps) {
         <header className="comparison-banner">
           <div>
             <h2>{t(["ທຽບກັບກໍລະນີຖານ", "Compare with baseline", "เทียบกับกรณีฐาน"])}</h2>
-            <p>{t(cityNames[cityId])} · {gwp} · {series.at(-1)?.label}</p>
+            <p>{cityNames[cityId] ? t(cityNames[cityId]) : cityId} · {gwp} · {series.at(-1)?.label}</p>
           </div>
           <button className="primary" disabled={!data || pending} onClick={() => {
             if (!data) return;

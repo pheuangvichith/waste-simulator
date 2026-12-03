@@ -1,10 +1,33 @@
 import { lazy, Suspense, useMemo } from "react";
+import type { CustomSeriesOption } from "echarts/charts";
 import { localize } from "../workspace/copy.ts";
 import { DEFAULT_CITY } from "../workspace/model.ts";
 import type { PageProps } from "../workspace/types.ts";
 import { Selections } from "../workspace/ui.tsx";
 
 const EChartBox = lazy(() => import("../components/charts/EChartBox.tsx").then((module) => ({ default: module.EChartBox })));
+
+function uncertaintyBand(lower: number[], upper: number[]): CustomSeriesOption {
+  return {
+    type: "custom",
+    data: [[0]],
+    silent: true,
+    tooltip: { show: false },
+    z: 1,
+    renderItem(params, api) {
+      const visible = api.currentSeriesIndices();
+      if (!visible.includes(0) || !visible.includes(2)) return;
+      const bottom = lower.map((value, year) => api.coord([year, value]));
+      const top = upper.map((value, year) => api.coord([year, value])).reverse();
+      const { x, y, width, height } = params.coordSys as { type: string; x: number; y: number; width: number; height: number };
+      return {
+        type: "group",
+        clipPath: { type: "rect", shape: { x, y, width, height } },
+        children: [{ type: "polygon", shape: { points: [...bottom, ...top] }, style: { fill: "rgba(20, 125, 100, 0.14)" } }],
+      };
+    },
+  };
+}
 
 export default function Risk(props: PageProps) {
   const { bundle, lang, cityId, scenarioId, experiment } = props;
@@ -14,15 +37,16 @@ export default function Risk(props: PageProps) {
   const option = useMemo(() => interval ? {
     animation: false,
     grid: { left: 8, right: 12, top: 32, bottom: 43, containLabel: true },
-    legend: { bottom: 0 },
+    legend: { bottom: 0, data: ["P05", "P50", "P95"] },
     tooltip: { trigger: "axis", confine: true },
     xAxis: { type: "category", data: interval.annual_ghg_density_p50.map((_, index) => index) },
     yAxis: { type: "value", name: "t CO₂e/km²/yr" },
     color: ["#5c6877", "#147d64", "#344da3"],
     series: [
       { name: "P05", type: "line", symbol: "none", lineStyle: { type: "dashed", width: 1.5 }, data: interval.annual_ghg_density_p05 },
-      { name: "P50", type: "line", symbol: "none", lineStyle: { width: 2.5 }, data: interval.annual_ghg_density_p50 },
-      { name: "P95", type: "line", symbol: "none", lineStyle: { type: "dotted", width: 1.5 }, areaStyle: { color: "rgba(20, 125, 100, 0.08)" }, data: interval.annual_ghg_density_p95 },
+      { name: "P50", type: "line", symbol: "none", z: 4, lineStyle: { width: 2.5 }, data: interval.annual_ghg_density_p50 },
+      { name: "P95", type: "line", symbol: "none", lineStyle: { type: "dotted", width: 1.5 }, data: interval.annual_ghg_density_p95 },
+      uncertaintyBand(interval.annual_ghg_density_p05, interval.annual_ghg_density_p95),
     ],
   } : null, [interval]);
   return <>

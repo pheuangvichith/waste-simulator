@@ -20,14 +20,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 20px;
-  padding: 18px 20px;
   border-bottom: 1px solid var(--benchmark-line);
 }
 
 .benchmark-map-header h2 {
-  font-size: clamp(20px, 2.7vw, 26px);
   font-weight: 680;
-  line-height: 1.25;
 }
 
 .benchmark-map-header p,
@@ -293,7 +290,6 @@
 }
 
 @media (max-width: 480px) {
-  .benchmark-map-header { padding-inline: 13px; }
   .benchmark-map-dock, .benchmark-map-readout { padding-inline: 12px; }
   .benchmark-map-cities { grid-template-columns: minmax(0, 1fr); }
   .workspace .benchmark-map-nav button { min-height: 44px; width: 44px; }

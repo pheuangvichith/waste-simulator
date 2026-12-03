@@ -15,6 +15,10 @@ export default function Data({ bundle, lang }: PageProps) {
     return () => { active = false; };
   }, [attempt]);
   const summary = bundle.validation_126.summary;
+  const vintage = artifact?.vintage;
+  const vintageRows: [string, unknown][] = vintage == null ? []
+    : typeof vintage === "object" && !Array.isArray(vintage) ? Object.entries(vintage)
+    : [[t(["ຊ່ວງປີຂອງຂໍ້ມູນ", "Data vintage", "ช่วงปีของข้อมูล"]), vintage]];
   return <>
     <section className="panel">
       <h2>Model {bundle.meta.model_version} · {summary.gwp_profile}</h2>
@@ -36,7 +40,7 @@ export default function Data({ bundle, lang }: PageProps) {
       <h2>{t(["ຂໍ້ມູນອ້າງອີງ", "Reference artifacts", "ข้อมูลอ้างอิง"])}</h2>
       {artifact ? <><p>{artifact.version.startsWith("v") ? artifact.version : `v${artifact.version}`} · {artifact.unit.replace(/CO2e/g, "CO₂e").replace(/km2/g, "km²")}</p>
         <div className="scroll-table mt-2"><table>
-          <tbody>{Object.entries((artifact.vintage ?? {}) as Record<string, unknown>).map(([k, v]) =>
+          <tbody>{vintageRows.map(([k, v]) =>
             <tr key={k}><th scope="row"><code>{k}</code></th><td className="wrap-pre">{typeof v === "string" ? v : JSON.stringify(v)}</td></tr>)}</tbody>
         </table></div></>
         : failed ? <button onClick={() => { setFailed(false); retry(attempt + 1); }}>{t(["ລອງໃໝ່", "Retry loading", "ลองโหลดใหม่"])}</button>

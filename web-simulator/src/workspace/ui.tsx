@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import type { Lang } from "../i18n/translations.ts";
 import type { PageProps } from "./types.ts";
-import { cityNames, localize, scenarioNames } from "./copy.ts";
+import { cityNames, localize, scenarioNames, technicalTips } from "./copy.ts";
 
 export function Selections({ bundle, lang, cityId, scenarioId, setCity, setScenario }: PageProps) {
   const t = localize(lang);
@@ -18,6 +19,16 @@ export function Selections({ bundle, lang, cityId, scenarioId, setCity, setScena
       </select>
     </label>
   </>;
+}
+
+export function InfoTip({ topic, lang }: { topic: keyof typeof technicalTips; lang: Lang }) {
+  const t = localize(lang);
+  const { label, explanation } = technicalTips[topic];
+  const name = t(label);
+  return <details className="info-tip">
+    <summary aria-label={t([`ອະທິບາຍ ${name}`, `About ${name}`, `เกี่ยวกับ${name}`])}>?</summary>
+    <p>{t(explanation)}</p>
+  </details>;
 }
 
 export function Dialog({ title, close, children }: { title: string; close: string; children: ReactNode }) {

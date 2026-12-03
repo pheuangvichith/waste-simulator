@@ -2,9 +2,10 @@ import { useState } from "react";
 import type { SimulationOutput } from "../engine/v2/types.ts";
 import type { Lang } from "../i18n/translations.ts";
 import Chart, { type Series } from "./Chart.tsx";
-import { localize, scenarioNames, type Copy } from "./copy.ts";
+import { localize, scenarioNames, technicalTips, type Copy } from "./copy.ts";
 import { levels, policyIds, type Experiment, type Level, type PolicyId } from "./experiment.ts";
 import { BASELINE } from "./model.ts";
+import { InfoTip } from "./ui.tsx";
 
 export const comparisonMetrics = [
   { id: "ghg", label: ["GHG", "GHG", "GHG"], title: ["GHG ສະສົມ 15 ປີ", "15-year cumulative GHG", "GHG สะสม 15 ปี"], field: "total_ghg_t_co2e", unit: "t CO₂e", annualUnit: "t CO₂e/yr" },
@@ -66,9 +67,9 @@ export function ScenarioComparison({ series, lang }: { series: ComparisonSeries[
           <dt>{t(item.title)}</dt>
           <dd>{number.format(value)} <small>{item.unit}</small></dd>
           {series.length > 1 && <dd className={`comparison-delta ${tone(change)}`}>{delta.format(change)} {item.unit} · {comparisonLabel}</dd>}
-          {item.id === "pm25" && <dd className="comparison-qualifier">{t([
-            "Box · ຄ່າເພີ່ມຂຶ້ນເພື່ອຄັດກອງ", "Box model · screening concentration increment", "แบบจำลอง Box · ค่าความเข้มข้นที่เพิ่มขึ้นเพื่อคัดกรอง",
-          ])}</dd>}
+          {item.id === "pm25" && <dd className="comparison-qualifier">
+            {t(["ແບບຈຳລອງ Box", "Box model", "แบบจำลอง Box"])} · {t(technicalTips.screening.label)} <InfoTip topic="screening" lang={lang} />
+          </dd>}
         </div>;
       })}
     </dl>}
@@ -94,7 +95,7 @@ export function ScenarioComparison({ series, lang }: { series: ComparisonSeries[
       "Screening estimate of the dry-season concentration increment from the Box model. AQI uses a separate definition.",
       "ค่าประมาณความเข้มข้นที่เพิ่มขึ้นในฤดูแล้งจากแบบจำลอง Box ใช้คัดกรองเบื้องต้น ส่วน AQI ใช้นิยามแยกกัน",
     ])}</p>}
-    <Chart series={series} field={metric.field} unit={metric.annualUnit} year={t(["ປີຂອງແບບຈຳລອງ", "Simulation year", "ปีของแบบจำลอง"])} />
+    <Chart series={series} field={metric.field} unit={metric.annualUnit} lang={lang} year={t(["ປີຂອງແບບຈຳລອງ", "Simulation year", "ปีของแบบจำลอง"])} />
     {tradeoffs.length > 0 && <aside className="comparison-tradeoffs">
       <h3>{t(["ຜົນທີ່ແລກກັນ", "Trade-offs against baseline", "ข้อแลกเปลี่ยนเมื่อเทียบกับกรณีฐาน"])}</h3>
       <ul>{tradeoffs.map(({ label, lower, higher }) => <li key={label}>

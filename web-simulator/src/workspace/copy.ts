@@ -25,11 +25,30 @@ export const cityNames: Record<string, Copy> = {
 
 export const scenarioNames: Record<string, Copy> = {
   bau_km32_overflow: ["ກໍລະນີຖານ", "Baseline", "กรณีฐาน"],
-  pwmp_sanitary_no_lfg_trap: ["ຝັງກົບແບບສຸຂາພິບານ", "Sanitary landfill without gas capture", "ฝังกลบถูกหลักสุขาภิบาล"],
+  pwmp_sanitary_no_lfg_trap: ["ຝັງກົບແບບສຸຂາພິບານ ບໍ່ດັກກາຊ", "Sanitary landfill without gas capture", "ฝังกลบถูกหลักสุขาภิบาลโดยไม่ดักก๊าซ"],
   pwmp_sanitary_with_lfg: ["ຝັງກົບພ້ອມດັກກາຊ", "Sanitary landfill with gas capture", "ฝังกลบพร้อมดักก๊าซ"],
   integrated_policy_action: ["ນະໂຍບາຍປະສົມປະສານ", "Integrated policy", "นโยบายบูรณาการ"],
   integrated_zero_overflow: ["ແຜນຈຳກັດຂີ້ເຫຍື້ອລົ້ນ", "Overflow prevention plan", "แผนป้องกันขยะล้น"],
 };
+
+export const technicalTips = {
+  mcf: {
+    label: ["ກັບດັກ MCF", "MCF trap", "กับดัก MCF"],
+    explanation: [
+      "ຫຼຸມຝັງກົບແບບສຸຂາພິບານອາດສ້າງມີເທນຫຼາຍຂຶ້ນເມື່ອຂີ້ເຫຍື້ອຍ່ອຍສະຫຼາຍໂດຍຂາດອົກຊີ ຈຶ່ງອາດເພີ່ມ GHG ຖ້າບໍ່ດັກກາຊ.",
+      "Waste can generate more methane in a sanitary landfill's low-oxygen conditions, so GHG can rise without gas capture.",
+      "ขยะในหลุมฝังกลบสุขาภิบาลอาจสร้างมีเทนมากขึ้นเมื่อย่อยสลายในสภาพออกซิเจนต่ำ จึงอาจปล่อย GHG สูงขึ้นหากไม่ดักก๊าซ",
+    ],
+  },
+  screening: {
+    label: ["ລະດັບຄັດກອງ", "Screening level", "ระดับคัดกรอง"],
+    explanation: [
+      "ແບບຈຳລອງ Box ປະເມີນວ່າຂີ້ເຫຍື້ອເພີ່ມຄວາມເຂັ້ມຂຸ້ນ PM₂.₅ ເທົ່າໃດ ເພື່ອຄັດກອງເບື້ອງຕົ້ນ.",
+      "The box model estimates how much waste adds to PM₂.₅ concentrations for preliminary screening.",
+      "แบบจำลอง Box ประมาณว่าขยะเพิ่มความเข้มข้น PM₂.₅ เท่าใดเพื่อใช้คัดกรองเบื้องต้น",
+    ],
+  },
+} as const;
 
 export const comparisonLabels = {
     collection: ["ເພີ່ມການເກັບ", "More collection", "เพิ่มการเก็บขยะ"],

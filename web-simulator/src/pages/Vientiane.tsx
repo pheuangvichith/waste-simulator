@@ -23,7 +23,7 @@ export default function Vientiane({ bundle, lang, setCity, scenarioId }: PagePro
           </select>
         </label>
         <Chart series={results.map(({ key, result }) => ({ label: t(scenarioNames[key]), trajectory: result.trajectory }))}
-          field="total_ghg_t_co2e" unit="t CO₂e/yr" year={t(["ປີ", "Year", "ปี"])}
+          field="total_ghg_t_co2e" unit="t CO₂e/yr" lang={lang} year={t(["ປີ", "Year", "ปี"])}
           markers={bauOverflowYr !== null ? [{ year: bauOverflowYr, label: t([`ປີ ${bauOverflowYr}: KM32 ເຕັມ`, `Yr ${bauOverflowYr}: KM32 Full`, `ปี ${bauOverflowYr}: KM32 เต็ม`]), color: "#ad6a17" }] : undefined} />
       </section>
       <section className="panel">

@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import { Activity, BarChart3, Cloud, Database, FileDown, Globe, Home, MapPin, Menu, SlidersHorizontal } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Activity, BarChart3, Check, Cloud, Database, FileDown, Globe, Home, Link2, MapPin, Menu, PanelLeftClose, PanelLeftOpen, SlidersHorizontal } from "lucide-react";
 import type { V2ModelBundle } from "./engine/v2/types.ts";
 import type { Lang } from "./i18n/translations.ts";
-import { localize, routes } from "./workspace/copy.ts";
+import { cityNames, localize, routes, type Copy } from "./workspace/copy.ts";
 import { DEFAULT_CITY, DEFAULT_POLICY, type PresetComparison } from "./workspace/model.ts";
 import type { Experiment, ExperimentDraft } from "./workspace/experiment.ts";
 import Overview from "./pages/Overview.tsx";
@@ -19,32 +19,67 @@ const Reports = lazy(() => import("./pages/Reports.tsx"));
 
 const pages = [Overview, Benchmark, Country, Vientiane, Simulator, Risk, Air, Data, Reports];
 const icons = [Home, Globe, BarChart3, MapPin, SlidersHorizontal, Activity, Cloud, Database, FileDown];
+const sidebarPreference = "waste-simulator-sidebar-collapsed";
+const navGroups: { label: Copy; indices: readonly number[] }[] = [
+  { label: ["ພາບລວມ & ເມືອງ", "Overview & City", "ภาพรวม & เมือง"], indices: [0, 3] },
+  { label: ["ຫ້ອງທົດລອງນະໂຍບາຍ", "Policy Lab", "ห้องจำลองนโยบาย"], indices: [4, 5, 6] },
+  { label: ["ຫຼັກຖານ & ສົ່ງອອກ", "Evidence & Export", "หลักฐาน & ส่งออก"], indices: [1, 2, 7, 8] },
+];
 
-function currentPath() {
-  return window.location.hash.slice(1) || window.location.pathname;
+function currentRoute() {
+  const hash = window.location.hash.slice(1) || window.location.pathname;
+  const queryStart = hash.indexOf("?");
+  return queryStart === -1
+    ? { path: hash, query: null }
+    : { path: hash.slice(0, queryStart) || "/", query: new URLSearchParams(hash.slice(queryStart + 1)) };
+}
+
+function hashSelection(query: URLSearchParams | null) {
+  const language = query?.get("lang");
+  const lang: Lang = language === "en" || language === "th" ? language : "lo";
+  return { lang, cityId: query?.get("city") ?? DEFAULT_CITY, scenarioId: query?.get("policy") ?? DEFAULT_POLICY };
 }
 
 export default function App() {
-  const [path, setPath] = useState(currentPath);
-  const [lang, setLang] = useState<Lang>("lo");
-  const [cityId, setCity] = useState(DEFAULT_CITY);
-  const [scenarioId, setScenario] = useState(DEFAULT_POLICY);
+  const [route, setRoute] = useState(() => {
+    const { path, query } = currentRoute();
+    return { path, ...hashSelection(query) };
+  });
+  const { path, lang, cityId: requestedCity, scenarioId: requestedScenario } = route;
   const [bundle, setBundle] = useState<V2ModelBundle | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [menu, setMenu] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return window.localStorage.getItem(sidebarPreference) === "true"; }
+    catch { return false; }
+  });
   const [presetComparison, setPresetComparison] = useState<PresetComparison | null>(null);
   const [experimentDraft, setExperimentDraft] = useState<ExperimentDraft | null>(null);
   const [experiment, setExperiment] = useState<Experiment | null>(null);
+  const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(null);
+  const copyTimer = useRef<number | undefined>(undefined);
   const t = localize(lang);
+  const cityId = bundle && !Object.hasOwn(bundle.city_presets, requestedCity) ? DEFAULT_CITY : requestedCity;
+  const scenarioId = bundle && !Object.hasOwn(bundle.scenarios, requestedScenario) ? DEFAULT_POLICY : requestedScenario;
+  const query = new URLSearchParams({ city: cityId, policy: scenarioId, lang }).toString();
+  const routeHref = (route: string) => `#${route}?${query}`;
+  const shareHash = routeHref(path);
+  const setLang = (lang: Lang) => setRoute((current) => ({ ...current, lang }));
+  const setCity = (cityId: string) => setRoute((current) => ({ ...current, cityId }));
+  const setScenario = (scenarioId: string) => setRoute((current) => ({ ...current, scenarioId }));
 
   useEffect(() => {
     if (window.location.pathname !== "/") {
       const targetHash = window.location.hash || `#${window.location.pathname}`;
-      window.history.replaceState(null, "", `/${targetHash}`);
-      setPath(currentPath());
+      window.history.replaceState(window.history.state, "", `/${targetHash}`);
     }
-    const change = () => { setPath(currentPath()); setMenu(false); };
+    const change = () => {
+      const { path, query } = currentRoute();
+      // In-app links with a bare route carry the current selection forward.
+      setRoute((current) => query ? { path, ...hashSelection(query) } : { ...current, path });
+      setMenu(false);
+    };
     window.addEventListener("hashchange", change);
     window.addEventListener("popstate", change);
     return () => {
@@ -60,6 +95,43 @@ export default function App() {
     return () => { active = false; };
   }, [attempt]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => {
+    if (bundle && currentRoute().path === path && window.location.hash !== shareHash) {
+      window.history.replaceState(window.history.state, "", shareHash);
+    }
+  }, [bundle, path, route, shareHash]);
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+
+  async function copyLink() {
+    const url = new URL(window.location.href);
+    url.hash = shareHash;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("failed");
+    }
+    window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopyStatus(null), 2_000);
+  }
+
+  const copied = copyStatus === "copied";
+  const copyText = copied
+    ? t(["ຄັດລອກແລ້ວ", "Copied", "คัดลอกแล้ว"])
+    : t(["ຄັດລອກລິ້ງ", "Copy link", "คัดลอกลิงก์"]);
+  const CopyIcon = copied ? Check : Link2;
+  const sidebarLabel = collapsed
+    ? t(["ຂະຫຍາຍເມນູຂ້າງ", "Expand sidebar", "ขยายแถบด้านข้าง"])
+    : t(["ຫຍໍ້ເມນູຂ້າງ", "Collapse sidebar", "ย่อแถบด้านข้าง"]);
+  const SidebarIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const adjustedLabel = t(["ມີການປັບຄ່ານະໂຍບາຍ", "Comparison includes adjustments", "ผลเปรียบเทียบมีการปรับค่านโยบาย"]);
+
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try { window.localStorage.setItem(sidebarPreference, String(next)); }
+    catch { /* The sidebar still toggles when storage is blocked. */ }
+  }
 
   const index = routes.findIndex(([route]) => route === path || (route !== "/" && path.startsWith(route + "/")));
   const Page = (path === "/simulator/custom" || path.startsWith("/simulator/custom/")) ? Custom : pages[index];
@@ -69,15 +141,38 @@ export default function App() {
     <div className="skeleton-box" />
   </div>;
 
-  return <div className="workspace">
+  return <div className="workspace" data-sidebar-collapsed={collapsed}>
     <aside className={menu ? "sidebar open" : "sidebar"} id="main-navigation">
-      <a className="brand" href="#/"><Activity size={22} aria-hidden="true" /> Waste Simulator</a>
+      <div className="sidebar-heading">
+        <div className="sidebar-heading-row">
+          <a className="brand" href={routeHref("/")} title="Waste Simulator" aria-label="Waste Simulator" onClick={() => setMenu(false)}>
+            <Activity size={22} aria-hidden="true" /> <span>Waste Simulator</span>
+          </a>
+          <button type="button" className="sidebar-toggle" title={sidebarLabel} aria-label={sidebarLabel}
+            aria-controls="main-navigation" aria-expanded={!collapsed} onClick={toggleSidebar}>
+            <SidebarIcon size={17} aria-hidden="true" />
+          </button>
+        </div>
+        <p className="sidebar-context">{cityNames[cityId] ? t(cityNames[cityId]) : cityId} · AR5</p>
+      </div>
       <nav aria-label={t(["ເມນູຫຼັກ", "Main navigation", "เมนูหลัก"])}>
-        {routes.map(([route, copy], item) => {
-          const Icon = icons[item];
-          return <a key={route} href={`#${route}`} aria-current={item === index ? "page" : undefined}
-            onClick={() => setMenu(false)}><Icon size={17} aria-hidden="true" />{t(copy)}</a>;
-        })}
+        {navGroups.map((group) => (
+          <div key={group.label[1]} className="nav-group">
+            <span className="nav-group-label">{t(group.label)}</span>
+            {group.indices.map((item) => {
+              const [route, copy] = routes[item];
+              const Icon = icons[item];
+              const adjusted = route === "/simulator" && presetComparison?.policy.scenario_id.endsWith("_adjusted");
+              const label = t(copy);
+              return <a key={route} href={routeHref(route)} aria-current={item === index ? "page" : undefined}
+                title={adjusted ? `${label} · ${adjustedLabel}` : label} aria-label={label}
+                aria-description={adjusted ? adjustedLabel : undefined} onClick={() => setMenu(false)}>
+                <Icon size={17} aria-hidden="true" /><span className="nav-name">{label}</span>
+                {adjusted && <span className="nav-adjusted" aria-hidden="true" />}
+              </a>;
+            })}
+          </div>
+        ))}
       </nav>
       <small className="version">Model {bundle?.meta.model_version ?? "2.2.0"}</small>
     </aside>
@@ -86,15 +181,22 @@ export default function App() {
         <button className="menu-toggle" aria-controls="main-navigation" aria-expanded={menu}
           aria-label={t(["ເມນູ", "Menu", "เมนู"])} onClick={() => setMenu(!menu)}><Menu size={20} /></button>
         <h1>{index >= 0 ? t(routes[index][1]) : t(["ບໍ່ພົບໜ້າ", "Page not found", "ไม่พบหน้า"])}</h1>
-        <div className="languages" aria-label="Language">
-          {(["lo", "en", "th"] as const).map((language) => <button key={language} aria-pressed={language === lang}
-            onClick={() => setLang(language)}>{language === "lo" ? "LA" : language.toUpperCase()}</button>)}
+        <div className="header-tools">
+          <div className="languages" role="group" aria-label={t(["ພາສາ", "Language", "ภาษา"])}>
+            {(["lo", "en", "th"] as const).map((language) => <button key={language} aria-pressed={language === lang}
+              onClick={() => setLang(language)}>{language === "lo" ? "LA" : language.toUpperCase()}</button>)}
+          </div>
+          <button type="button" className="copy-link" data-copied={copied} onClick={copyLink}>
+            <CopyIcon size={16} aria-hidden="true" />{copyText}
+          </button>
+          <span role="status" className="sr-only">{copied ? copyText : copyStatus === "failed"
+            ? t(["ຄັດລອກລິ້ງບໍ່ສຳເລັດ", "Could not copy link", "คัดลอกลิงก์ไม่สำเร็จ"]) : ""}</span>
         </div>
       </header>
       {error ? <div className="panel" role="alert">
         <p>{t(["ໂຫຼດຂໍ້ມູນບໍ່ໄດ້", "Could not load model data", "โหลดข้อมูลโมเดลไม่สำเร็จ"])}</p>
         <button onClick={() => { setError(false); setAttempt(attempt + 1); }}>{t(["ລອງໃໝ່", "Retry", "ลองใหม่"])}</button>
-      </div> : !bundle ? loading : !Page ? <a href="#/">{t(routes[0][1])}</a> :
+      </div> : !bundle ? loading : !Page ? <a href={routeHref("/")}>{t(routes[0][1])}</a> :
         <Suspense fallback={loading}><Page key={path.startsWith("/simulator/custom") ? path : undefined} {...{ bundle, path, lang, cityId, scenarioId, setCity, setScenario, presetComparison, setPresetComparison, experiment, setExperiment, experimentDraft, setExperimentDraft }} /></Suspense>}
     </main>
   </div>;
