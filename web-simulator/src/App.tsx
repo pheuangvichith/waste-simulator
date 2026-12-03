@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Activity, BarChart3, Check, Cloud, Database, FileDown, Globe, Home, Link2, MapPin, Menu, PanelLeftClose, PanelLeftOpen, SlidersHorizontal } from "lucide-react";
+import { Activity, ArrowUp, BarChart3, Check, Cloud, Database, FileDown, Globe, Home, Link2, MapPin, Menu, PanelLeftClose, PanelLeftOpen, SlidersHorizontal } from "lucide-react";
 import type { V2ModelBundle } from "./engine/v2/types.ts";
 import type { Lang } from "./i18n/translations.ts";
 import { cityNames, localize, routes, type Copy } from "./workspace/copy.ts";
@@ -40,6 +40,10 @@ function hashSelection(query: URLSearchParams | null) {
   return { lang, cityId: query?.get("city") ?? DEFAULT_CITY, scenarioId: query?.get("policy") ?? DEFAULT_POLICY };
 }
 
+function isPastScrollThreshold() {
+  return window.scrollY > 420;
+}
+
 export default function App() {
   const [route, setRoute] = useState(() => {
     const { path, query } = currentRoute();
@@ -58,7 +62,9 @@ export default function App() {
   const [experimentDraft, setExperimentDraft] = useState<ExperimentDraft | null>(null);
   const [experiment, setExperiment] = useState<Experiment | null>(null);
   const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(null);
+  const [showBackToTop, setShowBackToTop] = useState(isPastScrollThreshold);
   const copyTimer = useRef<number | undefined>(undefined);
+  const pageTitle = useRef<HTMLHeadingElement>(null);
   const t = localize(lang);
   const cityId = bundle && !Object.hasOwn(bundle.city_presets, requestedCity) ? DEFAULT_CITY : requestedCity;
   const scenarioId = bundle && !Object.hasOwn(bundle.scenarios, requestedScenario) ? DEFAULT_POLICY : requestedScenario;
@@ -101,6 +107,18 @@ export default function App() {
     }
   }, [bundle, path, route, shareHash]);
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+  useEffect(() => {
+    const updateVisibility = () => setShowBackToTop(isPastScrollThreshold());
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    updateVisibility();
+    return () => window.removeEventListener("scroll", updateVisibility);
+  }, []);
+
+  function scrollToTop() {
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    pageTitle.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
+  }
 
   async function copyLink() {
     const url = new URL(window.location.href);
@@ -120,6 +138,7 @@ export default function App() {
     ? t(["ຄັດລອກແລ້ວ", "Copied", "คัดลอกแล้ว"])
     : t(["ຄັດລອກລິ້ງ", "Copy link", "คัดลอกลิงก์"]);
   const CopyIcon = copied ? Check : Link2;
+  const backToTopLabel = t(["ກັບຂຶ້ນເທິງ", "Back to top", "กลับขึ้นด้านบน"]);
   const sidebarLabel = collapsed
     ? t(["ຂະຫຍາຍເມນູຂ້າງ", "Expand sidebar", "ขยายแถบด้านข้าง"])
     : t(["ຫຍໍ້ເມນູຂ້າງ", "Collapse sidebar", "ย่อแถบด้านข้าง"]);
@@ -180,7 +199,7 @@ export default function App() {
       <header className="page-header">
         <button className="menu-toggle" aria-controls="main-navigation" aria-expanded={menu}
           aria-label={t(["ເມນູ", "Menu", "เมนู"])} onClick={() => setMenu(!menu)}><Menu size={20} /></button>
-        <h1>{index >= 0 ? t(routes[index][1]) : t(["ບໍ່ພົບໜ້າ", "Page not found", "ไม่พบหน้า"])}</h1>
+        <h1 ref={pageTitle} tabIndex={-1}>{index >= 0 ? t(routes[index][1]) : t(["ບໍ່ພົບໜ້າ", "Page not found", "ไม่พบหน้า"])}</h1>
         <div className="header-tools">
           <div className="languages" role="group" aria-label={t(["ພາສາ", "Language", "ภาษา"])}>
             {(["lo", "en", "th"] as const).map((language) => <button key={language} aria-pressed={language === lang}
@@ -199,5 +218,9 @@ export default function App() {
       </div> : !bundle ? loading : !Page ? <a href={routeHref("/")}>{t(routes[0][1])}</a> :
         <Suspense fallback={loading}><Page key={path.startsWith("/simulator/custom") ? path : undefined} {...{ bundle, path, lang, cityId, scenarioId, setCity, setScenario, presetComparison, setPresetComparison, experiment, setExperiment, experimentDraft, setExperimentDraft }} /></Suspense>}
     </main>
+    {showBackToTop && <button type="button" className="back-to-top no-print"
+      aria-label={backToTopLabel} title={backToTopLabel} onClick={scrollToTop}>
+      <ArrowUp size={20} aria-hidden="true" />
+    </button>}
   </div>;
 }

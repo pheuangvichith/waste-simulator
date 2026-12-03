@@ -82,3 +82,11 @@ path overflows. Use emerald for a GHG decrease in that view.
   `ds-pipeline/`, `web-simulator/src/engine/v2/`, `web-simulator/src/data/`,
   `web-simulator/WEB_HANDOFF_SPEC.md`, `web-simulator/model_artifacts.schema.json`,
   and `presentation-assets/`.
+
+## Motion rules
+
+- Keep the page header sticky and lightly frosted. Allow smooth scrolling and a back-to-top button.
+- Limit the subtle dark-hero cursor spotlight to devices with a fine pointer and hover.
+- Use gentle hover, focus, and disclosure transitions.
+- Avoid magnetic buttons, 3D tilt cards, custom cursors, and scroll-hiding animations on the hero or primary charts.
+- Honor `prefers-reduced-motion: reduce` for every motion effect.

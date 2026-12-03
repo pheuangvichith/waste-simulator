@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type PointerEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import type { TrajectoryPoint } from "../engine/v2/types.ts";
 import Chart, { type Marker } from "../workspace/Chart.tsx";
@@ -23,6 +23,18 @@ const ghgPrecision = 0.5;
 const pmPrecision = 0.005;
 const deltaTone = (delta: number) => delta < 0 ? "delta-good" : delta > 0 ? "delta-bad" : "";
 const displayDelta = (delta: number, precision: number) => Math.abs(delta) < precision ? 0 : delta;
+
+function moveSpotlight(event: PointerEvent<HTMLElement>) {
+  if (event.pointerType === "touch" || !window.matchMedia(
+    "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+  ).matches) return;
+
+  const hero = event.currentTarget;
+  const bounds = hero.getBoundingClientRect();
+  hero.style.setProperty("--spot-x", `${event.clientX - bounds.left - hero.clientLeft}px`);
+  hero.style.setProperty("--spot-y", `${event.clientY - bounds.top - hero.clientTop}px`);
+  hero.style.setProperty("--spot-opacity", "1");
+}
 
 function emissionVerdict(metric: string, delta: number): Copy {
   if (delta < 0) return [`${metric} ຫຼຸດລົງ`, `${metric} falls`, `${metric} ลดลง`];
@@ -188,7 +200,8 @@ export default function Overview(props: PageProps) {
   const baselineLabel = t(scenarioNames[BASELINE]);
 
   return <>
-    <section className="editorial-hero" aria-labelledby="overview-hero-title">
+    <section className="editorial-hero" aria-labelledby="overview-hero-title" onPointerMove={moveSpotlight}
+      onPointerLeave={(event) => event.currentTarget.style.removeProperty("--spot-opacity")}>
       <div className="hero-top">
         <div className="hero-copy">
           <span className="hero-eyebrow">
@@ -197,7 +210,7 @@ export default function Overview(props: PageProps) {
           </span>
           <h2 id="overview-hero-title" className="hero-headline">{headline}</h2>
           <p className="hero-sub">{heroNote}</p>
-          <div className="pill-row" role="group" aria-label={t(["ກໍລະນີຕົວຢ່າງ", "Example scenarios", "กรณีตัวอย่าง"])}>
+          <div className="pill-row hero-stories" role="group" aria-label={t(["ກໍລະນີຕົວຢ່າງ", "Example scenarios", "กรณีตัวอย่าง"])}>
             {stories.map((id) => <button key={id} className={`pill-btn ${id === noCapture ? "amber-active" : ""}`} aria-pressed={scenarioId === id}
               onClick={() => setScenario(id)}>{id === noCapture ? t(["ຝັງກົບ ບໍ່ດັກກາຊ (MCF)", "MCF trap (no LFG)", "กับดัก MCF (ไร้ LFG)"]) : t(scenarioNames[id])}</button>)}
           </div>
