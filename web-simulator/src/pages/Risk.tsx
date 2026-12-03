@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo } from "react";
 import type { CustomSeriesOption } from "echarts/charts";
-import { localize } from "../workspace/copy.ts";
+import { localize, numberLocale } from "../workspace/copy.ts";
 import { DEFAULT_CITY } from "../workspace/model.ts";
 import type { PageProps } from "../workspace/types.ts";
 import { Selections } from "../workspace/ui.tsx";
@@ -32,6 +32,10 @@ function uncertaintyBand(lower: number[], upper: number[]): CustomSeriesOption {
 export default function Risk(props: PageProps) {
   const { bundle, lang, cityId, scenarioId, experiment } = props;
   const t = localize(lang);
+  const locale = numberLocale(lang);
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 20 });
+  const percent = new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const correlation = new Intl.NumberFormat(locale, { minimumFractionDigits: 3, maximumFractionDigits: 3, signDisplay: "always" });
   const entry = cityId === DEFAULT_CITY ? bundle.precomputed_vientiane[scenarioId] : undefined;
   const interval = entry?.stochastic;
   const option = useMemo(() => interval ? {
@@ -53,18 +57,18 @@ export default function Risk(props: PageProps) {
     <section className="panel controls"><Selections {...props} /></section>
     <section className="panel">
       <h2>{t(["ຊ່ວງຄວາມບໍ່ແນ່ນອນ", "Uncertainty interval", "ช่วงความไม่แน่นอน"])}</h2>
-      {interval ? <><p>AR5 · Monte Carlo · n = {interval.n_paths} · 15 {t(["ປີ", "years", "ปี"])}</p>
+      {interval ? <><p>AR5 · Monte Carlo · n = {number.format(interval.n_paths)} · 15 {t(["ປີ", "years", "ปี"])}</p>
         <dl className="metrics">
           <dt>P05 / P50 / P95 · t CO₂e/km²/yr</dt>
-          <dd>{[interval.yr15_ghg_density_p05, interval.yr15_ghg_density_p50, interval.yr15_ghg_density_p95].join(" / ")}</dd>
+          <dd>{[interval.yr15_ghg_density_p05, interval.yr15_ghg_density_p50, interval.yr15_ghg_density_p95].map((value) => number.format(value)).join(" / ")}</dd>
           <dt>{t(["ໂອກາດຂີ້ເຫຍື້ອລົ້ນ", "Overflow probability", "โอกาสขยะล้น"])}</dt>
-          <dd>{(interval.prob_capacity_overflow * 100).toFixed(1)}%</dd>
+          <dd>{percent.format(interval.prob_capacity_overflow)}</dd>
         </dl>
         {option && <Suspense fallback={<p role="status">{t(["ກຳລັງໂຫຼດ…", "Loading…", "กำลังโหลด…"])}</p>}><EChartBox option={option} /></Suspense>}
         <details><summary>{t(["ຂໍ້ມູນລາຍປີ", "Annual quantiles", "ช่วงผลรายปี"])}</summary>
           <div className="scroll-table"><table><thead><tr><th>{t(["ປີ", "Year", "ปี"])}</th><th>P05</th><th>P50</th><th>P95</th></tr></thead>
             <tbody>{interval.annual_ghg_density_p50.map((value, index) => <tr key={index}><th scope="row">{index}</th>
-              <td>{interval.annual_ghg_density_p05[index]}</td><td>{value}</td><td>{interval.annual_ghg_density_p95[index]}</td></tr>)}</tbody>
+              <td>{number.format(interval.annual_ghg_density_p05[index])}</td><td>{number.format(value)}</td><td>{number.format(interval.annual_ghg_density_p95[index])}</td></tr>)}</tbody>
           </table></div>
         </details>
         <details open><summary>{t(["ຄວາມໄວຕໍ່ຕົວແປ (PRCC)", "Sensitivity drivers (PRCC)", "ปัจจัยที่ผลไวต่อการเปลี่ยนแปลง (PRCC)"])}</summary>
@@ -91,8 +95,8 @@ export default function Risk(props: PageProps) {
                     : t(["ໜ້ອຍ", "Minor", "เล็กน้อย"]);
               return <tr key={name}>
                 <th scope="row"><code>{name}</code></th>
-                <td className={cls}>{defined ? `${prcc >= 0 ? "+" : ""}${prcc.toFixed(3)}` : "—"}</td>
-                <td>{defined ? `${rho >= 0 ? "+" : ""}${rho.toFixed(3)}` : "—"}</td>
+                <td className={cls}>{defined ? correlation.format(prcc) : "—"}</td>
+                <td>{defined ? correlation.format(rho) : "—"}</td>
                 <td className={cls}>{dir}</td>
               </tr>;
             })}</tbody>

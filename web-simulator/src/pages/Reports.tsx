@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import Results, { comparisonMetrics, comparisonValue, experimentSeries, levelNames, ScenarioComparison } from "../workspace/Results.tsx";
-import { cityNames, comparisonLabels, inputNames, localize, scenarioNames } from "../workspace/copy.ts";
+import { cityNames, comparisonLabels, inputNames, localize, numberLocale, scenarioNames } from "../workspace/copy.ts";
 import { draftFrom, fields, levels } from "../workspace/experiment.ts";
 import { BASELINE, download, presetPolicy, presetResult } from "../workspace/model.ts";
 import { Dialog } from "../workspace/ui.tsx";
@@ -63,8 +63,8 @@ export default function Reports({ experiment, experimentDraft, lang, bundle, cit
     download(filename + ".csv", "\uFEFF" + rows.map((row) => row.join(",")).join("\r\n"), "text/csv;charset=utf-8");
   }
 
-  const number = new Intl.NumberFormat(lang, { maximumSignificantDigits: 12 });
-  const shortNumber = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
+  const number = new Intl.NumberFormat(numberLocale(lang), { maximumSignificantDigits: 12 });
+  const shortNumber = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 2 });
   const gwp = "gwp" in selected ? selected.gwp : "AR5";
   const profileId = selected.city.preset_id;
   const title = cityNames[profileId] ? t(cityNames[profileId]) : selected.city.name;

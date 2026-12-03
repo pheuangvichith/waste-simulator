@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Map as MapIcon } from "lucide-react";
-import { localize, type Copy } from "../workspace/copy.ts";
+import { localize, numberLocale, type Copy } from "../workspace/copy.ts";
 import type { PageProps } from "../workspace/types.ts";
 import type { Global10CityRow } from "../engine/v2/types.ts";
 import type { BenchmarkMarker, BenchmarkMapProps } from "./BenchmarkMap.tsx";
@@ -75,7 +75,7 @@ function StressTestCities({ cities, lang }: { cities: Global10CityRow[]; lang: P
   const [selectedId, setSelected] = useState(cities[0]?.city_id);
   const t = localize(lang);
   const { label, detail, unit, bands } = cityMetrics[metric];
-  const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 4, signDisplay: unit === "%" ? "exceptZero" : "auto" });
+  const number = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 4, signDisplay: unit === "%" ? "exceptZero" : "auto" });
   const markers: BenchmarkMarker[] = cities.map((city) => {
     const band = bands.find(({ includes }) => includes(city[metric])) ?? bands[0];
     return {
@@ -141,7 +141,7 @@ export default function Benchmark({ bundle, lang }: PageProps) {
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortKey>("iso3");
   const t = localize(lang);
-  const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
+  const number = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 2 });
   const summary = bundle.validation_126.summary;
 
   const scatterOption = useMemo(() => {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { SimulationOutput } from "../engine/v2/types.ts";
 import type { Lang } from "../i18n/translations.ts";
 import Chart, { type Series } from "./Chart.tsx";
-import { localize, scenarioNames, technicalTips, type Copy } from "./copy.ts";
+import { localize, numberLocale, scenarioNames, technicalTips, type Copy } from "./copy.ts";
 import { levels, policyIds, type Experiment, type Level, type PolicyId } from "./experiment.ts";
 import { BASELINE } from "./model.ts";
 import { InfoTip } from "./ui.tsx";
@@ -42,8 +42,8 @@ export function ScenarioComparison({ series, lang }: { series: ComparisonSeries[
   const metric = comparisonMetrics.find(item => item.id === lens) ?? comparisonMetrics[0];
   const baseline = series[0];
   const active = series[1] ?? baseline;
-  const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
-  const delta = new Intl.NumberFormat(lang, { maximumFractionDigits: 2, signDisplay: "exceptZero" });
+  const number = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 2 });
+  const delta = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 2, signDisplay: "exceptZero" });
   const comparisonLabel = t(["ທຽບກັບກໍລະນີຖານ", "Compared with baseline", "เทียบกับกรณีฐาน"]);
   const direction = (difference: number) => difference <= -0.005 ? -1 : difference >= 0.005 ? 1 : 0;
   const tone = (difference: number) => direction(difference) < 0 ? "delta-good" : direction(difference) > 0 ? "delta-bad" : "";
@@ -115,7 +115,7 @@ export default function Results({ experiment, lang, labels }: {
   const [requested, setLevel] = useState<Level>("mid");
   const level = experiment.runs[requested] ? requested : "mid";
   const t = localize(lang);
-  const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
+  const number = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 2 });
   return <>
     <div className="comparison-toolbar result-volume">
       <div>

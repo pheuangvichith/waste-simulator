@@ -1,11 +1,11 @@
 import type { PageProps } from "../workspace/types.ts";
-import { localize } from "../workspace/copy.ts";
+import { localize, numberLocale } from "../workspace/copy.ts";
 
 export default function Country({ bundle, lang, path }: PageProps) {
   const t = localize(lang);
   const id = path.split("/")[2]?.toUpperCase() || "LAO";
   const country = bundle.validation_126.countries.find((row) => row.iso3 === id);
-  const n = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
+  const n = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 2 });
   const tri = bundle.triangulation_lao;
   return <>
     <section className="panel">
@@ -33,7 +33,7 @@ export default function Country({ bundle, lang, path }: PageProps) {
     </section>
     {country?.iso3 === "LAO" && <section className="panel">
       <h2>{t(["ການສອບຢັນ 3 ທາງຂອງ ສປป.ລາວ", "3-Way Lao PDR Inventory Triangulation", "การสอบยัน 3 ทางของ สปป.ลาว"])}</h2>
-      <p className="muted">AR5 · {tri.lao_land_area_km2.toLocaleString(lang)} km² · {tri.n_dumpsite_assets} Climate TRACE dumpsite assets</p>
+      <p className="muted">AR5 · {tri.lao_land_area_km2.toLocaleString(numberLocale(lang))} km² · {tri.n_dumpsite_assets} Climate TRACE dumpsite assets</p>
       <div className="scroll-table mt-3"><table>
         <thead><tr><th>{t(["ແຫຼ່ງຂໍ້ມູນ", "Source", "แหล่งข้อมูล"])}</th><th>t CO₂e/km²/yr</th></tr></thead>
         <tbody>

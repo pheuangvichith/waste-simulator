@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import Chart from "../workspace/Chart.tsx";
 import type { PageProps } from "../workspace/types.ts";
-import { cityNames, localize, scenarioNames } from "../workspace/copy.ts";
+import { cityNames, localize, numberLocale, scenarioNames } from "../workspace/copy.ts";
 import { BASELINE, DEFAULT_CITY, presetResult } from "../workspace/model.ts";
 
 export default function Vientiane({ bundle, lang, setCity, scenarioId }: PageProps) {
   const [id, setId] = useState(DEFAULT_CITY);
   const city = bundle.city_presets[id];
   const t = localize(lang);
+  const number = new Intl.NumberFormat(numberLocale(lang));
   const results = useMemo(() => [BASELINE, scenarioId].filter((key, index, all) => all.indexOf(key) === index)
     .map((key) => ({ key, result: presetResult(bundle, id, key) })), [bundle, id, scenarioId]);
   const last = results.at(-1)!.result.trajectory.at(-1)!;
@@ -28,20 +29,20 @@ export default function Vientiane({ bundle, lang, setCity, scenarioId }: PagePro
       </section>
       <section className="panel">
         <h2>{t(cityNames[id])}</h2>
-        <p>{city.area_km2.toLocaleString(lang)} km² · {city.msw_tons_per_day.toLocaleString(lang)} t/day</p>
+        <p>{number.format(city.area_km2)} km² · {number.format(city.msw_tons_per_day)} t/day</p>
         <div className="pill-row">
           <span className="source-pill">{t(["ຄວາມຈຸ KM32 ທີ່ເຫຼືອ", "KM32 remaining cap", "ความจุ KM32 คงเหลือ"])}: {city.landfill_remaining_capacity_tons ? `${(city.landfill_remaining_capacity_tons / 1e6).toFixed(2)} Mt` : "—"}</span>
           {bauOverflowYr !== null && <span className="source-pill csv">{t(["BAU ລົ້ນປີ", "BAU overflow", "BAU ล้นปี"])}: {bauOverflowYr}</span>}
         </div>
-        <dl className="metrics"><dt>Scope 1 · t CO₂e/yr</dt><dd>{last.scope1_ghg_t_co2e.toLocaleString(lang)}</dd>
-          <dt>Scope 3 · t CO₂e/yr</dt><dd>{last.scope3_exported_ghg_t_co2e.toLocaleString(lang)}</dd></dl>
+        <dl className="metrics"><dt>Scope 1 · t CO₂e/yr</dt><dd>{number.format(last.scope1_ghg_t_co2e)}</dd>
+          <dt>Scope 3 · t CO₂e/yr</dt><dd>{number.format(last.scope3_exported_ghg_t_co2e)}</dd></dl>
         <p className="muted">{city.name}</p>
         <a href="#/simulator" onClick={() => setCity(id)}>{t(["ຈຳລອງພື້ນທີ່ນີ້", "Simulate this area", "ทดลองพื้นที่นี้"])} →</a>
       </section>
     </div>
     {km32 && <section className="panel">
       <h2>{t(["ຂໍ້ມູນດາວທຽມ Climate TRACE (KM32)", "Climate TRACE v6 Satellite Asset (KM32)", "ข้อมูลดาวเทียม Climate TRACE v6 (KM32)"])}</h2>
-      <p className="muted">Asset #{km32.id} · {km32.name} · {km32.detected_area_m2.toLocaleString(lang)} m² · {km32.emissions_co2e_100yr_t_yr.toLocaleString(lang)} t CO₂e/yr ({bundle.triangulation_lao.n_dumpsite_assets} Lao assets)</p>
+      <p className="muted">Asset #{km32.id} · {km32.name} · {number.format(km32.detected_area_m2)} m² · {number.format(km32.emissions_co2e_100yr_t_yr)} t CO₂e/yr ({bundle.triangulation_lao.n_dumpsite_assets} Lao assets)</p>
       <p className="muted mt-2">{km32.coverage_note}</p>
     </section>}
   </>;

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import Chart from "../workspace/Chart.tsx";
-import { localize, scenarioNames } from "../workspace/copy.ts";
+import { localize, numberLocale, scenarioNames } from "../workspace/copy.ts";
 import { BASELINE, presetResult } from "../workspace/model.ts";
 import type { PageProps } from "../workspace/types.ts";
 import { Selections } from "../workspace/ui.tsx";
@@ -9,6 +9,8 @@ export default function Air(props: PageProps) {
   const { bundle, lang, cityId, scenarioId } = props;
   const t = localize(lang);
   const city = bundle.city_presets[cityId];
+  const number = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 20 });
+  const dryVentilation = city.climate.dry_season_vc_harmonic_m2_s;
   const data = useMemo(() => [...new Set([BASELINE, scenarioId])].map((id) => ({
     id, trajectory: presetResult(bundle, cityId, id).trajectory,
   })), [bundle, cityId, scenarioId]);
@@ -25,7 +27,7 @@ export default function Air(props: PageProps) {
           <p className="muted">{t(["ຄ່າເພີ່ມຄວາມເຂັ້ມຂຸ້ນປະເມີນ (µg/m³) · ບໍ່ແມ່ນຄ່າ AQI ຈາກສະຖານີວັດຈິງ", "Estimated concentration increment (µg/m³) · Not a ground-station AQI reading.", "ค่าประมาณความเข้มข้นที่เพิ่มขึ้น (µg/m³) · ไม่ใช่ค่า AQI จากสถานีตรวจวัด"])}</p>
         </div>
         <div className="pill-row !my-0">
-          <span className="source-pill">VC: {city.climate.vc_harmonic_m2_s} / {city.climate.dry_season_vc_harmonic_m2_s ?? "—"} m²/s</span>
+          <span className="source-pill tabular-nums">VC: {number.format(city.climate.vc_harmonic_m2_s)} / {dryVentilation == null ? "—" : number.format(dryVentilation)} m²/s</span>
           <span className={`source-pill ${riskTone}`}>{t(["ຄວາມສ່ຽງອາກາດນິ້ງ", "Stagnation", "อากาศนิ่ง"])}: {last.dry_peak_stagnation_risk}</span>
         </div>
       </div>

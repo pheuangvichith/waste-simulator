@@ -2,7 +2,7 @@ import { useMemo, useState, type PointerEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import type { TrajectoryPoint } from "../engine/v2/types.ts";
 import Chart, { type Marker } from "../workspace/Chart.tsx";
-import { cityNames, localize, scenarioNames, technicalTips, type Copy } from "../workspace/copy.ts";
+import { cityNames, localize, numberLocale, scenarioNames, technicalTips, type Copy } from "../workspace/copy.ts";
 import { BASELINE, presetResult, YEARS } from "../workspace/model.ts";
 import { InfoTip, Selections } from "../workspace/ui.tsx";
 import type { PageProps } from "../workspace/types.ts";
@@ -90,10 +90,10 @@ export default function Overview(props: PageProps) {
   const scenarioLabel = t(scenarioNames[scenarioId]);
 
   const signDisplay = isBaseline ? "auto" : "exceptZero";
-  const fmt = new Intl.NumberFormat(lang, { maximumFractionDigits: 0, signDisplay });
-  const fmtPm = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
-  const fmtPmDelta = new Intl.NumberFormat(lang, { maximumFractionDigits: 2, signDisplay });
-  const percent = new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
+  const fmt = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 0, signDisplay });
+  const fmtPm = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 2 });
+  const fmtPmDelta = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 2, signDisplay });
+  const percent = new Intl.NumberFormat(numberLocale(lang), { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
   const pct = (delta: number, denominator: number) => denominator > 1e-6 ? percent.format(delta / denominator) : null;
   const year = (value: number) => t([`ປີ ${value}`, `Yr ${value}`, `ปี ${value}`]);
   const noOverflow = t(["ບໍ່ລົ້ນ", "None", "ไม่ล้น"]);
@@ -188,8 +188,8 @@ export default function Overview(props: PageProps) {
       detail: `${finalYear} · ${pmComparison} µg/m³` },
   ];
   const comparisonLabel = t(["ທຽບກັບກໍລະນີຖານ", "Compared with baseline", "เทียบกับกรณีฐาน"]);
-  const compactDelta = new Intl.NumberFormat(lang, { notation: "compact", maximumFractionDigits: 1, signDisplay: "exceptZero" });
-  const pmScoreDelta = new Intl.NumberFormat(lang, { maximumFractionDigits: 2, signDisplay: "exceptZero" });
+  const compactDelta = new Intl.NumberFormat(numberLocale(lang), { notation: "compact", maximumFractionDigits: 1, signDisplay: "exceptZero" });
+  const pmScoreDelta = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 2, signDisplay: "exceptZero" });
   const scoreboardColumns = [
     t(["ນະໂຍບາຍ", "Policy", "นโยบาย"]),
     t(["ປີທີ່ເລີ່ມລົ້ນ", "Overflow year", "ปีที่เริ่มล้น"]),
@@ -198,6 +198,7 @@ export default function Overview(props: PageProps) {
     t(["ສະຫຼຸບຜົນ", "Verdict", "สรุปผล"]),
   ];
   const baselineLabel = t(scenarioNames[BASELINE]);
+  const metricKey = `${cityId}:${scenarioId}`;
 
   return <>
     <section className="editorial-hero" aria-labelledby="overview-hero-title" onPointerMove={moveSpotlight}
@@ -217,7 +218,7 @@ export default function Overview(props: PageProps) {
         </div>
         <div className="hero-stat-box" aria-live="polite">
           <span className="hero-stat-label">{heroLabel}{heroLabel === ghgLabel && !isBaseline ? ` · ${comparisonLabel}` : ""}</span>
-          <div id="overview-hero" className={`hero-stat-value ${heroTone}`}>{heroValue}</div>
+          <div key={metricKey} id="overview-hero" className={`hero-stat-value ${heroTone}`}>{heroValue}</div>
           <p className="hero-stat-note">{scenarioLabel} · {YEARS} {t(["ປີ", "years", "ปี"])}</p>
         </div>
       </div>
@@ -243,7 +244,7 @@ export default function Overview(props: PageProps) {
           const tone = change < 0 ? "good" : change > 0 ? "bad" : "neutral";
           return <div className="overview-metric" key={id}>
             <dt>{label}</dt>
-            <dd className={`overview-metric-value delta-${tone}`}>
+            <dd key={metricKey} className={`overview-metric-value delta-${tone}`}>
               <span>{value} <small>{unit}</small></span>
               {!isBaseline && relative !== null && <span className={`delta-pill ${tone}`}>{relative}</span>}
             </dd>

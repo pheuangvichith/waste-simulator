@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState, type CSSProperties } from "react";
 import type { GwpProfile, PolicyScenario } from "../engine/v2/types.ts";
-import { cityNames, inputNames, localize, scenarioNames, technicalTips, type Copy } from "../workspace/copy.ts";
+import { cityNames, inputNames, localize, numberLocale, scenarioNames, technicalTips, type Copy } from "../workspace/copy.ts";
 import { BASELINE, presetPolicy, presetResult, run } from "../workspace/model.ts";
 import type { PageProps } from "../workspace/types.ts";
 import { Dialog, InfoTip, Selections } from "../workspace/ui.tsx";
@@ -15,6 +15,10 @@ type Lever = (typeof controls)[number][0];
 type Levers = Record<Lever, number>;
 const captureTarget = 0.7;
 
+function sliderPercent(value: number, min: number, max: number) {
+  return max > min ? `${Math.max(0, Math.min(100, (value - min) / (max - min) * 100))}%` : "0%";
+}
+
 export default function Simulator(props: PageProps) {
   const { bundle, cityId, scenarioId, lang, setPresetComparison } = props;
   const t = localize(lang);
@@ -24,7 +28,7 @@ export default function Simulator(props: PageProps) {
     burning: city.base_routing.open_burn_share_of_uncollected,
     capture: city.base_lfg_capture_efficiency,
   };
-  const percent = new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 1 });
+  const percent = new Intl.NumberFormat(numberLocale(lang), { style: "percent", maximumFractionDigits: 1 });
   const policy = useMemo(() => presetPolicy(bundle, cityId, scenarioId), [bundle, cityId, scenarioId]);
   const [adjustment, setAdjustment] = useState<{ city: string; policy: string; values: Levers }>();
   const [gwp, setGwp] = useState<GwpProfile>("AR5");
@@ -76,7 +80,9 @@ export default function Simulator(props: PageProps) {
           <option>AR5</option><option>AR6</option>
         </select></label>
         {controls.map(([key, label]) => {
+          const min = 0;
           const max = key === "burning" ? Math.floor((1 - (policy.target_routing.aerobic_scattered_share_of_uncollected ?? 0)) * 100) : 100;
+          const value = values[key] * 100;
           const current = percent.format(values[key]);
           const base = percent.format(baseValues[key]);
           const differs = values[key] !== baseValues[key];
@@ -87,12 +93,13 @@ export default function Simulator(props: PageProps) {
               <span className={differs ? "slider-change" : "muted"} aria-hidden="true">{differs ? `${base} → ${current}` : current}</span>
             </span>
             <span className="slider-track">
-              <input type="range" min="0" max={max} value={values[key] * 100}
+              <input type="range" min={min} max={max} value={value}
+                style={{ "--fill-pct": sliderPercent(value, min, max) } as CSSProperties}
                 aria-label={name} aria-valuetext={`${current} · ${baselineLabel} ${base}`}
                 onChange={(event) => setAdjustment({ city: cityId, policy: scenarioId,
                   values: { ...values, [key]: Number(event.target.value) / 100 } })} />
               <span className="slider-ticks" aria-hidden="true">
-                <span className="slider-baseline" style={{ "--baseline-position": max > 0 ? `${Math.min(100, (baseValues[key] * 100 / max) * 100)}%` : "0%" } as CSSProperties} />
+                <span className="slider-baseline" style={{ "--baseline-position": sliderPercent(baseValues[key] * 100, min, max) } as CSSProperties} />
               </span>
             </span>
           </label>;

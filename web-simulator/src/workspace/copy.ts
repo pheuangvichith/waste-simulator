@@ -4,6 +4,10 @@ export type Copy = readonly [string, string, string];
 
 export const localize = (lang: Lang) => (values: Copy) => values[lang === "lo" ? 0 : lang === "en" ? 1 : 2];
 
+export function numberLocale(lang: Lang) {
+  return lang === "lo" ? "en-US" : lang;
+}
+
 export const routes = [
   ["/", ["ພາບລວມ", "Overview Dashboard", "ภาพรวม"]],
   ["/benchmark", ["ປຽບທຽບທົ່ວໂລກ", "Global Benchmark", "เปรียบเทียบทั่วโลก"]],
