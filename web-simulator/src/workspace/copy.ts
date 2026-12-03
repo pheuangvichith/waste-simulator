@@ -8,6 +8,35 @@ export function numberLocale(lang: Lang) {
   return lang === "lo" ? "en-US" : lang;
 }
 
+export const laoPdr = ["ສປປ ລາວ", "Lao PDR", "สปป.ลาว"] as const;
+
+export const climateNames: Record<string, Copy> = {
+  tropical_wet: ["ເຂດຮ້ອນຊຸ່ມ", "Tropical wet", "เขตร้อนชื้น"],
+  tropical_dry: ["ເຂດຮ້ອນແຫ້ງ", "Tropical dry", "เขตร้อนแห้ง"],
+  temperate_boreal_wet: ["ເຂດອົບອຸ່ນ–ໜາວຊຸ່ມ", "Temperate–boreal wet", "เขตอบอุ่น–หนาวชื้น"],
+  temperate_boreal_dry: ["ເຂດອົບອຸ່ນ–ໜາວແຫ້ງ", "Temperate–boreal dry", "เขตอบอุ่น–หนาวแห้ง"],
+};
+
+export const passes: Copy = ["ຜ່ານ", "Pass", "ผ่าน"];
+export const fails: Copy = ["ບໍ່ຜ່ານ", "Fail", "ไม่ผ่าน"];
+
+export function emissionVerdict(metric: string, delta: number): Copy {
+  if (delta < 0) return [`${metric} ຫຼຸດລົງ`, `${metric} falls`, `${metric} ลดลง`];
+  if (delta > 0) return [`${metric} ເພີ່ມຂຶ້ນ`, `${metric} rises`, `${metric} เพิ่มขึ้น`];
+  return [`${metric} ຄົງເດີມ`, `${metric} is unchanged`, `${metric} เท่าเดิม`];
+}
+
+export function overflowVerdict(baseline: number | null, policy: number | null, cumulative: number): Copy {
+  if (cumulative === 0) return baseline === null
+    ? ["ບໍ່ພົບຂີ້ເຫຍື້ອລົ້ນ", "No overflow", "ไม่มีขยะล้น"]
+    : ["ປ້ອງກັນຂີ້ເຫຍື້ອລົ້ນໄດ້", "Eliminates overflow", "ป้องกันขยะล้นได้"];
+  if (baseline === null) return ["ເກີດຂີ້ເຫຍື້ອລົ້ນ", "Overflow begins", "เริ่มมีขยะล้น"];
+  if (policy === null) return ["ມີຂີ້ເຫຍື້ອລົ້ນ", "Overflow remains", "ยังมีขยะล้น"];
+  if (policy === baseline) return ["ລົ້ນໃນປີດຽວກັນ", "Same overflow year", "ขยะล้นปีเดียวกัน"];
+  if (policy < baseline) return ["ຂີ້ເຫຍື້ອລົ້ນໄວຂຶ້ນ", "Earlier overflow", "ขยะล้นเร็วขึ้น"];
+  return ["ຂີ້ເຫຍື້ອລົ້ນຊ້າລົງ", "Delays overflow", "ขยะล้นช้าลง"];
+}
+
 export const routes = [
   ["/", ["ພາບລວມ", "Overview Dashboard", "ภาพรวม"]],
   ["/benchmark", ["ປຽບທຽບທົ່ວໂລກ", "Global Benchmark", "เปรียบเทียบทั่วโลก"]],
@@ -35,21 +64,28 @@ export const scenarioNames: Record<string, Copy> = {
   integrated_zero_overflow: ["ແຜນຈຳກັດຂີ້ເຫຍື້ອລົ້ນ", "Overflow prevention plan", "แผนป้องกันขยะล้น"],
 };
 
+export function adjustedScenarioName(id: string, capture: number): Copy {
+  const names = id === "pwmp_sanitary_no_lfg_trap" && capture > 0
+    ? ["ຝັງກົບແບບສຸຂາພິບານ", "Sanitary landfill", "ฝังกลบถูกหลักสุขาภิบาล"]
+    : scenarioNames[id];
+  return [`${names[0]} · ປັບແລ້ວ`, `${names[1]} · Adjusted`, `${names[2]} · ปรับแล้ว`];
+}
+
 export const technicalTips = {
   mcf: {
     label: ["ກັບດັກ MCF", "MCF trap", "กับดัก MCF"],
     explanation: [
-      "ຫຼຸມຝັງກົບແບບສຸຂາພິບານອາດສ້າງມີເທນຫຼາຍຂຶ້ນເມື່ອຂີ້ເຫຍື້ອຍ່ອຍສະຫຼາຍໂດຍຂາດອົກຊີ ຈຶ່ງອາດເພີ່ມ GHG ຖ້າບໍ່ດັກກາຊ.",
-      "Waste can generate more methane in a sanitary landfill's low-oxygen conditions, so GHG can rise without gas capture.",
-      "ขยะในหลุมฝังกลบสุขาภิบาลอาจสร้างมีเทนมากขึ้นเมื่อย่อยสลายในสภาพออกซิเจนต่ำ จึงอาจปล่อย GHG สูงขึ้นหากไม่ดักก๊าซ",
+      "ຂີ້ເຫຍື້ອອາດປ່ອຍມີເທນຫຼາຍຂຶ້ນເມື່ອຍ່ອຍສະຫຼາຍໃນຫຼຸມຝັງກົບສຸຂາພິບານທີ່ມີອົກຊີໜ້ອຍ. ຖ້າບໍ່ດັກກາຊ ການປ່ອຍ GHG ອາດເພີ່ມຂຶ້ນ.",
+      "Waste can produce more methane as it breaks down in a low-oxygen sanitary landfill. GHG emissions can rise without gas capture.",
+      "ขยะในหลุมฝังกลบสุขาภิบาลอาจสร้างมีเทนมากขึ้นเมื่อย่อยสลายในสภาพออกซิเจนต่ำ การฝังกลบโดยไม่ดักก๊าซจึงอาจเพิ่มการปล่อย GHG",
     ],
   },
   screening: {
     label: ["ລະດັບຄັດກອງ", "Screening level", "ระดับคัดกรอง"],
     explanation: [
-      "ແບບຈຳລອງ Box ປະເມີນວ່າຂີ້ເຫຍື້ອເພີ່ມຄວາມເຂັ້ມຂຸ້ນ PM₂.₅ ເທົ່າໃດ ເພື່ອຄັດກອງເບື້ອງຕົ້ນ.",
-      "The box model estimates how much waste adds to PM₂.₅ concentrations for preliminary screening.",
-      "แบบจำลอง Box ประมาณว่าขยะเพิ่มความเข้มข้น PM₂.₅ เท่าใดเพื่อใช้คัดกรองเบื้องต้น",
+      "ແບບຈຳລອງ Box ໃຊ້ຄັດກອງໂດຍປະເມີນວ່າຂີ້ເຫຍື້ອເພີ່ມ PM₂.₅ ໃນອາກາດເທົ່າໃດ.",
+      "For screening, the box model estimates how much waste adds to PM₂.₅ in the air.",
+      "แบบจำลอง Box ใช้คัดกรองโดยประเมินว่าขยะเพิ่ม PM₂.₅ ในอากาศเท่าไร",
     ],
   },
 } as const;

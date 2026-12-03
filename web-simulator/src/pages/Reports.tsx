@@ -1,14 +1,18 @@
+import { Braces, FileDown, Printer } from "lucide-react";
 import { useMemo, useState } from "react";
-import Results, { comparisonMetrics, comparisonValue, experimentSeries, levelNames, ScenarioComparison } from "../workspace/Results.tsx";
-import { cityNames, comparisonLabels, inputNames, localize, numberLocale, scenarioNames } from "../workspace/copy.ts";
-import { draftFrom, fields, levels } from "../workspace/experiment.ts";
-import { BASELINE, download, presetPolicy, presetResult } from "../workspace/model.ts";
-import { Dialog } from "../workspace/ui.tsx";
+import { comparisonMetrics, comparisonValue, experimentSeries, levelNames, ScenarioComparison } from "../workspace/Results.tsx";
+import { adjustedScenarioName, cityNames, comparisonLabels, inputNames, localize, numberLocale, scenarioNames } from "../workspace/copy.ts";
+import { draftFrom, fields, levels, type Level } from "../workspace/experiment.ts";
+import { BASELINE, DEFAULT_POLICY, download, presetPolicy, presetResult, YEARS } from "../workspace/model.ts";
 import type { PageProps } from "../workspace/types.ts";
 
-export default function Reports({ experiment, experimentDraft, lang, bundle, cityId, scenarioId, path, presetComparison }: PageProps) {
+export default function Reports({ experiment, experimentDraft, lang, bundle, cityId, scenarioId, path, presetComparison, routeHref }: PageProps) {
   const t = localize(lang);
-  const [source, setSource] = useState(path === "/reports/selection" && presetComparison ? "selection" : experiment ? "custom" : "preset");
+  const [source, setSource] = useState(() => path === "/reports/selection"
+    ? presetComparison ? "selection" : "preset"
+    : experiment ? "custom" : "preset");
+  const [scheduleLevel, setScheduleLevel] = useState<Level>("mid");
+  const [scheduleIndex, setScheduleIndex] = useState<number>();
   const preset = useMemo(() => ({
     city: bundle.city_presets[cityId],
     policy: presetPolicy(bundle, cityId, scenarioId),
@@ -67,14 +71,17 @@ export default function Reports({ experiment, experimentDraft, lang, bundle, cit
   const shortNumber = new Intl.NumberFormat(numberLocale(lang), { maximumFractionDigits: 2 });
   const gwp = "gwp" in selected ? selected.gwp : "AR5";
   const profileId = selected.city.preset_id;
-  const title = cityNames[profileId] ? t(cityNames[profileId]) : selected.city.name;
+  const cityLabelId = "template" in selected && selected.city.name === bundle.city_presets[selected.template]?.name
+    ? selected.template : profileId;
+  const title = cityNames[cityLabelId] ? t(cityNames[cityLabelId]) : selected.city.name;
   const baseline = t(scenarioNames[BASELINE]);
   const policyId = "policy" in selected ? selected.policy.scenario_id : null;
   const basePolicyId = policyId?.replace(/_adjusted$/, "");
   const policyName = basePolicyId && scenarioNames[basePolicyId] ? t(scenarioNames[basePolicyId]) :
     "policy" in selected ? selected.policy.label : "";
   const adjusted = policyId?.endsWith("_adjusted");
-  const alternative = adjusted ? policyName + " · " + t(["ປັບແລ້ວ", "Adjusted", "ปรับแล้ว"]) : policyName;
+  const alternative = adjusted && "policy" in selected && basePolicyId
+    ? t(adjustedScenarioName(basePolicyId, selected.policy.target_lfg_capture_efficiency)) : policyName;
   const presetSeries = "policy" in selected ? [
     { label: baseline, ...selected.baseline },
     ...(policyId !== selected.baselinePolicy.scenario_id ? [{ label: alternative, ...selected.alternative }] : []),
@@ -85,6 +92,48 @@ export default function Reports({ experiment, experimentDraft, lang, bundle, cit
   const printResults = "runs" in selected ? levels.filter(level => selected.runs[level]).map(level => ({
     label: t(levelNames[level]), volume: selected.volumes[level]!, series: experimentSeries(selected, level, lang, comparisonLabels),
   })) : [{ label: "", volume: selected.city.msw_tons_per_day, series: presetSeries }];
+  const reportLevel = "runs" in selected && selected.runs[scheduleLevel] ? scheduleLevel : "mid";
+  const matrix = useMemo(() => {
+    if ("runs" in selected) {
+      return experimentSeries(selected, reportLevel, lang, comparisonLabels).map((entry, index) => ({
+        ...entry,
+        collection: index === 1 ? selected.assumptions.collection / 100 : selected.city.base_routing.formal_collection_rate,
+        organics: selected.city.base_routing.compost_share_of_collected_bio + selected.city.base_routing.ad_share_of_collected_bio,
+      }));
+    }
+    const trap = "pwmp_sanitary_no_lfg_trap";
+    const third = basePolicyId === BASELINE || basePolicyId === trap ? DEFAULT_POLICY : basePolicyId ?? DEFAULT_POLICY;
+    const ids = basePolicyId === BASELINE && adjusted ? [BASELINE, trap, "adjusted"] : [BASELINE, trap, third];
+    return ids.map((id) => {
+      const isBaseline = id === BASELINE;
+      const isSelected = !isBaseline && (id === basePolicyId || id === "adjusted");
+      const policy = isBaseline ? selected.baselinePolicy : isSelected ? selected.policy : presetPolicy(bundle, selected.city.preset_id, id);
+      const output = isBaseline ? selected.baseline : isSelected ? selected.alternative : presetResult(bundle, selected.city.preset_id, id, selected.gwp);
+      return {
+        label: isBaseline ? baseline : isSelected ? alternative : t(scenarioNames[id]),
+        ...output,
+        collection: policy.target_routing.formal_collection_rate,
+        organics: policy.target_routing.compost_share_of_collected_bio + policy.target_routing.ad_share_of_collected_bio,
+      };
+    });
+  }, [selected, bundle, reportLevel, lang, basePolicyId, adjusted, baseline, alternative, t]);
+  const activeIndex = Math.max(0, matrix.findIndex((entry) => entry.label === alternative));
+  const scheduledIndex = scheduleIndex ?? ("runs" in selected ? 1 : activeIndex);
+  const scheduled = matrix[scheduledIndex];
+  const baselineByYear = new Map(matrix[0].trajectory.map((point) => [point.year, point.total_ghg_t_co2e]));
+  let cumulativeOverflow = 0;
+  const schedule = scheduled.trajectory.filter(({ year }) => year > 0).map((point, index, years) => {
+    cumulativeOverflow += point.overflow_tons_yr;
+    return {
+      year: point.year,
+      values: [
+        point.msw_generated_tons_yr, point.landfilled_tons_yr,
+        index === years.length - 1 ? scheduled.cumulative_overflow_tons : cumulativeOverflow,
+        baselineByYear.get(point.year)!, point.total_ghg_t_co2e, point.pm25_box_dry_peak_delta_c_ug_m3,
+      ],
+    };
+  });
+  const percent = new Intl.NumberFormat(numberLocale(lang), { style: "percent", maximumFractionDigits: 1 });
   const basisTitle = t(["ຂໍ້ມູນຕັ້ງຕົ້ນແລະສົມມຸດຖານ", "Inputs and assumptions", "ข้อมูลตั้งต้นและสมมติฐาน"]);
   const valueLabel = t(["ຄ່າທີ່ໃຊ້", "Value used", "ค่าที่ใช้"]);
   const policyLabel = t(["ນະໂຍບາຍ", "Policy", "นโยบาย"]);
@@ -119,7 +168,8 @@ export default function Reports({ experiment, experimentDraft, lang, bundle, cit
         const display = value === "" ? t(["ບໍ່ຈຳກັດ", "Unlimited", "ไม่จำกัด"]) :
           number.format(Number(value)) + (unit === "%" ? "%" : " " + (unit === "km2" ? "km²" : unit));
         return <tr key={field}><th scope="row">{t(inputNames[field])}</th><td>{display}</td>
-          <td>{cityNames[origin] ? t(cityNames[origin]) : origin}</td></tr>;
+          <td>{cityNames[origin] ? t(cityNames[origin]) :
+            ["Manual entry", "ປ້ອນເອງ", "กรอกเอง"].includes(origin) ? t(["ປ້ອນເອງ", "Manual entry", "กรอกเอง"]) : origin}</td></tr>;
       })}</tbody>
     </table>
     <h3>{t(["ເປົ້າໝາຍນະໂຍບາຍ", "Policy targets", "เป้าหมายนโยบาย"])}</h3>
@@ -144,8 +194,9 @@ export default function Reports({ experiment, experimentDraft, lang, bundle, cit
   </>;
 
   return <article className="report">
-    <header className="report-header">
+    <header className="report-header ws-hero-surface">
       <div>
+        <p className="report-kicker">{t(["ບົດສະຫຼຸບສຳລັບຜູ້ຕັດສິນໃຈ", "Executive summary", "สรุปสำหรับผู้ตัดสินใจ"])}</p>
         <h2>{title}</h2>
         <p>{policyScope}</p>
         <dl className="report-scope">
@@ -155,35 +206,109 @@ export default function Reports({ experiment, experimentDraft, lang, bundle, cit
         </dl>
       </div>
       <div className="report-actions report-screen">
-        <Dialog title={t(["ສົ່ງອອກຜົນ", "Choose export format", "ส่งออกผล"])} close={t(["ປິດ", "Close", "ปิด"])}>
-          <div className="report-formats">
-            <button onClick={csv}><strong>CSV</strong><span>{t(["ຜົນລາຍປີ", "Year-by-year results", "ผลรายปี"])}</span></button>
-            <button onClick={() => download(filename + ".json", JSON.stringify({ version, gwp, ...selected, units }, null, 2), "application/json")}>
-              <strong>JSON</strong><span>{t(["ຂໍ້ມູນ ສົມມຸດຖານ ແລະຜົນ", "Inputs, assumptions and results", "ข้อมูลตั้งต้น สมมติฐาน และผล"])}</span>
-            </button>
-            <button onClick={(event) => { event.currentTarget.closest("dialog")?.close(); window.print(); }}>
-              <strong>{t(["ພິມ / PDF", "Print / PDF", "พิมพ์ / PDF"])}</strong>
-              <span>{t(["ບົດສະຫຼຸບແລະແຫຼ່ງຂໍ້ມູນ", "Summary and input sources", "ผลสรุปและที่มาของข้อมูล"])}</span>
-            </button>
-          </div>
-        </Dialog>
+        <button onClick={csv}><FileDown size={16} aria-hidden="true" />CSV</button>
+        <button onClick={() => download(filename + ".json", JSON.stringify({ version, gwp, ...selected, units }, null, 2), "application/json")}>
+          <Braces size={16} aria-hidden="true" />JSON
+        </button>
+        <button onClick={() => window.print()}><Printer size={16} aria-hidden="true" />
+          {t(["ພິມ / PDF", "Print / PDF", "พิมพ์ / PDF"])}
+        </button>
       </div>
+      {"policy" in selected && <dl className="executive-kpis">
+        {comparisonMetrics.map((metric) => <div key={metric.id}>
+          <dt>{t(metric.title)}</dt>
+          <dd>{shortNumber.format(comparisonValue({ label: alternative, ...selected.alternative }, metric))} <small>{metric.unit}</small></dd>
+        </div>)}
+      </dl>}
     </header>
     <div className="report-screen report-body">
       <div className="report-controls">
         <label>{t(["ຊຸດຜົນ", "Result set", "ชุดผล"])}
-          <select value={source} onChange={(event) => setSource(event.target.value)}>
-            <option value="preset">{t(["ໂປຣໄຟລ໌ທີ່ເລືອກ", "Selected preset", "โปรไฟล์ที่เลือก"])}</option>
-            {presetComparison && <option value="selection">{t(["ຜົນປຽບທຽບທີ່ເລືອກ", "Selected comparison", "ผลเปรียบเทียบที่เลือก"])}</option>}
-            {experiment && <option value="custom">{t(["ຜົນຈຳລອງລ່າສຸດ", "Latest custom run", "ผลจำลองล่าสุด"])}</option>}
+          <select value={source} onChange={(event) => { setSource(event.target.value); setScheduleIndex(undefined); }}>
+            <option value="preset">{t(["ໂປຣໄຟລ໌ສຳເລັດຮູບ", "Preset", "โปรไฟล์สำเร็จรูป"])}</option>
+            <option value="selection" disabled={!presetComparison}>{t(["ຜົນທີ່ເລືອກຈາກການຈຳລອງ", "Simulator selection", "ผลที่เลือกจากการจำลอง"])}</option>
+            <option value="custom" disabled={!experiment}>{t(["ຜົນຈາກ CSV ຂອງທ່ານ", "Custom CSV", "ผลจาก CSV ของคุณ"])}</option>
           </select>
         </label>
-        {"runs" in selected && <a href={"#" + (experimentDraft?.path ?? "/simulator/custom")}>{t(["ກັບໄປຫາຮ່າງ", "Return to draft", "กลับไปที่ร่าง"])}</a>}
+        {"runs" in selected && <a href={routeHref(experimentDraft?.path ?? "/simulator/custom")}>{t(["ກັບໄປຫາຮ່າງ", "Return to draft", "กลับไปที่ร่าง"])}</a>}
       </div>
+      {path === "/reports/selection" && !presetComparison && <p className="comparison-notice" role="status">{t([
+        "ເປີດຜົນຈາກລິ້ງບໍ່ໄດ້. ເລືອກຊຸດຜົນ ຫຼືກັບໄປຈຳລອງ.",
+        "The linked comparison is unavailable. Choose a result set or return to the simulator.",
+        "เปิดผลเปรียบเทียบจากลิงก์ไม่ได้ เลือกชุดผลหรือกลับไปที่หน้าจำลอง",
+      ])}</p>}
       {staleNotice && <p className="comparison-notice" role="status">{staleNotice}</p>}
+    </div>
+    <section className="panel report-printable">
+      <div className="comparison-toolbar">
+        <div>
+          <h2>{t(["ປຽບທຽບນະໂຍບາຍ", "Policy comparison", "เปรียบเทียบนโยบาย"])}</h2>
+          {"runs" in selected && <p>{t(levelNames[reportLevel])} · {number.format(selected.volumes[reportLevel]!)} t/day</p>}
+        </div>
+        {"runs" in selected && <div className="segmented report-screen" role="group"
+          aria-label={t(["ປະລິມານຂີ້ເຫຍື້ອ", "Waste volume", "ปริมาณขยะ"])}>
+          {levels.filter((level) => selected.runs[level]).map((level) => <button key={level} type="button"
+            aria-pressed={reportLevel === level} onClick={() => setScheduleLevel(level)}>{t(levelNames[level])}</button>)}
+        </div>}
+      </div>
+      <div className="scroll-table"><table className="report-matrix">
+        <thead><tr>
+          <th scope="col">{policyLabel}</th>
+          <th scope="col">{t(["ເປົ້າໝາຍການເກັບ", "Collection target", "เป้าหมายการเก็บขยะ"])}</th>
+          <th scope="col">{t(["ອິນຊີທີ່ເກັບໄປເຮັດຝຸ່ນ / ໝັກ", "Collected organics to compost / AD", "อินทรีย์ที่เก็บได้ไปทำปุ๋ย / ย่อย"])}
+          </th>
+          <th scope="col">{t(["ປີທີ 15", "Year 15", "ปีที่ 15"])} · LFG / MCF</th>
+          <th scope="col">{t(["ປີທີ່ເລີ່ມລົ້ນ", "First overflow year", "ปีที่เริ่มล้น"])}</th>
+          {comparisonMetrics.map((metric) => <th scope="col" key={metric.id}>{t(metric.title)} ({metric.unit})</th>)}
+        </tr></thead>
+        <tbody>{matrix.map((entry, index) => {
+          const last = entry.trajectory.at(-1)!;
+          return <tr key={entry.label} data-active={index === scheduledIndex}>
+            <th scope="row">{entry.label}</th>
+            <td>{percent.format(entry.collection)}</td>
+            <td>{percent.format(entry.organics)}</td>
+            <td>{percent.format(last.lfg_capture_active)} / {shortNumber.format(last.landfill_mcf_active)}</td>
+            <td>{entry.first_overflow_year ?? t(["ບໍ່ລົ້ນ", "None", "ไม่ล้น"])}</td>
+            {comparisonMetrics.map((metric) => <td key={metric.id}>{shortNumber.format(comparisonValue(entry, metric))}</td>)}
+          </tr>;
+        })}</tbody>
+      </table></div>
+    </section>
+    <section className="panel report-printable">
+      <div className="comparison-toolbar">
+        <div>
+          <h2>{t([`ແຜນລາຍປີ ${YEARS} ປີ`, `${YEARS}-year schedule`, `ตารางรายปี ${YEARS} ปี`])}</h2>
+          <p>{scheduled.label}</p>
+        </div>
+        <label className="report-screen">{policyLabel}<select value={matrix.indexOf(scheduled)}
+          onChange={(event) => setScheduleIndex(Number(event.target.value))}>
+          {matrix.map((entry, index) => <option key={entry.label} value={index}>{entry.label}</option>)}
+        </select></label>
+      </div>
+      <div className="scroll-table"><table className="report-schedule">
+        <thead><tr>
+          <th scope="col">{t(["ປີ", "Year", "ปี"])}</th>
+          <th scope="col">{t(["ຂີ້ເຫຍື້ອເກີດຂຶ້ນ", "Waste generated", "ขยะที่เกิดขึ้น"])} (t)</th>
+          <th scope="col">{t(["ຝັງກົບ", "Landfilled", "ฝังกลบ"])} (t)</th>
+          <th scope="col">{t(["ຂີ້ເຫຍື້ອລົ້ນສະສົມ", "Cumulative overflow", "ขยะล้นสะสม"])} (t)</th>
+          <th scope="col">{baseline} GHG (t CO₂e)</th>
+          <th scope="col">{t(["GHG ຂອງກໍລະນີທີ່ເລືອກ", "Selected scenario GHG", "GHG ของกรณีที่เลือก"])} (t CO₂e)</th>
+          <th scope="col">{t(comparisonMetrics[2].label)} (µg/m³)</th>
+        </tr></thead>
+        <tbody>{schedule.map(({ year, values }) => <tr key={year}>
+          <th scope="row">{year}</th>
+          {values.map((value, index) => <td key={index}>{shortNumber.format(value)}</td>)}
+        </tr>)}</tbody>
+      </table></div>
+      <p className="muted mt-3">{t([
+        "ແບບຈຳລອງ Box ປະເມີນຄ່າເພີ່ມຂອງ PM₂.₅ ໃນອາກາດລະດູແລ້ງເພື່ອຄັດກອງ.",
+        "For screening, the box model estimates the added PM₂.₅ concentration in the dry season.",
+        "แบบจำลอง Box ประเมินความเข้มข้น PM₂.₅ ที่เพิ่มขึ้นในฤดูแล้งเพื่อใช้คัดกรอง",
+      ])}</p>
+    </section>
+    <div className="report-screen report-body">
       <section className="panel report-analysis">
-        {"runs" in selected ? <Results experiment={selected} lang={lang} labels={comparisonLabels} /> :
-          <ScenarioComparison series={presetSeries} lang={lang} />}
+        <ScenarioComparison series={"runs" in selected ? matrix : presetSeries} lang={lang} />
       </section>
       <details className="panel report-inputs">
         <summary>{basisTitle}</summary>
@@ -210,7 +335,7 @@ export default function Reports({ experiment, experimentDraft, lang, bundle, cit
             <td key={metric.id}>{shortNumber.format(comparisonValue(entry, metric))}</td>)}</tr>)}</tbody>
         </table>
       </section>)}
-      <p>{t(["PM₂.₅ ໃຊ້ແບບຈຳລອງ Box ເພື່ອການຄັດກອງ.", "PM₂.₅ is a Box-model screening estimate of the dry-season concentration increment.", "PM₂.₅ เป็นค่าคัดกรองจากแบบจำลอง Box สำหรับความเข้มข้นที่เพิ่มขึ้นในฤดูแล้ง"])}</p>
+      <p>{t(["ແບບຈຳລອງ Box ປະເມີນຄ່າເພີ່ມຂອງ PM₂.₅ ໃນອາກາດລະດູແລ້ງເພື່ອຄັດກອງ.", "For screening, the box model estimates the added PM₂.₅ concentration in the dry season.", "แบบจำลอง Box ประเมินความเข้มข้น PM₂.₅ ที่เพิ่มขึ้นในฤดูแล้งเพื่อใช้คัดกรอง"])}</p>
       <h3>{basisTitle}</h3>{basis}
     </div>
   </article>;

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
 import { Download } from "lucide-react";
 import type { CustomSeriesOption, LineSeriesOption } from "echarts/charts";
 import type { ECharts } from "echarts/core";
@@ -15,6 +15,7 @@ export interface Series {
 export interface Marker {
   year: number;
   label: string;
+  shortLabel?: string;
   color?: string;
 }
 
@@ -79,35 +80,65 @@ function comparisonGap(baseline: (number | null)[], policy: (number | null)[]): 
   };
 }
 
-export default function Chart({ series, field, unit, year, lang, markers }: {
+function overflowMarkers(markers: Marker[], years: number[], narrow: boolean): CustomSeriesOption {
+  const visible = markers.filter((marker) => years.includes(marker.year));
+  return {
+    type: "custom",
+    data: visible.map(({ year }) => [years.indexOf(year)]),
+    silent: true,
+    tooltip: { show: false },
+    z: 5,
+    renderItem(params, api) {
+      const marker = visible[params.dataIndex];
+      const plot = params.coordSys as { type: string; x: number; y: number; width: number };
+      const [position] = api.coord([api.value(0), 0]);
+      const color = marker.color ?? "#ad6a17";
+      const inset = narrow ? 23 : 52;
+      const x = Math.max(plot.x + inset, Math.min(plot.x + plot.width - inset, position));
+      const y = plot.y - 8 - params.dataIndex * 19;
+      const text = narrow ? marker.shortLabel ?? marker.label : marker.label;
+      return {
+        type: "group",
+        children: [
+          { type: "line", shape: { x1: Math.max(plot.x, position - 10), x2: Math.min(plot.x + plot.width, position + 10), y1: y, y2: y }, style: { stroke: color, lineWidth: 2 } },
+          { type: "text", style: { x, y: y - 5, text, fill: color,
+            align: "center", verticalAlign: "bottom", font: "600 11px sans-serif" } },
+        ],
+      };
+    },
+  };
+}
+
+export default function Chart({ series, field, unit, year, lang, markers, heading, controls }: {
   series: Series[];
   field: keyof TrajectoryPoint;
   unit: string;
   year: string;
   lang: Lang;
   markers?: Marker[];
+  heading?: ReactNode;
+  controls?: ReactNode;
 }) {
   const [narrow, setNarrow] = useState(false);
   const [chart, setChart] = useState<ECharts | null>(null);
   const onResize = useCallback((width: number) => setNarrow(width < 420), []);
   const t = localize(lang);
+  const valueFormat = new Intl.NumberFormat(lang === "lo" ? "en-US" : lang, { maximumFractionDigits: 3 });
   const pngLabel = t(["ດາວໂຫຼດກຣາຟເປັນ PNG", "Download chart as PNG", "ดาวน์โหลดกราฟเป็น PNG"]);
   const { option, endpoints, endpointYear } = useMemo(() => {
     const paired = series.length === 2;
+    const years = series[0]?.trajectory.map((point) => point.year) ?? [];
     const values = series.map(({ trajectory }) => trajectory.map((point) => point[field]));
     const numeric = (i: number) => values[i].map((value) => typeof value === "number" ? value : null);
     const baseline = paired ? numeric(0) : [];
     const policy = paired ? numeric(1) : [];
-    const total = (points: (number | null)[]) => points.reduce<number>((sum, value) => sum + (value ?? 0), 0);
-    const baseTotal = total(baseline);
-    const totalGap = total(policy) - baseTotal;
-    const baseEnd = baseline.at(-1);
+    const baseEnd = paired ? baseline.at(-1) : numeric(0).at(-1);
     const policyEnd = policy.at(-1);
     const endGap = baseEnd != null && policyEnd != null ? policyEnd - baseEnd : 0;
-    const worse = totalGap === 0 ? endGap > Math.abs(baseEnd ?? 0) * 0.005 : totalGap > Math.abs(baseTotal) * 0.005;
+    const worse = endGap >= endValuePrecision;
     const delta = baseEnd != null && policyEnd != null ? `Δ ${endGap >= endValuePrecision ? "+" : ""}${endValue(endGap)}` : null;
     const endpointYear = series[0]?.trajectory.at(-1)?.year;
-    const endpoints = [baseEnd, policyEnd].map((end, index) => end == null ? null : {
+    const endpoints = (series.length > 2 ? [] : [baseEnd, policyEnd]).map((end, index) => end == null ? null : {
       value: endValue(end), delta: index === 1 ? delta : null, label: series[index].label,
       color: index === 1 && worse ? worseColor : colors[index],
     });
@@ -118,7 +149,7 @@ export default function Chart({ series, field, unit, year, lang, markers }: {
         lineStyle: { width: 2.2, type: index === 0 ? "dashed" : "solid", color },
         itemStyle: { color },
         ...(!paired && index === 1 ? { areaStyle: { color: "rgba(20, 125, 100, 0.08)" } } : {}),
-        ...(paired && !narrow && endpoints[index] ? {
+        ...(!narrow && endpoints[index] ? {
           endLabel: {
             show: true,
             distance: 8,
@@ -129,46 +160,26 @@ export default function Chart({ series, field, unit, year, lang, markers }: {
             padding: [2, 4],
             borderRadius: 3,
             backgroundColor: "rgba(255, 255, 255, 0.94)",
-            formatter: [endpoints[index].value, endpoints[index].delta].filter(Boolean).join("\n"),
+            formatter: [`${endpoints[index].value} ${unit}`, endpoints[index].delta].filter(Boolean).join("\n"),
           },
           labelLayout: { moveOverlap: "shiftY" },
         } : {}),
         data: values[index],
-        ...(index === 0 && markers?.length ? {
-          markLine: {
-            symbol: ["none", "none"],
-            silent: true,
-            data: markers.map((marker, idx) => ({
-              xAxis: String(marker.year),
-              name: marker.label,
-              lineStyle: { color: marker.color ?? "#ad6a17", type: "dotted", width: 1.5 },
-              label: {
-                formatter: "{b}",
-                position: "end",
-                distance: idx % 2 === 1 ? 22 : 4,
-                rotate: 0,
-                fontSize: 11,
-                fontWeight: 600,
-                color: "#33485e",
-                backgroundColor: "rgba(255, 255, 255, 0.92)",
-                padding: [2, 5],
-                borderRadius: 4,
-              },
-            })),
-          },
-        } : {}),
+
       };
     });
     const option = {
       animation: false,
       color: colors,
-      grid: { left: 8, right: paired && !narrow ? 88 : 16, top: markers && markers.length > 1 ? 58 : 48, bottom: 62, containLabel: true },
+      textStyle: { fontFamily: "Plus Jakarta Sans, Noto Sans Lao, Noto Sans Thai, sans-serif" },
+      grid: { left: 8, right: !narrow && endpoints.length ? 120 : 16, top: markers?.length ? 55 + (markers.length - 1) * 19 : 40, bottom: 62, containLabel: true },
       legend: { type: "scroll", bottom: 4, data: series.map(({ label }) => label) },
       tooltip: { trigger: "axis", confine: true },
       xAxis: { type: "category", name: year, nameLocation: "middle", nameGap: 25,
-        data: series[0]?.trajectory.map((point) => point.year) },
+        data: years },
       yAxis: { type: "value", name: unit, splitLine: { lineStyle: { color: "#e8eef4", type: "dashed" } } },
-      series: paired ? [...lines, comparisonGap(baseline, policy)] : lines,
+      series: [...lines, ...(paired ? [comparisonGap(baseline, policy)] : []),
+        ...(markers?.length ? [overflowMarkers(markers, years, narrow)] : [])],
     };
     return { option, endpoints, endpointYear };
   }, [series, field, unit, year, markers, narrow]);
@@ -182,6 +193,16 @@ export default function Chart({ series, field, unit, year, lang, markers }: {
   }
 
   return <>
+    <div className="chart-toolbar">
+      {heading && <div className="chart-heading">{heading}</div>}
+      {controls}
+      <button type="button" className="chart-download" title={pngLabel} aria-label={pngLabel} disabled={!chart} onClick={downloadPng}>
+        <Download size={14} aria-hidden="true" /> PNG 2×
+      </button>
+    </div>
+    {!!markers?.length && <ul className="sr-only" aria-label={t(["ປີທີ່ເລີ່ມລົ້ນ", "First overflow year", "ปีที่เริ่มล้น"])}>
+      {markers.map(({ label, year }) => <li key={year}>{label}</li>)}
+    </ul>}
     <Suspense fallback={<div aria-hidden="true" style={{ height: 310 }} />}>
       <EChartBox option={option} height={310} onReady={setChart} onResize={onResize} />
     </Suspense>
@@ -193,19 +214,16 @@ export default function Chart({ series, field, unit, year, lang, markers }: {
       </div>)}</dl>
     </div>}
     <div className="chart-actions">
-      <details><summary>{unit} · {year}</summary><div className="scroll-table"><table>
+      <details><summary>{t(["ຕາຕະລາງຂໍ້ມູນກຣາຟ", "Chart data table", "ตารางข้อมูลกราฟ"])} · {unit}</summary><div className="scroll-table"><table>
         <thead><tr><th>{year}</th>{series.map(({ label }) => <th key={label}>{label}</th>)}</tr></thead>
         <tbody>{series[0]?.trajectory.map((point, index) => <tr key={point.year}>
           <th scope="row">{point.year}</th>
           {series.map(({ label, trajectory }) => {
             const value = trajectory[index]?.[field];
-            return <td key={label}>{typeof value === "number" ? value.toFixed(3) : value}</td>;
+            return <td key={label}>{typeof value === "number" ? valueFormat.format(value) : value}</td>;
           })}
         </tr>)}</tbody>
       </table></div></details>
-      <button type="button" className="chart-download" title={pngLabel} aria-label={pngLabel} disabled={!chart} onClick={downloadPng}>
-        <Download size={14} aria-hidden="true" /> PNG
-      </button>
     </div>
   </>;
 }

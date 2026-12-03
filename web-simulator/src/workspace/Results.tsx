@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { SimulationOutput } from "../engine/v2/types.ts";
 import type { Lang } from "../i18n/translations.ts";
-import Chart, { type Series } from "./Chart.tsx";
+import Chart, { type Marker, type Series } from "./Chart.tsx";
+import KpiStrip from "./KpiStrip.tsx";
 import { localize, numberLocale, scenarioNames, technicalTips, type Copy } from "./copy.ts";
 import { levels, policyIds, type Experiment, type Level, type PolicyId } from "./experiment.ts";
 import { BASELINE } from "./model.ts";
@@ -13,7 +14,7 @@ export const comparisonMetrics = [
   { id: "pm25", label: ["PM₂.₅ ແລ້ງ", "Dry PM₂.₅", "PM₂.₅ แล้ง"], title: ["PM₂.₅ ລະດູແລ້ງ ປີ 15", "Dry-season PM₂.₅ at Year 15", "PM₂.₅ ฤดูแล้ง ปีที่ 15"], field: "pm25_box_dry_peak_delta_c_ug_m3", unit: "µg/m³", annualUnit: "µg/m³" },
 ] as const;
 type Metric = (typeof comparisonMetrics)[number];
-type ComparisonSeries = Series & Pick<SimulationOutput, "cumulative_overflow_tons">;
+type ComparisonSeries = Series & Pick<SimulationOutput, "cumulative_overflow_tons" | "first_overflow_year">;
 
 export const levelNames: Record<Level, Copy> = { low: ["ຕ່ຳ", "Low", "ต่ำ"], mid: ["ກາງ", "Mid", "กลาง"], high: ["ສູງ", "High", "สูง"] };
 
@@ -33,6 +34,7 @@ export function experimentSeries(experiment: Experiment, level: Level, lang: Lan
     label: t(id === "baseline" ? scenarioNames[BASELINE] : labels[id]),
     trajectory: runs[id].trajectory,
     cumulative_overflow_tons: runs[id].cumulative_overflow_tons,
+    first_overflow_year: runs[id].first_overflow_year,
   }));
 }
 
@@ -57,28 +59,36 @@ export function ScenarioComparison({ series, lang }: { series: ComparisonSeries[
     return lower.length && higher.length ? [{ label: entry.label, lower, higher }] : [];
   });
   const list = new Intl.ListFormat(lang);
+  const markers: Marker[] = [];
+  if (series.length <= 2) {
+    const baselineYear = baseline.first_overflow_year;
+    const policyYear = active.first_overflow_year;
+    const yearLabel = (year: number) => t([`ປີ ${year}`, `Yr ${year}`, `ปี ${year}`]);
+    if (baselineYear !== null) {
+      const year = yearLabel(baselineYear);
+      const label = series.length === 2 && baselineYear === policyYear
+        ? t(["ທັງສອງ", "Both", "ทั้งคู่"]) : baseline.label;
+      markers.push({ year: baselineYear, shortLabel: year, label: `${year} · ${label}` });
+    }
+    if (policyYear !== null && baselineYear !== policyYear) {
+      const year = yearLabel(policyYear);
+      const label = t(["ນະໂຍບາຍ", "Policy", "นโยบาย"]);
+      markers.push({ year: policyYear, shortLabel: year, label: `${year} · ${label}` });
+    }
+  }
 
   return <div className="comparison-view">
-    {series.length <= 2 && <dl className="comparison-kpis" aria-label={series.length > 1 ? comparisonLabel : baseline.label}>
-      {comparisonMetrics.map(item => {
+    {series.length <= 2 && <KpiStrip label={series.length > 1 ? comparisonLabel : baseline.label}
+      metrics={comparisonMetrics.map((item) => {
         const value = comparisonValue(active, item);
         const change = value - comparisonValue(baseline, item);
-        return <div key={item.id} className="comparison-kpi">
-          <dt>{t(item.title)}</dt>
-          <dd>{number.format(value)} <small>{item.unit}</small></dd>
-          {series.length > 1 && <dd className={`comparison-delta ${tone(change)}`}>{delta.format(change)} {item.unit} · {comparisonLabel}</dd>}
-          {item.id === "pm25" && <dd className="comparison-qualifier">
-            {t(["ແບບຈຳລອງ Box", "Box model", "แบบจำลอง Box"])} · {t(technicalTips.screening.label)} <InfoTip topic="screening" lang={lang} />
-          </dd>}
-        </div>;
-      })}
-    </dl>}
-    <div className="comparison-toolbar">
-      <h3>{series.length > 2 ? t(metric.title) : t(["ຜົນລາຍປີ", "Annual results", "ผลรายปี"])}</h3>
-      <div className="segmented" role="group" aria-label={t(["ຕົວຊີ້ວັດ", "Result metric", "ตัวชี้วัดผล"])}>
-        {comparisonMetrics.map(item => <button key={item.id} type="button" aria-pressed={lens === item.id} onClick={() => setLens(item.id)}>{t(item.label)}</button>)}
-      </div>
-    </div>
+        return { id: item.id, label: t(item.title), value: number.format(value), unit: item.unit, details: <>
+          {series.length > 1 && <span className={`comparison-delta ${tone(change)}`}>{delta.format(change)} {item.unit} · {comparisonLabel}</span>}
+          {item.id === "pm25" && <span className="comparison-qualifier">
+            {t(technicalTips.screening.label)} <InfoTip topic="screening" lang={lang} />
+          </span>}
+        </> };
+      })} />}
     {series.length > 2 && <table className="comparison-table" aria-label={t(metric.title)}>
       <thead><tr><th scope="col">{t(["ນະໂຍບາຍ", "Policy", "นโยบาย"])}</th><th scope="col">{t(["ຜົນ", "Result", "ผลลัพธ์"])} ({metric.unit})</th></tr></thead>
       <tbody>{series.map((entry, index) => {
@@ -95,7 +105,12 @@ export function ScenarioComparison({ series, lang }: { series: ComparisonSeries[
       "Screening estimate of the dry-season concentration increment from the Box model. AQI uses a separate definition.",
       "ค่าประมาณความเข้มข้นที่เพิ่มขึ้นในฤดูแล้งจากแบบจำลอง Box ใช้คัดกรองเบื้องต้น ส่วน AQI ใช้นิยามแยกกัน",
     ])}</p>}
-    <Chart series={series} field={metric.field} unit={metric.annualUnit} lang={lang} year={t(["ປີຂອງແບບຈຳລອງ", "Simulation year", "ปีของแบบจำลอง"])} />
+    <Chart series={series} markers={markers} field={metric.field} unit={metric.annualUnit} lang={lang}
+      year={t(["ປີຂອງແບບຈຳລອງ", "Simulation year", "ปีของแบบจำลอง"])}
+      heading={<h3>{t(["ຜົນລາຍປີ", "Annual results", "ผลรายปี"])}</h3>}
+      controls={<div className="segmented" role="group" aria-label={t(["ຕົວຊີ້ວັດ", "Result metric", "ตัวชี้วัดผล"])}>
+        {comparisonMetrics.map(item => <button key={item.id} type="button" aria-pressed={lens === item.id} onClick={() => setLens(item.id)}>{t(item.label)}</button>)}
+      </div>} />
     {tradeoffs.length > 0 && <aside className="comparison-tradeoffs">
       <h3>{t(["ຜົນທີ່ແລກກັນ", "Trade-offs against baseline", "ข้อแลกเปลี่ยนเมื่อเทียบกับกรณีฐาน"])}</h3>
       <ul>{tradeoffs.map(({ label, lower, higher }) => <li key={label}>
