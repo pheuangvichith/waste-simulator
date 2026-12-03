@@ -1,3 +1,4 @@
+import { FileSpreadsheet, FlaskConical, Upload } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cityNames, comparisonLabels, inputNames, localize } from "../workspace/copy.ts";
 import { compare, draftFrom, fields, importDraft, prepareCity, type Draft, type Experiment, type Level } from "../workspace/experiment.ts";
@@ -6,7 +7,7 @@ import { Dialog } from "../workspace/ui.tsx";
 import type { PageProps } from "../workspace/types.ts";
 import Results from "../workspace/Results.tsx";
 
-export default function Custom({ bundle, lang, path, cityId, experiment, setExperiment, experimentDraft, setExperimentDraft }: PageProps) {
+export default function Custom({ bundle, lang, path, cityId, experiment, setExperiment, experimentDraft, setExperimentDraft, routeHref }: PageProps) {
   const t = localize(lang);
   const copyFrom = path.split("/")[3];
   const saved = !copyFrom || experimentDraft?.path === path ? experimentDraft : null;
@@ -48,8 +49,8 @@ export default function Custom({ bundle, lang, path, cityId, experiment, setExpe
       <input id={`input-${key}`} type="number" step="any" value={draft[key].value}
         aria-invalid={prepared.invalid.includes(key)}
         onChange={(event) => changeInputs({ ...draft, [key]: { value: event.target.value,
-          source: t(["ປ້ອນເອງ", "Manual entry", "กรอกเอง"]) } })} />
-      <span className={pillClass}>{cityNames[rawSource] ? t(cityNames[rawSource]) : rawSource}</span>
+          source: "Manual entry" } })} />
+      <span className={pillClass}>{isManual ? t(["ປ້ອນເອງ", "Manual entry", "กรอกเอง"]) : cityNames[rawSource] ? t(cityNames[rawSource]) : rawSource}</span>
       {key === "landfill_remaining_capacity_tons" && <small className="muted">
         {t(["ປ່ອຍຫວ່າງເພື່ອໃຊ້ຄວາມຈຸບໍ່ຈຳກັດ", "Blank models the landfill without a capacity limit.", "เว้นว่างเพื่อจำลองหลุมฝังกลบแบบไม่จำกัดความจุ"])}
       </small>}
@@ -65,7 +66,7 @@ export default function Custom({ bundle, lang, path, cityId, experiment, setExpe
   function sample() {
     if (edited && !window.confirm(t(["ແທນທີ່ຂໍ້ມູນຮ່າງ?", "Replace the current draft?", "แทนที่ร่างปัจจุบันหรือไม่"]))) return;
     changeInputs(draftFrom(base, template));
-    setName(t(cityNames[template]));
+    setName("");
     setMessage("");
   }
 
@@ -133,7 +134,7 @@ export default function Custom({ bundle, lang, path, cityId, experiment, setExpe
     </div>
     <div className="work-grid" data-mobile={mobile}>
       <section className="panel setup-pane">
-        <h2>{t(["ຂໍ້ມູນເມືອງ", "District inputs", "ข้อมูลอำเภอ"])}</h2>
+        <h2 className="section-icon"><FileSpreadsheet size={20} aria-hidden="true" />{t(["ຂໍ້ມູນເມືອງ", "District inputs", "ข้อมูลอำเภอ"])}</h2>
         <label>{t(["ໂປຣໄຟລ໌ຕົ້ນແບບ", "Template profile", "โปรไฟล์ต้นแบบ"])}
           <select value={template} onChange={(event) => {
             const next = event.target.value;
@@ -144,7 +145,7 @@ export default function Custom({ bundle, lang, path, cityId, experiment, setExpe
         </label>
         <div className="controls mt-3">
           <button onClick={sample}>{t(["ໃຊ້ຕົວຢ່າງ", "Use sample", "ใช้ตัวอย่าง"])}</button>
-          <button onClick={() => upload.current?.click()}>{t(["ນຳເຂົ້າ CSV", "Import CSV", "นำเข้า CSV"])}</button>
+          <button onClick={() => upload.current?.click()}><Upload size={16} aria-hidden="true" />{t(["ນຳເຂົ້າ CSV", "Import CSV", "นำเข้า CSV"])}</button>
           <input hidden ref={upload} type="file" accept=".csv,text/csv" onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void read(file);
@@ -236,15 +237,15 @@ export default function Custom({ bundle, lang, path, cityId, experiment, setExpe
               onChange={(event) => { (index ? setHigh : setLow)(event.target.value); setEdited(true); }} />
           </label>)}
         </div>
-        <button className="primary" onClick={simulate}>{t(["ຈຳລອງແລະທຽບ", "Run comparison", "รันเปรียบเทียบ"])}</button>
+        <button className="primary" onClick={simulate}><FlaskConical size={17} aria-hidden="true" />{t(["ຈຳລອງແລະທຽບ", "Run comparison", "รันเปรียบเทียบ"])}</button>
       </section>
       <section className="panel result-pane">
-        <header className="comparison-banner">
+        <header className="comparison-banner ws-hero-surface">
           <div>
             <h2>{t(["ຜົນປຽບທຽບ", "Policy comparison", "ผลเปรียบเทียบนโยบาย"])}</h2>
-            {displayRun && <p>{displayRun.city.name} · {t(["ກໍລະນີຖານ + 3 ນະໂຍບາຍ", "Baseline + 3 policies", "กรณีฐาน + 3 นโยบาย"])}</p>}
+            {displayRun && <p>{displayRun.city.name === bundle.city_presets[displayRun.template]?.name ? t(cityNames[displayRun.template]) : displayRun.city.name} · {t(["ກໍລະນີຖານ + 3 ນະໂຍບາຍ", "Baseline + 3 policies", "กรณีฐาน + 3 นโยบาย"])}</p>}
           </div>
-          {displayRun && <a className="button primary" href="#/reports">{t(["ສົ່ງອອກຜົນ", "Export results", "ส่งออกผล"])}</a>}
+          {displayRun && <a className="button primary" href={routeHref("/reports")}>{t(["ສົ່ງອອກຜົນ", "Export results", "ส่งออกผล"])}</a>}
         </header>
         {displayRun ? <>
           {edited && <p className="comparison-notice" role="status">{t(["ມີຄ່າທີ່ລໍຖ້າຈຳລອງ", "Inputs changed. Showing the last completed run.", "ข้อมูลเปลี่ยนแล้ว กำลังแสดงผลจากรอบล่าสุด"])}</p>}

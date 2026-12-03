@@ -1,30 +1,30 @@
 # Cross-Regional Waste Density & Waste-Sector Emission Simulator
 
 > **SIC Center 2026 — *"Innovation for Better Society"* (Lao PDR)**  
-> **Primary Dynamic Physical Model (`v2.1.0` Freeze) + Cross-Regional Empirical Benchmark (`v1.7`)** — เครื่องมือจำลองนโยบายขยะและมลพิษ 15 ปีของนครหลวงเวียงจันทน์จาก **IPCC 2019 Vol. 5 Closed-Loop Physics**, ข้อมูลอุตุนิยมวิทยา **NASA POWER MERRA-2**, ดาวเทียม **Climate TRACE v6**, **Eurostat `env_wasmun` (`<=2018` spin-up)**, และข้อมูลเปิดจริง **126 ประเทศ** *(designed for directional scenario comparison, not official point forecasting or RCT causal attribution; see [`MODEL_CARD_V2.md`](ds-pipeline/waste_model/MODEL_CARD_V2.md) and [`MODEL_CARD.md`](MODEL_CARD.md))*
+> **Primary Dynamic Physical Model (`v2.2.0` Freeze) + Cross-Regional Empirical Benchmark (`v1.7`)** — เครื่องมือจำลองนโยบายขยะและมลพิษ 15 ปีของนครหลวงเวียงจันทน์จาก **IPCC 2019 Vol. 5 Closed-Loop Physics**, ข้อมูลอุตุนิยมวิทยา **NASA POWER MERRA-2**, ดาวเทียม **Climate TRACE v6**, **Eurostat `env_wasmun` (`<=2018` spin-up)**, และข้อมูลเปิดจริง **126 ประเทศ** *(designed for directional scenario comparison, not official point forecasting or RCT causal attribution; see [`MODEL_CARD_V2.md`](ds-pipeline/waste_model/MODEL_CARD_V2.md) and [`MODEL_CARD.md`](MODEL_CARD.md))*
 
 ## TL;DR
 
-- **Zero-Fit Global Physics (`All 126` Primary):** Pure IPCC 2019 Vol. 5 mass-conserved engine validated against EDGAR AR5 `4.A–4.C` achieves `R²(log1p) = 0.7976` (`Pearson r = 0.8979`, `Median APE = 41.06%`, `Lao PDR = 0.942x`) with zero statistical parameter fitting (`115`-country input-only provenance subset: `R² = 0.7912`; `119`-country target-audited sensitivity: `R² = 0.8233`).
+- **Zero-Fit Global Physics (`All 126` Primary):** Pure IPCC 2019 Vol. 5 mass-conserved engine validated against EDGAR AR5 `4.A–4.C` achieves `R²(log1p) = 0.7776` (`Pearson r = 0.887`, `MedAPE = 42.88%`, `Lao PDR = 0.907x`, global median model/observed ratio `0.817x`) with zero statistical parameter fitting (`115`-country input-only provenance subset: `R² = 0.7694`; `119`-country target-audited sensitivity: `R² = 0.8004`).
 - **Dual Vientiane Calibrations Explained:** `Field 2024` (`1,167 t/d`, `1,028,914` pop, GGGI/JICA/WB PWMP) captures full Prefecture generation including landfilling at KM32 (`1.05 Mt` remaining), whereas `WB 2015 Legacy` (`637 t/d`, `~997k` pop) reproduces the historical What a Waste 2.0 city survey baseline used in `v1.7`.
-- **KM32 Overflow & MCF Trap:** Without new capacity, `BAU` overflows KM32 in **Year 6** (`2.36 Mt` overflow, Yr15 `104.26 t CO₂e/km²/yr`). Adding a sanitary cell (`MCF = 1.00`) without gas capture (`pwmp_sanitary_no_lfg_trap`) lifts Yr15 GHG to `123.61 t/km²/yr`; combining source separation + LFG + Phase-2 capacity (`integrated_zero_overflow`) eliminates overflow (`0 t`) and cuts Yr15 GHG to `68.05 t/km²/yr`.
+- **KM32 Overflow & MCF Trap:** Without new capacity, `BAU` overflows KM32 in **Year 6** (`2.36 Mt` overflow, Yr15 `102.90 t CO₂e/km²/yr`). Adding a sanitary cell (`MCF = 1.00`) without gas capture (`pwmp_sanitary_no_lfg_trap`) delays overflow to **Year 10** and lifts Yr15 GHG to `122.46 t/km²/yr`; combining source separation + LFG + Phase-2 capacity (`integrated_zero_overflow`) eliminates overflow (`0 t`) and cuts Yr15 GHG to `68.02 t/km²/yr`.
 - **Sample Selection Criteria (`217 → 126` Countries):** Countries pass strictly on complete observed non-target inputs (`land_area > 0`, `MSW > 0`, `pop > 0`, valid WB treatment sum `90–110%`, non-null collection rate) plus positive EDGAR solid-waste GHG (`4.A + 4.B + 4.C > 0`), isolating Solid Waste from `4.D Wastewater`.
-- **Quick Reproducibility:** Run `make test` (`40` unit, parity, and bundle-link tests), `make run-v2` (generates frozen `v2.1.0` JSON report with git/SHA-256 metadata), or `make bundle` (zero broken Markdown links).
+- **Quick Reproducibility:** Run `make test` (`47` unit, parity, and bundle-link tests), `make run-v2` (generates frozen `v2.2.0` JSON report with git/SHA-256 metadata), or `make bundle` (zero broken Markdown links).
 
 ---
 
-## Primary Model (`v2.1.0`) vs Legacy Cross-Sectional Baseline (`v1.7`)
+## Primary Model (`v2.2.0`) vs Legacy Cross-Sectional Baseline (`v1.7`)
 
-| Aspect | **Primary Presentation Model: `v2.1.0` (`ds-pipeline/waste_model/`)** | **Legacy Empirical Benchmark: `v1.7` (`ds-pipeline/scripts/02_–08_`)** |
+| Aspect | **Primary Presentation Model: `v2.2.0` (`ds-pipeline/waste_model/`)** | **Legacy Empirical Benchmark: `v1.7` (`ds-pipeline/scripts/02_–08_`)** |
 |---|---|---|
-| **Command / Output** | `make run-v2` → `waste_model_v2_report.json` (`SCHEMA 2.1.0`) | `make run-offline` → `web-simulator/src/data/model_artifacts.json` |
+| **Command / Output** | `make run-v2` → `waste_model_v2_report.json` (`SCHEMA 2.2.0`) | `make run-offline` → `web-simulator/src/data/model_artifacts.json` |
 | **Governing Core** | Closed 7-fraction × 9-fate mass balance + IPCC 2019 `DOCf` + dual Legacy/Sanitary capacity & carbon stocks + piecewise 100-yr spin-up + separated WB recycling/compost/AD | Cross-sectional `Ridge (alpha=2.0, log1p)` + `65% Ridge / 35% FOD` inertia + K-Means `k=3` (`29.40` reference) |
-| **126-Country Validation** | **Primary (`All 126`):** `R²(log1p) = 0.7976`, `r = 0.8979`, `MedAPE = 41.06%`; **Input-Provenance (`115`):** `R² = 0.7912`; **QC-Clean Sensitivity (`119`, non-primary):** `R² = 0.8233` | `5×10` CV `R²(log1p) = 0.7761 ± 0.0642` (Median APE `42.4%`) |
-| **Vientiane Field Calibration** | **Prefecture Field 2024 (`1,167 t/d`, `1,028,914` pop):** `BAU` overflows **Yr 6** (`2.36 Mt`, Yr15 `104.26 t/km²/yr`); `PWMP No-LFG` spikes (`123.61`); `Zero-Overflow` stays `0 t` (`68.05`) | **WB 2015 Legacy (`637 t/d`, `997k` pop):** `BAU` crosses `29.40` empirical reference at `3.94y`, Policy at `13.71y` |
+| **126-Country Validation** | **Primary (`All 126`):** `R²(log1p) = 0.7776`, `r = 0.887`, `MedAPE = 42.88%`; **Input-Provenance (`115`):** `R² = 0.7694`; **QC-Clean Sensitivity (`119`, non-primary):** `R² = 0.8004` | `5×10` CV `R²(log1p) = 0.7761 ± 0.0642` (Median APE `42.4%`) |
+| **Vientiane Field Calibration** | **Prefecture Field 2024 (`1,167 t/d`, `1,028,914` pop):** `BAU` overflows **Yr 6** (`2.36 Mt`, Yr15 `102.90 t/km²/yr`); `PWMP No-LFG` spikes (`122.46`); `Zero-Overflow` stays `0 t` (`68.02`) | **WB 2015 Legacy (`637 t/d`, `997k` pop):** `BAU` crosses `29.40` empirical reference at `3.94y`, Policy at `13.71y` |
 | **Air Pollution & Dispersion** | Multi-pollutant + EF range `[7.0..25.0 kg/t]` + screening-level Apte/Holzworth Box `ΔC (µg/m³)` via true monthly harmonic `VC` | Wiedinmyer `9.8 kg/t` emission loading (`kg/km²/yr`) + `2.0×` dry-season multiplier |
 | **Cumulative Horizon** | **`t = 0` = baseline snapshot (`0.0`); accumulates strictly over `t = 1..15` (`15` annual intervals)** | **`t = 0` = baseline snapshot (`0.0`); accumulates strictly over `t = 1..15` (`15` annual intervals)** |
 
-For live stage presentation & the interactive v2 web simulator, **`v2.1.0` (`ds-pipeline/waste_model/`) is the primary physical model**, while **`v1.7`** continues to serve the empirical cross-country benchmark (`K-Means k=3`) and backward-compatible `model_artifacts.schema.json` contract.
+For live stage presentation & the interactive v2 web simulator, **`v2.2.0` (`ds-pipeline/waste_model/`) is the primary physical model**, while **`v1.7`** continues to serve the empirical cross-country benchmark (`K-Means k=3`) and backward-compatible `model_artifacts.schema.json` contract.
 
 ---
 
@@ -82,13 +82,27 @@ The [`notebooks/`](notebooks/) folder has 8 Google Colab notebooks. Each one spl
 
 | Path | Role | Link |
 |---|---|---|
-| `ds-pipeline/` | **Primary `v2.0` dynamic physics engine** ([waste_model/](ds-pipeline/waste_model/), [MODEL_CARD_V2.md](ds-pipeline/waste_model/MODEL_CARD_V2.md)), legacy `v1.7` empirical scripts (`02_–08_`), raw/processed/exports data & NASA POWER / Climate TRACE / Eurostat caches | [Data Map](ds-pipeline/data/README.md) · [MODEL_CARD_V2.md](ds-pipeline/waste_model/MODEL_CARD_V2.md) · [02_train_and_export.py](ds-pipeline/scripts/02_train_and_export.py) · [07_scientific_hardening.py](ds-pipeline/scripts/07_scientific_hardening.py) |
+| `ds-pipeline/` | **Primary `v2.2.0` dynamic physics engine** ([waste_model/](ds-pipeline/waste_model/), [MODEL_CARD_V2.md](ds-pipeline/waste_model/MODEL_CARD_V2.md)), legacy `v1.7` empirical scripts (`02_–08_`), raw/processed/exports data & NASA POWER / Climate TRACE / Eurostat caches | [Data Map](ds-pipeline/data/README.md) · [MODEL_CARD_V2.md](ds-pipeline/waste_model/MODEL_CARD_V2.md) · [02_train_and_export.py](ds-pipeline/scripts/02_train_and_export.py) · [07_scientific_hardening.py](ds-pipeline/scripts/07_scientific_hardening.py) |
 | `notebooks/` | 8 multi-cell Google Colab / Jupyter notebooks (`00_`–`07_`) with Open in Colab badges, mirroring the pipeline scripts step by step | [`notebooks/`](notebooks/) · [02_train_and_export.ipynb](notebooks/02_train_and_export.ipynb) · [06_run_geo_climate_engine.ipynb](notebooks/06_run_geo_climate_engine.ipynb) |
-| `web-simulator/` | **v2.1.0 React 19 + TypeScript + ECharts + MapLibre DS Dashboard** ([`src/`](web-simulator/src/)) + backward-compatible `v1.7` client contract, Draft-07 JSON Schema & `v2_model_bundle.json` | [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) · [model_artifacts.schema.json](web-simulator/model_artifacts.schema.json) · [v2_model_bundle.json](web-simulator/src/data/v2_model_bundle.json) |
+| `web-simulator/` | **v2.2.0 Policy Decision Support app** (React 19, TypeScript, Tailwind CSS v4, ECharts, MapLibre GL), with the verified physics bundle and backward-compatible `v1.7` reference artifacts | [DESIGN_SYSTEM.md](web-simulator/DESIGN_SYSTEM.md) · [AGENTS.md](web-simulator/AGENTS.md) · [WEB_HANDOFF_SPEC.md](web-simulator/WEB_HANDOFF_SPEC.md) · [model_artifacts.schema.json](web-simulator/model_artifacts.schema.json) · [v2_model_bundle.json](web-simulator/src/data/v2_model_bundle.json) |
 | `presentation-assets/` | 13 high-resolution (`300 DPI`) PNG charts (`charts/`) & verified numerical pitch reference | [`charts/`](presentation-assets/charts/) · [summary_report.md](presentation-assets/summary_report.md) · [story_and_methodology_plain.md](presentation-assets/story_and_methodology_plain.md) |
 | `docs/` | Master plan, progress checkpoint & 6 technical phase reports (`reports/`) | [PROJECT_PLAN.md](docs/PROJECT_PLAN.md) · [PROGRESS.md](docs/PROGRESS.md) · [`reports/`](docs/reports/) · [MODEL_CARD.md](MODEL_CARD.md) |
 | `tests/` | Automated data manifest SHA-256, JSON schema, IPCC FOD, geo-engine & Node JS parity tests | [tests/](tests/test_models_and_ipcc_physics.py) |
 | `Makefile` | Portable reproducible CLI targets (`test`, `run-offline`, `run-all`, `bundle`, `clean`) | [Makefile](Makefile) |
+
+### Policy Decision Support app
+
+The nine pages use three visual zones. The **Bold Editorial Overview** pairs a
+live landfill-overflow verdict with a scenario scoreboard. **Modern Analytics**
+covers the Scenario Simulator, Risk & Uncertainty, Air Pollution, Reports &
+Export, Vientiane City, Country Profile, and Data & Model. The **Dark
+Geospatial Benchmark** maps all 126 national validation records and presents the
+10-city stress test alongside the EDGAR comparison scatter plot.
+
+Switch between Lao, English, and Thai with **LA / EN / TH**. Share links retain
+the selected area, policy, and language. **Custom CSV** runs the same physics on
+local inputs, with optional low, mid, and high waste volumes. Reports support
+CSV, JSON, and print/PDF.
 
 ---
 
@@ -106,10 +120,10 @@ ds-pipeline/.venv/bin/pip install -r ds-pipeline/requirements.txt -c ds-pipeline
 # Run full automated verification suite immediately offline (requires Node.js on PATH for JS-Python parity test)
 make test
 
-# Run Primary v2.1.0 Closed-Loop Dynamic Model + 126-country validation + Lao triangulation + 10 global cities
+# Run Primary v2.2.0 Closed-Loop Dynamic Model + 126-country validation + Lao triangulation + 10 global cities
 make run-v2
 
-# Export v2.1.0 Web Data Bundle and launch the React DS Dashboard (Policy Lab, 126-Validation, Global Map, Export)
+# Export v2.2.0 Web Data Bundle and launch the Policy Decision Support app
 ds-pipeline/.venv/bin/python ds-pipeline/scripts/09_export_v2_web_bundle.py
 cd web-simulator && npm install && npm run dev
 
