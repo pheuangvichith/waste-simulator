@@ -130,11 +130,11 @@ a.panel:hover { border-color: #9fb7cc; box-shadow: 0 4px 12px rgba(16, 43, 70, 0
 .workspace .menu-toggle, .workspace .sidebar-toggle, .mobile-switch { display: none; }
 .error { color: #a62435; }
 @media (width > 800px) {
-  .workspace .sidebar-toggle {
+  .workspace .sidebar .sidebar-heading button.sidebar-toggle {
     display: inline-flex; flex: none; width: 32px; min-height: 32px; padding: 0;
-    background: transparent; color: #c6d9ea; border-color: transparent;
+    background: rgba(255, 255, 255, 0.08); color: #c6d9ea; border-color: rgba(198, 217, 234, 0.22);
   }
-  .workspace .sidebar-toggle:is(:hover,:focus-visible) { background: #294964; color: white; }
+  .workspace .sidebar .sidebar-heading button.sidebar-toggle:is(:hover,:focus-visible) { background: #294964; color: white; border-color: #4b7396; }
   .workspace[data-sidebar-collapsed="true"] { grid-template-columns: 64px minmax(0, 1fr); }
   [data-sidebar-collapsed="true"] .sidebar { padding-inline: 9px; }
   [data-sidebar-collapsed="true"] .sidebar-heading-row { flex-direction: column; gap: 5px; }
@@ -442,7 +442,8 @@ a.panel:hover { border-color: #9fb7cc; box-shadow: 0 4px 12px rgba(16, 43, 70, 0
 }
 
 /* Keep the case, comparison and export action together. */
-.report, .report-body, .comparison-view, .result-pane, .setup-pane { display: grid; gap: 14px; align-content: start; align-self: start; min-width: 0; }
+.report, .report-body, .comparison-view, .result-pane, .setup-pane { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.setup-pane { align-self: start; }
 .report-header, .comparison-banner {
   display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px 20px;
   color: white; background: var(--navy); border-radius: 10px; padding: clamp(16px, 3vw, 30px);
