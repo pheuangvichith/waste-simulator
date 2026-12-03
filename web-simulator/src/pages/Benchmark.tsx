@@ -96,7 +96,7 @@ function StressTestCities({ cities, lang }: { cities: Global10CityRow[]; lang: P
     <header className="benchmark-map-header">
       <div>
         <h2 id="benchmark-cities-heading">{cities.length} {t(["ເມືອງທົດສອບແບບຈຳລອງ", "stress-test cities", "เมืองทดสอบโมเดล"])}</h2>
-        <p>{t(["ປຽບທຽບຜົນຈຳລອງປີທີ 15. ຜົນກວດສອບລະດັບປະເທດຢູ່ດ້ານລຸ່ມ.", "Compare modeled Year 15 results. National validation is shown below.", "เปรียบเทียบผลจำลองปีที่ 15 ผลตรวจสอบระดับประเทศอยู่ด้านล่าง"])}</p>
+        <p>{t(["ທຽບຜົນຈຳລອງປີທີ 15 ຂອງແຕ່ລະເມືອງ.", "Compare modeled Year 15 results across cities.", "เทียบผลจำลองปีที่ 15 ของแต่ละเมือง"])}</p>
       </div>
       <button className="benchmark-map-toggle" type="button" aria-expanded={mapOpen} aria-controls="benchmark-map-viewport"
         onClick={() => setMapOpen((open) => !open)}>
@@ -266,9 +266,9 @@ export default function Benchmark({ bundle, lang, routeHref }: PageProps) {
   return <>
     <section className="benchmark-intro">
       <div>
-        <h2>{t(["ກວດສອບຜົນຈຳລອງທົ່ວໂລກ", "How the model compares globally", "โมเดลเทียบกับข้อมูลทั่วโลกอย่างไร"])}</h2>
+        <h2>{t(["ກວດສອບຜົນຈຳລອງທົ່ວໂລກ", "Global validation", "ตรวจสอบแบบจำลองทั่วโลก"])}</h2>
         <p className="muted">{t(["ທຽບ GHG ທີ່ຈຳລອງໄດ້ກັບບັນຊີຂອງ EDGAR ໃນຂອບເຂດ 4.A–4.C",
-          "Waste-sector GHG density compared with EDGAR inventories across IPCC 4.A–4.C.",
+          "Compare modeled waste-sector GHG density with EDGAR inventories for IPCC 4.A–4.C.",
           "เปรียบเทียบความหนาแน่น GHG จากขยะกับบัญชี EDGAR ในขอบเขต IPCC 4.A–4.C"])}</p>
       </div>
       <div className="benchmark-stat-grid">

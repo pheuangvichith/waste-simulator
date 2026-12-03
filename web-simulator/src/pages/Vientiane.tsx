@@ -32,7 +32,7 @@ export default function Vientiane({ bundle, lang, cityId, setCity, scenarioId, r
         <h2 className="section-icon"><Building2 size={20} aria-hidden="true" />{t(cityNames[id])}</h2>
         <p>{number.format(city.area_km2)} km² · {number.format(city.msw_tons_per_day)} t/day</p>
         <div className="pill-row">
-          <span className="source-pill">{t(["ຄວາມຈຸ KM32 ທີ່ເຫຼືອ", "KM32 remaining cap", "ความจุ KM32 คงเหลือ"])}: {city.landfill_remaining_capacity_tons != null ? `${(city.landfill_remaining_capacity_tons / 1e6).toFixed(2)} Mt` : "—"}</span>
+          <span className="source-pill">{t(["ຄວາມຈຸ KM32 ທີ່ເຫຼືອ", "Remaining KM32 capacity", "ความจุ KM32 คงเหลือ"])}: {city.landfill_remaining_capacity_tons != null ? `${(city.landfill_remaining_capacity_tons / 1e6).toFixed(2)} Mt` : "—"}</span>
           {bauOverflowYr !== null && <span className="source-pill csv">{t(["BAU ລົ້ນປີ", "BAU overflow", "BAU ล้นปี"])}: {bauOverflowYr}</span>}
         </div>
         <dl className="metrics"><dt>Scope 1 · t CO₂e/yr</dt><dd>{number.format(last.scope1_ghg_t_co2e)}</dd>
@@ -41,12 +41,12 @@ export default function Vientiane({ bundle, lang, cityId, setCity, scenarioId, r
       </section>
     </div>
     {km32 && <section className="panel">
-      <h2 className="section-icon"><Satellite size={20} aria-hidden="true" />{t(["ຂໍ້ມູນດາວທຽມ Climate TRACE (KM32)", "Climate TRACE v6 Satellite Asset (KM32)", "ข้อมูลดาวเทียม Climate TRACE v6 (KM32)"])}</h2>
+      <h2 className="section-icon"><Satellite size={20} aria-hidden="true" />{t(["KM32 ຈາກດາວທຽມ Climate TRACE v6", "KM32 in Climate TRACE v6 satellite data", "KM32 ในข้อมูลดาวเทียม Climate TRACE v6"])}</h2>
       <p className="muted">{t(["ສະຖານທີ່", "Asset", "สถานที่"])} #{km32.id} · {km32.name} · {number.format(km32.detected_area_m2)} m² · {number.format(km32.emissions_co2e_100yr_t_yr)} t CO₂e/yr ({t([`ສະຖານທີ່ໃນລາວ ${bundle.triangulation_lao.n_dumpsite_assets} ແຫ່ງ`, `${bundle.triangulation_lao.n_dumpsite_assets} Lao assets`, `สถานที่ในลาว ${bundle.triangulation_lao.n_dumpsite_assets} แห่ง`])})</p>
       <p className="muted mt-2">{t([
-        "ພື້ນທີ່ທີ່ດາວທຽມກວດພົບຄອບຄຸມພຽງບາງສ່ວນຂອງ KM32.",
-        "The detected satellite footprint covers part of the KM32 site.",
-        "พื้นที่ที่ตรวจพบจากดาวเทียมครอบคลุมพื้นที่ KM32 เพียงบางส่วน",
+        "ດາວທຽມກວດພົບພຽງບາງສ່ວນຂອງ KM32.",
+        "The satellite detected only part of KM32.",
+        "ดาวเทียมตรวจพบพื้นที่ KM32 เพียงบางส่วน",
       ])}</p>
       <details><summary>{t(["ຂໍ້ມູນຈາກແຫຼ່ງຕົ້ນສະບັບ", "Source record", "ข้อมูลจากแหล่งต้นฉบับ"])}</summary>
         <p lang="en">{km32.coverage_note}</p>

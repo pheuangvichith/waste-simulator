@@ -242,7 +242,7 @@ export default function Reports({ experiment, experimentDraft, lang, bundle, cit
     <section className="panel report-printable">
       <div className="comparison-toolbar">
         <div>
-          <h2>{t(["ຕາຕະລາງປຽບທຽບນະໂຍບາຍ", "Scenario comparison matrix", "ตารางเปรียบเทียบนโยบาย"])}</h2>
+          <h2>{t(["ປຽບທຽບນະໂຍບາຍ", "Policy comparison", "เปรียบเทียบนโยบาย"])}</h2>
           {"runs" in selected && <p>{t(levelNames[reportLevel])} · {number.format(selected.volumes[reportLevel]!)} t/day</p>}
         </div>
         {"runs" in selected && <div className="segmented report-screen" role="group"
@@ -301,9 +301,9 @@ export default function Reports({ experiment, experimentDraft, lang, bundle, cit
         </tr>)}</tbody>
       </table></div>
       <p className="muted mt-3">{t([
-        "PM₂.₅ ໃຊ້ແບບຈຳລອງ Box ເພື່ອການຄັດກອງ.",
-        "PM₂.₅ is a Box-model screening estimate of the dry-season concentration increment.",
-        "PM₂.₅ เป็นค่าคัดกรองจากแบบจำลอง Box สำหรับความเข้มข้นที่เพิ่มขึ้นในฤดูแล้ง",
+        "ແບບຈຳລອງ Box ປະເມີນຄ່າເພີ່ມຂອງ PM₂.₅ ໃນອາກາດລະດູແລ້ງເພື່ອຄັດກອງ.",
+        "For screening, the box model estimates the added PM₂.₅ concentration in the dry season.",
+        "แบบจำลอง Box ประเมินความเข้มข้น PM₂.₅ ที่เพิ่มขึ้นในฤดูแล้งเพื่อใช้คัดกรอง",
       ])}</p>
     </section>
     <div className="report-screen report-body">
@@ -335,7 +335,7 @@ export default function Reports({ experiment, experimentDraft, lang, bundle, cit
             <td key={metric.id}>{shortNumber.format(comparisonValue(entry, metric))}</td>)}</tr>)}</tbody>
         </table>
       </section>)}
-      <p>{t(["PM₂.₅ ໃຊ້ແບບຈຳລອງ Box ເພື່ອການຄັດກອງ.", "PM₂.₅ is a Box-model screening estimate of the dry-season concentration increment.", "PM₂.₅ เป็นค่าคัดกรองจากแบบจำลอง Box สำหรับความเข้มข้นที่เพิ่มขึ้นในฤดูแล้ง"])}</p>
+      <p>{t(["ແບບຈຳລອງ Box ປະເມີນຄ່າເພີ່ມຂອງ PM₂.₅ ໃນອາກາດລະດູແລ້ງເພື່ອຄັດກອງ.", "For screening, the box model estimates the added PM₂.₅ concentration in the dry season.", "แบบจำลอง Box ประเมินความเข้มข้น PM₂.₅ ที่เพิ่มขึ้นในฤดูแล้งเพื่อใช้คัดกรอง"])}</p>
       <h3>{basisTitle}</h3>{basis}
     </div>
   </article>;

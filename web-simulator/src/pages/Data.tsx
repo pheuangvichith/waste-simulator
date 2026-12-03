@@ -72,7 +72,7 @@ export default function Data({ bundle, lang }: PageProps) {
     <section className="panel">
       <h2 className="section-icon"><Database size={20} aria-hidden="true" />
         {t(["ແບບຈຳລອງ", "Model", "โมเดล"])} v{bundle.meta.model_version} · {summary.gwp_profile}</h2>
-      <p>{t(["ຂອບເຂດຫຼັກ 4.A–4.C", "Primary sector boundary: 4.A–4.C", "ขอบเขตหลัก 4.A–4.C"])}</p>
+      <p>{t(["ຂີ້ເຫຍື້ອມູນຝອຍ (4.A–4.C)", "Solid waste (4.A–4.C)", "ขยะมูลฝอย (4.A–4.C)"])}</p>
       <div className="risk-kpis mt-4">{validation.map(({ label, stats }) => <div key={label}>
         <h3>{label} · {stats.n_countries}</h3>
         <strong>R² {number.format(stats.zero_fit_r2_log1p)}</strong>
@@ -81,7 +81,7 @@ export default function Data({ bundle, lang }: PageProps) {
       <p className="muted mt-3">{t(laoPdr)} · {number.format(summary.laos_check.ratio)}× · EDGAR AR5</p>
     </section>
     <section className="panel">
-      <h2>{t(["ທີ່ມາຂອງຊຸດແບບຈຳລອງ", "Model bundle provenance", "ที่มาของชุดโมเดล"])}</h2>
+      <h2>{t(["ທີ່ມາຂອງແບບຈຳລອງ", "Model sources and metadata", "ที่มาและข้อมูลกำกับแบบจำลอง"])}</h2>
       <dl className="artifact-metadata">{metadata.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       <JsonDetails entries={[
         { label: t(["ລຸ້ນຊອບແວ", "Package versions", "เวอร์ชันแพ็กเกจ"]), value: bundle.meta.package_versions },

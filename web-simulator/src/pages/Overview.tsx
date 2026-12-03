@@ -78,15 +78,15 @@ export default function Overview(props: PageProps) {
   const year = (value: number) => t([`ປີ ${value}`, `Yr ${value}`, `ปี ${value}`]);
   const noOverflow = t(["ບໍ່ລົ້ນ", "None", "ไม่ล้น"]);
   const ghgLabel = t([`GHG ສະສົມ ${YEARS} ປີ`, `${YEARS}-year cumulative GHG`, `GHG สะสม ${YEARS} ปี`]);
-  const overflowLabel = t(["ປີທີ່ຂີ້ເຫຍື້ອເລີ່ມລົ້ນ", "Landfill overflow cliff", "จุดเปลี่ยนปีหลุมฝังกลบเต็ม"]);
+  const overflowLabel = t(["ປີທີ່ຂີ້ເຫຍື້ອເລີ່ມລົ້ນ", "First overflow year", "ปีที่ขยะเริ่มล้น"]);
 
   let heroLabel = ghgLabel;
   let heroValue = pct(ghgDelta, base.ghg) ?? `${fmt.format(ghgDelta)} t CO₂e`;
   let heroTone: "amber" | "emerald" | "" = ghgDirection > 0 ? "amber" : ghgDirection < 0 ? "emerald" : "";
   let heroNote = t([
-    `ທັງສອງກໍລະນີບໍ່ພົບຂີ້ເຫຍື້ອລົ້ນພາຍໃນ ${YEARS} ປີຂອງແບບຈຳລອງ.`,
-    `Neither scenario overflows within ${YEARS} years of the simulation.`,
-    `ทั้งสองกรณีไม่พบขยะล้นภายใน ${YEARS} ปีของแบบจำลอง`,
+    `ທັງສອງກໍລະນີບໍ່ລົ້ນໃນ ${YEARS} ປີທີ່ຈຳລອງ.`,
+    `Neither scenario overflows in the ${YEARS}-year simulation.`,
+    `ทั้งสองกรณีไม่มีขยะล้นตลอด ${YEARS} ปีที่จำลอง`,
   ]);
   const baseYear = base.firstOverflow;
   const policyYear = result.firstOverflow;
@@ -94,7 +94,7 @@ export default function Overview(props: PageProps) {
   let headline = [
     t(overflowVerdict(baseYear, policyYear, result.overflow)),
     t(emissionVerdict("GHG", ghgDirection)),
-    t(emissionVerdict(dryPm, pmDirection)),
+    `${t(emissionVerdict(dryPm, pmDirection))} (${t(technicalTips.screening.label)})`,
   ].join(t([" · ", ". ", " · "]));
 
   if (baseYear !== null || policyYear !== null) {
@@ -137,7 +137,7 @@ export default function Overview(props: PageProps) {
         `กรณีฐานเริ่มมีขยะล้นใน${year(baseYear)}`,
       ])
       : t([`ກໍລະນີຖານບໍ່ລົ້ນພາຍໃນ ${YEARS} ປີ`, `Baseline avoids overflow for ${YEARS} years`, `กรณีฐานไม่มีขยะล้นตลอด ${YEARS} ปี`]);
-    heroNote = t(["ກຳລັງເບິ່ງກໍລະນີຖານ. ເລືອກນະໂຍບາຍເພື່ອປຽບທຽບ.", "Viewing the baseline. Choose a policy below to compare.", "กำลังดูกรณีฐาน เลือกนโยบายด้านล่างเพื่อเปรียบเทียบ"]);
+    heroNote = t(["ເລືອກນະໂຍບາຍດ້ານລຸ່ມເພື່ອທຽບກັບກໍລະນີຖານ.", "Choose a policy below to compare with the baseline.", "เลือกนโยบายด้านล่างเพื่อเทียบกับกรณีฐาน"]);
   }
 
   const markers: Marker[] = [];
@@ -264,9 +264,9 @@ export default function Overview(props: PageProps) {
         {scenarioId === noCapture && ghgDirection > 0 && <div className="insight-bar warn">
           <strong>{t(technicalTips.mcf.label)}</strong> <InfoTip topic="mcf" lang={lang} />
           <p>{t([
-            "ການຂະຫຍາຍຫຼຸມສຸຂາພິບານໂດຍບໍ່ດັກກາຊ ໃຫ້ GHG ສະສົມສູງກວ່າກໍລະນີຖານໃນກໍລະນີນີ້.",
-            "In this scenario, expanding sanitary landfill capacity without gas capture results in higher cumulative GHG than the baseline.",
-            "ในกรณีนี้ การขยายหลุมฝังกลบสุขาภิบาลโดยไม่ดักก๊าซให้ GHG สะสมสูงกว่ากรณีฐาน",
+            "ໃນກໍລະນີນີ້ ການຂະຫຍາຍຫຼຸມຝັງກົບສຸຂາພິບານໂດຍບໍ່ດັກກາຊ ເພີ່ມ GHG ສະສົມເມື່ອທຽບກັບກໍລະນີຖານ.",
+            "In this scenario, expanding sanitary landfill capacity without gas capture raises cumulative GHG above the baseline.",
+            "กรณีนี้ขยายหลุมฝังกลบสุขาภิบาลโดยไม่ดักก๊าซ ทำให้ GHG สะสมสูงกว่ากรณีฐาน",
           ])}</p>
         </div>}
     </section>

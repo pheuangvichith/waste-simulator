@@ -29,11 +29,11 @@ export default function Country({ bundle, lang, path, routeHref }: PageProps) {
           <div><dt>{t(["ຄວາມຄາດເຄື່ອນສົມບູນ", "Absolute error", "ความคลาดเคลื่อนสัมบูรณ์"])}</dt><dd>{n.format(country.pct_error)}%</dd></div>
         </dl>
         {country.qc_flags.length > 0 && <p className="insight-bar quality">{t(["ໝາຍເຫດຄຸນນະພາບ", "Quality flag", "ธงคุณภาพ"])} · {country.qc_flags.join(", ")}</p>}
-      </> : <p>{t(["ບໍ່ພົບໃນຊຸດຂໍ້ມູນ", "Country outside the validation dataset", "ไม่พบประเทศในชุดตรวจสอบ"])}</p>}
+      </> : <p>{t(["ບໍ່ພົບໃນຊຸດຂໍ້ມູນ", "Country missing from the validation dataset", "ไม่พบประเทศในชุดตรวจสอบ"])}</p>}
       <a href={routeHref("/data-model")}>{t(["ແຫຼ່ງຂໍ້ມູນ", "Data and assumptions", "ข้อมูลและสมมติฐาน"])} →</a>
     </section>
     {country?.iso3 === "LAO" && <section className="panel">
-      <h2>{t(["ການສອບຢັນ 3 ທາງຂອງ ສປป.ລາວ", "3-Way Lao PDR Inventory Triangulation", "การสอบยัน 3 ทางของ สปป.ลาว"])}</h2>
+      <h2>{t(["ທຽບການປ່ອຍ GHG ຂອງ ສປປ ລາວ ຈາກ 3 ແຫຼ່ງ", "Lao PDR emissions across 3 sources", "เทียบการปล่อย GHG ของ สปป.ลาว จาก 3 แหล่ง"])}</h2>
       <p className="muted">AR5 · {tri.lao_land_area_km2.toLocaleString(numberLocale(lang))} km² · {t([`ບ່ອນຖິ້ມຂີ້ເຫຍື້ອ ${tri.n_dumpsite_assets} ແຫ່ງ (Climate TRACE)`, `${tri.n_dumpsite_assets} Climate TRACE dumpsite assets`, `แหล่งทิ้งขยะ ${tri.n_dumpsite_assets} แห่ง (Climate TRACE)`])}</p>
       <div className="scroll-table mt-3"><table>
         <thead><tr><th>{t(["ແຫຼ່ງຂໍ້ມູນ", "Source", "แหล่งข้อมูล"])}</th><th>t CO₂e/km²/yr</th></tr></thead>

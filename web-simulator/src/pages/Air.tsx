@@ -36,7 +36,7 @@ export default function Air(props: PageProps) {
       <div className="controls !items-center !justify-between">
         <div>
           <h2 className="section-icon"><Wind size={20} aria-hidden="true" />Box PM₂.₅ · {t(["ຈຸດສູງສຸດລະດູແລ້ງ (ລະດັບຄັດກອງ)", "Dry-season peak (screening level)", "ค่าสูงสุดช่วงฤดูแล้ง (ระดับคัดกรอง)"])}</h2>
-          <p className="muted">{t(["ຄ່າເພີ່ມຄວາມເຂັ້ມຂຸ້ນປະເມີນ (µg/m³) · ບໍ່ແມ່ນຄ່າ AQI ຈາກສະຖານີວັດຈິງ", "Estimated concentration increment (µg/m³) · Not a ground-station AQI reading.", "ค่าประมาณความเข้มข้นที่เพิ่มขึ้น (µg/m³) · ไม่ใช่ค่า AQI จากสถานีตรวจวัด"])}</p>
+          <p className="muted">{t(["ແບບຈຳລອງປະເມີນວ່າຂີ້ເຫຍື້ອເພີ່ມ PM₂.₅ ໃນອາກາດເທົ່າໃດ (µg/m³). ຄ່າ AQI ຂອງສະຖານີອີງໃສ່ຄ່າທີ່ວັດໄດ້.", "The model estimates how much waste adds to PM₂.₅ in the air (µg/m³). Station AQI uses measured concentrations.", "แบบจำลองประเมินว่าขยะเพิ่ม PM₂.₅ ในอากาศเท่าไร (µg/m³) ค่า AQI ของสถานีอ้างอิงความเข้มข้นที่วัดได้"])}</p>
         </div>
         <div className="pill-row !my-0">
           <span className="source-pill tabular-nums">VC: {number.format(city.climate.vc_harmonic_m2_s)} / {dryVentilation == null ? "—" : number.format(dryVentilation)} m²/s</span>

@@ -113,10 +113,10 @@ export default function Simulator(props: PageProps) {
           </label>;
         })}
         {trapPreset && <div className="capture-action">
-          <h3><Flame size={17} aria-hidden="true" />{t(["ລອງແກ້ກັບດັກ MCF", "Solve the MCF trap live", "ทดลองแก้กับดัก MCF"])} <InfoTip topic="mcf" lang={lang} /></h3>
-          <p>{t(["ປຽບທຽບຫຼຸມສຸຂາພິບານ ບໍ່ດັກກາຊ ກັບການເພີ່ມການດັກກາຊ.",
-            "Compare the sanitary landfill without gas capture with a higher capture target.",
-            "เปรียบเทียบหลุมฝังกลบสุขาภิบาลโดยไม่ดักก๊าซกับกรณีเพิ่มเป้าหมายการดักก๊าซ"])}</p>
+          <h3><Flame size={17} aria-hidden="true" />{t(["ກັບດັກ MCF", "MCF trap", "กับดัก MCF"])} <InfoTip topic="mcf" lang={lang} /></h3>
+          <p>{t(["ເພີ່ມເປົ້າໝາຍການດັກກາຊ ແລ້ວທຽບຜົນກັບຫຼຸມຝັງກົບສຸຂາພິບານທີ່ບໍ່ດັກກາຊ.",
+            "Raise the gas capture target and compare with the sanitary landfill without gas capture.",
+            "เพิ่มเป้าหมายการดักก๊าซ แล้วเทียบผลกับการฝังกลบสุขาภิบาลโดยไม่ดักก๊าซ"])}</p>
           {offerCapture && <button type="button" onClick={() => setAdjustment({ city: cityId, policy: scenarioId,
             values: { ...values, capture: captureTarget } })}>
             {t(["ລອງດັກກາຊ 70%", "Try 70% gas capture", "ลองดักก๊าซ 70%"])} <ArrowRight size={14} aria-hidden="true" />

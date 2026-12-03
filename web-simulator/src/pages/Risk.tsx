@@ -89,7 +89,7 @@ export default function Risk(props: PageProps) {
               <td>{number.format(interval.annual_ghg_density_p05[index])}</td><td>{number.format(value)}</td><td>{number.format(interval.annual_ghg_density_p95[index])}</td><td>{number.format(baseline[index].ghg_density_t_km2_yr)}</td></tr>)}</tbody>
           </table></div>
         </details>
-        <details open><summary>{t(["ຄວາມໄວຕໍ່ຕົວແປ (PRCC)", "Sensitivity drivers (PRCC)", "ปัจจัยที่ผลไวต่อการเปลี่ยนแปลง (PRCC)"])}</summary>
+        <details open><summary>{t(["ຄວາມໄວຕໍ່ຕົວແປ (PRCC)", "Sensitivity by input (PRCC)", "ความไวต่อตัวแปร (PRCC)"])}</summary>
           <div className="scroll-table mt-2"><table>
             <thead><tr>
               <th>{t(["ຕົວແປ", "Driver", "ตัวแปร"])}</th>
@@ -121,7 +121,7 @@ export default function Risk(props: PageProps) {
             })}</tbody>
           </table></div>
         </details>
-      </> : <p>{t(["ບໍ່ມີຜົນສະຖິຕິສຳລັບກໍລະນີນີ້", "A statistical interval is unavailable for this selection.", "ตัวเลือกนี้ไม่มีช่วงผลเชิงสถิติ"])}</p>}
+      </> : <p>{t(["ກໍລະນີນີ້ບໍ່ມີຊ່ວງຄວາມບໍ່ແນ່ນອນ.", "No uncertainty interval for this scenario.", "กรณีนี้ไม่มีช่วงความไม่แน่นอน"])}</p>}
       <a href={props.routeHref("/simulator/custom")}>{experiment?.runs.low ? t(["ເບິ່ງຜົນຕ່ຳ–ກາງ–ສູງ", "View the low–mid–high run", "ดูผลต่ำ–กลาง–สูง"]) :
         t(["ທົດສອບຕາມສົມມຸດຖານ", "Test a waste-volume range", "ทดลองช่วงปริมาณขยะ"])} →</a>
     </section>

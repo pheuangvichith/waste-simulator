@@ -251,10 +251,10 @@ export default function Custom({ bundle, lang, path, cityId, experiment, setExpe
           {edited && <p className="comparison-notice" role="status">{t(["ມີຄ່າທີ່ລໍຖ້າຈຳລອງ", "Inputs changed. Showing the last completed run.", "ข้อมูลเปลี่ยนแล้ว กำลังแสดงผลจากรอบล่าสุด"])}</p>}
           <Results experiment={displayRun} {...{ lang, labels }} />
         </> : <div className="empty-state">
-          <p><strong>{t(["ວິທີທົດລອງຂໍ້ມູນຂອງທ່ານ", "How to test your own district data", "วิธีทดลองด้วยข้อมูลพื้นที่ของคุณ"])}</strong></p>
+          <p><strong>{t(["ທົດລອງດ້ວຍຂໍ້ມູນຂອງທ່ານ", "Test your district data", "ทดลองด้วยข้อมูลพื้นที่ของคุณ"])}</strong></p>
           <ol>
-            <li>{t(["ນຳເຂົ້າ CSV ຫຼື ແກ້ໄຂຕົວເລກຢູ່ດ້ານຊ້າຍ", "Import a CSV file or edit the district inputs on the left", "นำเข้าไฟล์ CSV หรือกรอกข้อมูลพื้นที่ด้านซ้าย"])}</li>
-            <li>{t(["ກວດສອບປ້າຍທີ່ມາ ແລະ ຕິກຢືນຢັນສົມມຸດຖານ", "Review provenance pills and check the confirmation box", "ตรวจป้ายที่มาของค่าและติ๊กยืนยันสมมติฐาน"])}</li>
+            <li>{t(["ນຳເຂົ້າ CSV ຫຼື ແກ້ໄຂຂໍ້ມູນເມືອງ", "Import a CSV or edit the district inputs", "นำเข้า CSV หรือแก้ข้อมูลพื้นที่"])}</li>
+            <li>{t(["ກວດທີ່ມາຂອງຂໍ້ມູນ ແລ້ວຢືນຢັນສົມມຸດຖານ", "Check the input sources and confirm the assumptions", "ตรวจที่มาของข้อมูลแล้วยืนยันสมมติฐาน"])}</li>
             <li>{t(["ກົດຈຳລອງເພື່ອທຽບ 3 ນະໂຍບາຍ (ເກັບ / ເຜົາ / ດັກກາຊ)", "Click Run comparison to compare 3 policies against your baseline", "กดรันเปรียบเทียบเพื่อเทียบ 3 นโยบายกับกรณีฐานของคุณ"])}</li>
           </ol>
           <div className="controls">

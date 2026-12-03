@@ -1,19 +1,19 @@
 # Waste Simulator design system
 
-Use this playbook when changing the policy workspace. Keep scenario, city,
-language, time horizon, and units visible wherever they change a comparison.
+Keep scenario, city, language, time horizon, and units visible wherever they
+change a comparison.
 
 ## 1. Bold Editorial · `#/`
 
 - Use the deep navy gradient (`#0b1e32 → #102b46`) for the Overview hero.
-- Derive the narrative headline from the same comparison as the KPI cards.
+- Use the KPI cards’ comparison for the headline.
   Name changes in overflow, cumulative GHG, and dry-season PM₂.₅.
-- Lead with the landfill overflow cliff when relevant. Show the baseline and
-  policy years together, for example `Yr 6 → Yr 10`. When neither path
-  overflows, lead with the measured GHG change.
+- Lead with the first overflow year when either scenario overflows. Show the
+  baseline and policy years together, for example `Yr 6 → Yr 10`. When neither
+  path overflows, lead with the measured GHG change.
 - Follow the hero with the three-policy scoreboard. Mark the active scenario
   and keep the baseline visible while the user switches policies.
-- Use the proof strip to link the story to model scope and validation.
+- Link to model scope and validation from the proof strip.
 - Study how climate stories connect a lead observation to evidence in
   [CLEVER°FRANKE’s Africa Climate Mobility Platform](https://www.cleverfranke.com/project/africa-climate-mobility-platform)
   and [Bloomberg Green](https://www.bloomberg.com/green/).
@@ -21,11 +21,11 @@ language, time horizon, and units visible wherever they change a comparison.
 ## 2. Modern Analytics · `#/simulator`, `#/reports`, `#/risk`, `#/air`
 
 - Keep the workspace light and make inputs, comparisons, and exports easy to scan.
-- Mark the baseline on each policy slider and show a live `base → current` pill
+- Mark the baseline on each policy slider and show `base → current`
   when a value changes. Keep baseline and current values available to assistive tech.
 - Offer the one-click 70% gas capture adjustment when the MCF trap applies.
 - Label the `[P05, P95]` band as uncertainty and keep its bounds available in the table.
-- Preserve shareable city, policy, and language in the URL hash.
+- Keep the selected city, policy, and language in the URL hash for sharing.
 - Use [Seline](https://seline.com/) for dashboard hierarchy,
   [En-ROADS (MIT Sloan / Climate Interactive)](https://en-roads.climateinteractive.org/)
   and [Energy Innovation’s Energy Policy Simulator](https://energypolicy.solutions/)
@@ -45,7 +45,7 @@ language, time horizon, and units visible wherever they change a comparison.
 | Token | Role |
 | --- | --- |
 | Navy `#0b1e32` | Editorial hero, strong comparison headers, and dark map surfaces |
-| Teal / Emerald `#147d64` | Positive policy gain, such as lower GHG or harm |
+| Teal / Emerald `#147d64` | Policy improvements such as lower GHG or harm |
 | Amber `#ad6a17` / `#f59e0b` | Reserved for landfill overflow markers and MCF trap warnings |
 | Crimson `#b42318` | GHG or harm increases in KPI deltas and charts |
 
@@ -55,7 +55,7 @@ path overflows. Use emerald for a GHG decrease in that view.
 - Use Space Grotesk for display, JetBrains Mono for chart values and aligned
   readouts, and Noto Sans Lao / Noto Sans Thai for their respective scripts.
 - Set Lao and Thai headline line height to `1.35` using `:lang(lo)` and `:lang(th)`.
-- Pair color with a signed value, label, or marker shape. Give info disclosures
+- Pair color with a signed value, label, or marker shape. Give each info disclosure
   a summary target of at least `24px × 24px` and keep keyboard focus visible.
 
 ## Chart standards
@@ -65,7 +65,7 @@ path overflows. Use emerald for a GHG decrease in that view.
   display precision for the verdict and the value. Display rounded zero as `0`.
 - At chart widths below `420px`, move endpoint labels into a visible caption
   and set `grid.right: 16`.
-- Export charts as 2× PNGs and expose their values in accessible `<details>`
+- Export charts as 2× PNGs and list their values in accessible `<details>`
   data tables with a descriptive summary, column headers, and units.
 
 ## Agent workflow and pre-commit QA
