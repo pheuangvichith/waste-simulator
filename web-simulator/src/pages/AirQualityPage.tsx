@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { AlertCircle, Sliders } from 'lucide-react';
+import { BoundaryCaption, getBoundaryPrefix } from '../components/layout/BoundaryCaption';
 import { useSimulation } from '../context/SimulationContext';
+import { describeBoundary } from '../simulation/boundary';
 import { PRESET_ARTIFACTS } from '../simulation/presets';
 import { YearlySimulationPoint } from '../simulation/types';
 
@@ -36,12 +38,16 @@ export function AirQualityPage() {
     selectedYear,
     setSelectedYear,
     scope,
+    params,
+    lang,
     setInspectorOpen,
     setInspectorMode,
   } = useSimulation();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const { airQuality } = currentPoint;
   const isGlobal = scope === 'global';
+  const boundary = describeBoundary({ scope, params }, lang);
+  const fetchKm = Math.sqrt(Math.max(1, params.areaKm2)).toFixed(2);
 
   const loadingSources = [
     {
@@ -177,6 +183,11 @@ export function AirQualityPage() {
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-slate-900">
             Air Quality (PM₂.₅) Diagnostics
           </h1>
+          <BoundaryCaption
+            label={getBoundaryPrefix(lang, 'scope')}
+            text={boundary.airQualityCaption}
+            className="mt-1.5"
+          />
         </div>
         <button
           type="button"
@@ -187,7 +198,7 @@ export function AirQualityPage() {
           className="flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
         >
           <Sliders className="h-3.5 w-3.5" />
-          Adjust Dispersion (u, H)
+          Adjust Quantities &amp; Dispersion (u, H)
         </button>
       </div>
 
@@ -428,28 +439,52 @@ export function AirQualityPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 divide-x divide-slate-200 border-b border-slate-100 pb-4 font-mono tabular-nums">
-            <div className="pr-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 border-b border-slate-100 pb-4 font-mono tabular-nums">
+            <div>
               <div className="font-sans text-xs text-slate-500">Total PM₂.₅ Loading</div>
-              <div className="mt-1 text-2xl font-semibold text-slate-900">
+              <div className="mt-1 text-xl font-semibold text-slate-900">
                 {airQuality.pm25TotalLoadingTonnesYr.toLocaleString(undefined, {
                   maximumFractionDigits: 1,
                 })}
               </div>
               <div className="text-[11px] text-slate-500">
-                t PM₂.₅/yr ({airQuality.pm25LoadingKgKm2Yr.toFixed(1)} kg/km²/yr)
+                t/yr ({airQuality.pm25LoadingKgKm2Yr.toFixed(1)} kg/km²/yr)
               </div>
             </div>
 
-            <div className="pl-4">
-              <div className="font-sans text-xs text-slate-500">Co-Emitted Black Carbon</div>
-              <div className="mt-1 text-2xl font-semibold text-slate-900">
+            <div>
+              <div className="font-sans text-xs text-slate-500">Open-Burn PM₁₀</div>
+              <div className="mt-1 text-xl font-semibold text-slate-900">
+                {airQuality.pm10OpenBurningTonnesYr.toLocaleString(undefined, {
+                  maximumFractionDigits: 1,
+                })}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                t/yr (11.9 kg/t dry · excl. WtE)
+              </div>
+            </div>
+
+            <div>
+              <div className="font-sans text-xs text-slate-500">Black Carbon (BC)</div>
+              <div className="mt-1 text-xl font-semibold text-slate-900">
                 {airQuality.blackCarbonTonnesYr.toLocaleString(undefined, {
                   maximumFractionDigits: 1,
                 })}
               </div>
               <div className="text-[11px] text-slate-500">
-                t BC/yr (0.65 kg/t dry burned)
+                t/yr (0.65 kg/t dry · excl. WtE)
+              </div>
+            </div>
+
+            <div>
+              <div className="font-sans text-xs text-slate-500">Carbon Monoxide (CO)</div>
+              <div className="mt-1 text-xl font-semibold text-slate-900">
+                {airQuality.coOpenBurningTonnesYr.toLocaleString(undefined, {
+                  maximumFractionDigits: 0,
+                })}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                t/yr (38.0 kg/t dry · excl. WtE)
               </div>
             </div>
           </div>
@@ -499,9 +534,15 @@ export function AirQualityPage() {
                 Annual Harmonic vs. Dry-Season Peak ΔC
               </h2>
               <p className="mt-1 text-xs text-slate-600">
-                <span className="font-mono">ΔC = (Q_flux · √A) / VC</span> across Vientiane Capital (
-                <span className="font-mono">√A = 62.61 km</span>). Isolates waste-sector increment without synthetic ambient background.
+                <span className="font-mono">ΔC = (Q_flux · √A) / VC</span> across{' '}
+                {boundary.areaShort} (
+                <span className="font-mono">A = {params.areaKm2.toLocaleString()} km² · √A = {fetchKm} km</span>). Isolates waste-sector increment without synthetic ambient background.
               </p>
+              <BoundaryCaption
+                label={getBoundaryPrefix(lang, 'scope')}
+                text={boundary.airQualityCaption}
+                className="mt-1.5"
+              />
             </div>
             <span
               className={`shrink-0 rounded px-2 py-0.5 font-mono text-[10px] font-semibold border ${
@@ -633,16 +674,16 @@ export function AirQualityPage() {
           <div className="space-y-1">
             <h3 className="font-semibold text-slate-900">2. Screening Box-Model Fetch Geometry</h3>
             <p>
-              Steady-state ventilation uses <span className="font-mono">ΔC = (Q_flux · √A) / VC</span> across Vientiane Capital Prefecture (<span className="font-mono">A = 3,920 km²</span>, fetch <span className="font-mono">√A = 62.61 km</span>) without secondary organic aerosol chemistry. Near-field concentrations within 300 m of burn piles can exceed basin averages.
+              Steady-state ventilation uses <span className="font-mono">ΔC = (Q_flux · √A) / VC</span> across {isGlobal ? 'city-scale urban airsheds (e.g. Vientiane 3,920 km²)' : `${boundary.areaShort} (A = ${params.areaKm2.toLocaleString()} km², fetch √A = ${fetchKm} km)`} without secondary organic aerosol chemistry. Near-field concentrations within 300 m of burn piles can exceed basin averages.
             </p>
           </div>
           <div className="space-y-1">
             <h3 className="font-semibold text-slate-900">3. Open-Burning Emission Factor Spread</h3>
             <p>
-              Wiedinmyer et al. (2014) dry-matter open-burning PM₂.₅ factors span{' '}
-              <span className="font-mono">7.0 kg/t</span> (flaming) to{' '}
-              <span className="font-mono">25.0 kg/t</span> (damp smoldering), around a{' '}
-              <span className="font-mono">9.8 kg/t</span> dry central basis (<span className="font-mono">0.65 kg/t</span> BC; WtE controlled stack <span className="font-mono">0.02 kg/t</span> wet).
+              Wiedinmyer et al. (2014) dry-matter open-burning factors span{' '}
+              <span className="font-mono">7.0–25.0 kg/t</span> PM₂.₅ around{' '}
+              <span className="font-mono">9.8 kg/t</span> central (<span className="font-mono">11.9</span> PM₁₀,{' '}
+              <span className="font-mono">0.65</span> BC, <span className="font-mono">38.0 kg/t</span> CO on open-burning dry mass; WtE stack <span className="font-mono">0.02 kg/t</span> PM₂.₅).
             </p>
           </div>
         </div>

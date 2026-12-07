@@ -39,13 +39,18 @@ export function ExportModal({
 
   if (!open) return null;
 
+  const gwpNote =
+    gwpProfile === 'AR6'
+      ? 'AR6 Oct 2025 Errata (CH4_bio=25.3, CH4_fossil=28.1, N2O=267)'
+      : 'AR5 (CH4=28, N2O=265)';
+
   const summaryText = [
     `Vientiane Waste & Emission Policy Simulator — Snapshot Report`,
-    `Model: ${modelVersion} (${gwpProfile} GWP100) | Calibration: ${artifacts.calibrations[calibration].label} | Scope: ${artifacts.spatialScopes[spatialScope].label}`,
+    `Model: ${modelVersion} (${gwpNote}) | Calibration: ${artifacts.calibrations[calibration].label} | Scope: ${artifacts.spatialScopes[spatialScope].label}`,
     `Active Scenario: ${t.scenarios[active.scenarioId].title}`,
     `-------------------------------------------------------------`,
     `Year-15 GHG Intensity: ${active.year15Ghg.toFixed(2)} t CO2e/km2/yr (${active.year15GhgDeltaVsBauPct > 0 ? '+' : ''}${active.year15GhgDeltaVsBauPct.toFixed(1)}% vs BAU ${bau.year15Ghg.toFixed(2)})`,
-    `95% Prediction Interval (150-path MC): [${active.year15GhgLower95.toFixed(2)}, ${active.year15GhgUpper95.toFixed(2)}] t CO2e/km2/yr`,
+    `90% Central Prediction Interval (150-path MC, P05-P95): [${active.year15GhgLower95.toFixed(2)}, ${active.year15GhgUpper95.toFixed(2)}] t CO2e/km2/yr`,
     `KM32 Landfill Status: ${active.overflowYear === null ? 'Zero Overflow (0.00 Mt)' : `Overflows in Year ${active.overflowYear} (${active.cumulativeOverflowMt.toFixed(2)} Mt cumulative)`}`,
     `15-Year Cumulative GHG Avoided vs BAU: ${active.cumulativeGhgAvoidedTCo2e.toLocaleString()} t CO2e (~${active.carsEquivalentPerYear.toLocaleString()} cars/yr; US EPA 4.6 t CO2e/car·yr)`,
     `Year-15 PM2.5 Loading: ${active.year15Pm25Loading.toFixed(2)} kg/km2/yr [EF 7.0-25.0 kg/t dry: ${active.year15Pm25Low.toFixed(2)} - ${active.year15Pm25High.toFixed(2)}]`,
@@ -101,13 +106,14 @@ export function ExportModal({
   };
 
   const handleDownloadCsv = () => {
+    const csvHeaderComment = `# GWP100 Profile: ${gwpNote}`;
     const headers = [
       'year',
       'waste_mt',
       'waste_density_kg_km2_day',
       'ghg_intensity_t_co2e_km2_yr',
-      'ghg_lower95',
-      'ghg_upper95',
+      'ghg_p05_low',
+      'ghg_p95_high',
       'km32_remaining_mt',
       'km32_overflow_annual_mt',
       'km32_overflow_cumulative_mt',
@@ -132,8 +138,8 @@ export function ExportModal({
       ].join(',')
     );
     triggerDownload(
-      `vientiane-waste-timeseries-${active.scenarioId}.csv`,
-      [headers.join(','), ...rows].join('\n'),
+      `vientiane-waste-timeseries-${active.scenarioId}-${gwpProfile.toLowerCase()}.csv`,
+      [csvHeaderComment, headers.join(','), ...rows].join('\n'),
       'text/csv'
     );
   };

@@ -1,10 +1,16 @@
+import type { WorkspaceLang } from '../../i18n/workspaceCopy';
 import { YearlySimulationPoint, ScopeId } from '../../simulation/types';
+import { BoundaryCaption, getBoundaryPrefix } from '../layout/BoundaryCaption';
 
 interface Km32CapacityTankProps {
   point: YearlySimulationPoint;
   breachYear: number | null;
   expansionPct: number;
   scope: ScopeId;
+  lang?: WorkspaceLang;
+  facilityTitle?: string;
+  facilityCaption?: string;
+  facilityShort?: string;
 }
 
 export function Km32CapacityTank({
@@ -12,6 +18,10 @@ export function Km32CapacityTank({
   breachYear,
   expansionPct,
   scope,
+  lang = 'en',
+  facilityTitle,
+  facilityCaption,
+  facilityShort,
 }: Km32CapacityTankProps) {
   const { activeCapacityKt, remainingCapacityKt, annualOverflowKt } = point.landfillCapacity;
   const depositedActiveKt = Math.max(0, activeCapacityKt - remainingCapacityKt);
@@ -36,15 +46,30 @@ export function Km32CapacityTank({
     expansionPct > 0 && Math.abs(activeCapacityKt - point.km32CapacityTotalKt) < 1;
   const baseLinePct = expansionActive ? (1 / (1 + expansionPct / 100)) * 100 : 100;
 
+  const resolvedTitle =
+    facilityTitle ??
+    (scope === 'global'
+      ? 'Global Landfill Capacity Horizon'
+      : facilityShort && facilityShort !== 'KM32'
+      ? `${facilityShort} Capacity Tank`
+      : 'KM32 Landfill Capacity Tank');
+
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5 flex flex-col justify-between h-full">
       <div>
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="font-display text-base font-semibold text-slate-900">
-            {scope === 'vientiane' ? 'KM32 Landfill Capacity Tank' : 'Global Landfill Capacity Horizon'}
+            {resolvedTitle}
           </h3>
           <span className="font-mono text-xs text-slate-500 tabular-nums">{point.year}</span>
         </div>
+        {facilityCaption && (
+          <BoundaryCaption
+            label={getBoundaryPrefix(lang, 'facility')}
+            text={facilityCaption}
+            className="mt-1.5"
+          />
+        )}
         <p
           className={`mt-1 text-xs font-medium ${
             isBreached ? 'text-red-700' : isWarning ? 'text-amber-700' : 'text-[#0D7A5F]'

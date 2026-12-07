@@ -1,4 +1,8 @@
+import { useSimulation } from '../context/SimulationContext';
+import { ResearchValidationTables } from '../policy-lab/components/tabs/ScientificAuditTab';
+
 export function MethodologyPage() {
+  const { lang } = useSimulation();
   return (
     <div className="space-y-6 max-w-4xl">
       <div className="border-b border-slate-200 pb-4">
@@ -59,17 +63,10 @@ export function MethodologyPage() {
         </ul>
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-white p-5 space-y-3">
-        <h2 className="font-display text-base font-semibold text-slate-900">
-          4. Zero-Fit Cross-Country Validation &amp; Offline Cartography
-        </h2>
-        <p className="text-xs text-slate-600 leading-relaxed">
-          Across all 126 countries in <span className="font-mono text-slate-800">v2_model_bundle.json</span> with zero statistical parameter fitting, the IPCC Tier-2 FOD physics engine achieves <span className="font-mono text-slate-800">R²(log1p) = 0.7776</span>, Pearson <span className="font-mono text-slate-800">r = 0.887</span>, and <span className="font-mono text-slate-800">MedAPE = 42.88%</span> against EDGAR inventories (excluding IPCC 4.D wastewater). Spatial maps render from bundled offline GeoJSON polygons projected into SVG with strict pairwise null checks displaying <span className="font-mono text-slate-800">N/A</span> for unreported municipal metrics.
-        </p>
-      </section>
+      <ResearchValidationTables lang={lang} />
 
       <section className="rounded-lg border border-slate-200 bg-white p-5 space-y-3">
-        <h2 className="font-display text-base font-semibold text-slate-900">5. Vientiane Policy Lab</h2>
+        <h2 className="font-display text-base font-semibold text-slate-900">Vientiane Policy Lab</h2>
         <p className="text-xs text-slate-600 leading-relaxed">
           Policy Lab runs the Vientiane Waste &amp; Emission Policy Simulator using <span className="font-mono text-slate-800">v2.2.0</span> scenarios (Field 2024 vs WB 2015 baselines) and reports greenhouse gas intensity in <span className="font-mono text-slate-800">t CO₂e/km²/yr</span>, while the main workspace reports annual totals in <span className="font-mono text-slate-800">kt CO₂e/yr</span> for Vientiane and <span className="font-mono text-slate-800">Mt CO₂e/yr</span> for Global Aggregate.
         </p>

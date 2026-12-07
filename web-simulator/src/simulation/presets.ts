@@ -14,18 +14,23 @@ interface V2BundleGlobalCity {
   boundary_note?: string;
 }
 
+interface V2BundleCity {
+  area_km2: number;
+  population: number;
+  msw_tons_per_day: number;
+  growth_rate: number;
+  landfill_remaining_capacity_tons: number | null;
+  climate: { wind_speed_ms: number; mixing_height_m: number };
+  base_routing: {
+    formal_collection_rate: number;
+    open_burn_share_of_uncollected: number;
+  };
+}
+
 interface V2BundleLike {
   city_presets: {
-    vientiane_prefecture_field_2024: {
-      msw_tons_per_day: number;
-      growth_rate: number;
-      landfill_remaining_capacity_tons: number | null;
-      climate: { wind_speed_ms: number; mixing_height_m: number };
-      base_routing: {
-        formal_collection_rate: number;
-        open_burn_share_of_uncollected: number;
-      };
-    };
+    vientiane_prefecture_field_2024: V2BundleCity;
+    vientiane_urban_core_field_2024: V2BundleCity;
   };
   scenarios: Record<
     string,
@@ -56,12 +61,44 @@ interface V2BundleLike {
 
 const v2Bundle = v2BundleRaw as unknown as V2BundleLike;
 const vteCity = v2Bundle.city_presets.vientiane_prefecture_field_2024;
+const vteUrbanCore = v2Bundle.city_presets.vientiane_urban_core_field_2024;
 const scBau = v2Bundle.scenarios.bau_km32_overflow;
 const scPwmp = v2Bundle.scenarios.pwmp_sanitary_no_lfg_trap;
+const scPwmpLfg = v2Bundle.scenarios.pwmp_sanitary_with_lfg;
 const scIntegrated = v2Bundle.scenarios.integrated_policy_action;
 const scZero = v2Bundle.scenarios.integrated_zero_overflow;
 
 const baseCapTons = vteCity.landfill_remaining_capacity_tons ?? 1_050_000;
+const baseCityDefaults = {
+  vientianeZone: 'prefecture' as const,
+  population: vteCity.population,
+  areaKm2: vteCity.area_km2,
+  mswTonsPerDay: vteCity.msw_tons_per_day,
+  initialCapacityKt: Math.round(baseCapTons / 1000),
+};
+
+export const VIENTIANE_SPATIAL_BASELINES = {
+  prefecture: {
+    ...baseCityDefaults,
+    label: 'Prefecture (3,920 km²)',
+  },
+  urban_core: {
+    vientianeZone: 'urban_core' as const,
+    population: vteUrbanCore.population,
+    areaKm2: vteUrbanCore.area_km2,
+    mswTonsPerDay: vteUrbanCore.msw_tons_per_day,
+    initialCapacityKt: Math.round((vteUrbanCore.landfill_remaining_capacity_tons ?? 390_000) / 1000),
+    label: 'Urban Core (348 km²)',
+  },
+  wb2025: {
+    vientianeZone: 'prefecture' as const,
+    population: vteCity.population,
+    areaKm2: vteCity.area_km2,
+    mswTonsPerDay: 1065,
+    initialCapacityKt: Math.round(baseCapTons / 1000),
+    label: 'WB 2025 Ref (1,065 t/d)',
+  },
+};
 const bauYr0 = v2Bundle.precomputed_vientiane.bau_km32_overflow.trajectory[0];
 const vteYr0OpenBurnPct =
   bauYr0 && bauYr0.msw_generated_tons_yr > 0
@@ -93,6 +130,7 @@ export const PRESET_ARTIFACTS: Record<PresetArtifact['id'], PresetArtifact> = {
       km32ExpansionPct: 0,
       mixingHeightM: vteCity.climate.mixing_height_m,
       windSpeedMs: vteCity.climate.wind_speed_ms,
+      ...baseCityDefaults,
     },
     calibratedNotes:
       'Calibrated to Vientiane Capital Prefecture (Field 2024: GGGI/JICA/WB PWMP, 1,167 t/d, 3,920 km², KM32 1.05 Mt remaining).',
@@ -100,7 +138,7 @@ export const PRESET_ARTIFACTS: Record<PresetArtifact['id'], PresetArtifact> = {
   moderate: {
     id: 'moderate',
     name: scPwmp.label,
-    shortName: 'PWMP Sanitary (MCF Trap)',
+    shortName: 'PWMP (No LFG)',
     tagline:
       'Expanded 55% collection & deep anaerobic Phase-2 cells (1.5 Mt) without LFG capture — triggers MCF Trap (+CH4).',
     artifactSource: 'v2_model_bundle.json · pwmp_sanitary_no_lfg_trap',
@@ -119,9 +157,37 @@ export const PRESET_ARTIFACTS: Record<PresetArtifact['id'], PresetArtifact> = {
       km32ExpansionPct: Math.round((scPwmp.expansion_capacity_tons / baseCapTons) * 100),
       mixingHeightM: vteCity.climate.mixing_height_m,
       windSpeedMs: vteCity.climate.wind_speed_ms,
+      ...baseCityDefaults,
     },
     calibratedNotes:
       'Demonstrates IPCC Tier-2 MCF Trap: transitioning open dump to deep anaerobic sanitary cells without LFG capture raises CH4 generation.',
+  },
+  pwmp_lfg: {
+    id: 'pwmp_lfg',
+    name: scPwmpLfg.label,
+    shortName: 'PWMP + 50% LFG',
+    tagline:
+      'PWMP package with 55% collection, 1.5 Mt Phase-2 cells, 50% LFG capture, 20% legacy capping & 45% uncollected burn.',
+    artifactSource: 'v2_model_bundle.json · pwmp_sanitary_with_lfg',
+    policyHorizon: 'PWMP + LFG Package',
+    color: '#0284C7',
+    params: {
+      collectionRatePct: Math.round(scPwmpLfg.target_routing.formal_collection_rate * 100),
+      recyclingRatePct: 12,
+      compostingRatePct: 0,
+      openBurningShareOfUncollectedPct: Math.round(
+        scPwmpLfg.target_routing.open_burn_share_of_uncollected * 100,
+      ),
+      lfgCapturePct: Math.round(scPwmpLfg.target_lfg_capture_efficiency * 100),
+      methaneOxidationPct: 10,
+      annualGrowthPct: Number((vteCity.growth_rate * 100).toFixed(1)),
+      km32ExpansionPct: Math.round((scPwmpLfg.expansion_capacity_tons / baseCapTons) * 100),
+      mixingHeightM: vteCity.climate.mixing_height_m,
+      windSpeedMs: vteCity.climate.wind_speed_ms,
+      ...baseCityDefaults,
+    },
+    calibratedNotes:
+      'Full PWMP LFG package vs no-LFG baseline: combines 50% sanitary LFG recovery, 20% legacy cell capping/cover OX, and 45% uncollected burn.',
   },
   circular: {
     id: 'circular',
@@ -149,6 +215,7 @@ export const PRESET_ARTIFACTS: Record<PresetArtifact['id'], PresetArtifact> = {
       km32ExpansionPct: Math.round((scIntegrated.expansion_capacity_tons / baseCapTons) * 100),
       mixingHeightM: vteCity.climate.mixing_height_m,
       windSpeedMs: vteCity.climate.wind_speed_ms,
+      ...baseCityDefaults,
     },
     calibratedNotes:
       'Balances formal collection expansion, biological organic diversion, open-burn enforcement, and active LFG recovery.',
@@ -179,6 +246,7 @@ export const PRESET_ARTIFACTS: Record<PresetArtifact['id'], PresetArtifact> = {
       km32ExpansionPct: Math.round((scZero.expansion_capacity_tons / baseCapTons) * 100),
       mixingHeightM: vteCity.climate.mixing_height_m,
       windSpeedMs: vteCity.climate.wind_speed_ms,
+      ...baseCityDefaults,
     },
     calibratedNotes:
       'Full zero-overflow scenario from v2_model_bundle.json keeping cumulative disposal inside KM32 + Phase-2 capacity.',
@@ -188,6 +256,7 @@ export const PRESET_ARTIFACTS: Record<PresetArtifact['id'], PresetArtifact> = {
 export const PRESET_LIST: PresetArtifact[] = [
   PRESET_ARTIFACTS.bau,
   PRESET_ARTIFACTS.moderate,
+  PRESET_ARTIFACTS.pwmp_lfg,
   PRESET_ARTIFACTS.circular,
   PRESET_ARTIFACTS.max_diversion,
 ];

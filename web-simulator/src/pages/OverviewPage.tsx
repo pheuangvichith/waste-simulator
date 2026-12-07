@@ -1,6 +1,8 @@
 import { ArrowRight, Globe2, Sliders } from 'lucide-react';
+import { BoundaryCaption, getBoundaryPrefix } from '../components/layout/BoundaryCaption';
 import { useSimulation } from '../context/SimulationContext';
 import { WORKSPACE_COPY } from '../i18n/workspaceCopy';
+import { describeBoundary } from '../simulation/boundary';
 import { PRESET_LIST } from '../simulation/presets';
 import { MasterStoryChart } from '../components/charts/MasterStoryChart';
 
@@ -9,8 +11,10 @@ export function OverviewPage() {
     lang,
     scope,
     setScope,
+    params,
     presetId,
     applyPreset,
+    applySpatialBaseline,
     run,
     bauRun,
     allPresetRuns,
@@ -25,6 +29,7 @@ export function OverviewPage() {
 
   const copy = WORKSPACE_COPY[lang];
   const ov = copy.overview;
+  const boundary = describeBoundary({ scope, params }, lang);
 
   const ghgUnitShort = run.unitGhg.split(' ')[0];
   const pctVsBauSelected =
@@ -44,8 +49,8 @@ export function OverviewPage() {
       {/* Compact Top Executive Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
-          <div className="text-[11px] font-medium text-slate-500">
-            {scope === 'vientiane' ? copy.topBar.vientiane : copy.topBar.global} · {ov.subtitle}
+          <div className="text-[11px] font-medium text-slate-600">
+            {boundary.areaFull} · {ov.subtitle}
           </div>
           <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             {ov.title}
@@ -53,12 +58,34 @@ export function OverviewPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {scope === 'vientiane' && (
+            <button
+              type="button"
+              onClick={() =>
+                applySpatialBaseline(
+                  boundary.isCustomArea
+                    ? 'prefecture'
+                    : params.vientianeZone === 'urban_core'
+                    ? 'prefecture'
+                    : 'urban_core',
+                )
+              }
+              title={boundary.areaFull}
+              className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[11px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap"
+            >
+              {boundary.isCustomArea
+                ? `${Math.round(params.areaKm2)} km² → 3,920 km²`
+                : params.vientianeZone === 'urban_core'
+                ? '348 km² ⇄ 3,920 km²'
+                : '3,920 km² ⇄ 348 km²'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setScope(scope === 'vientiane' ? 'global' : 'vientiane')}
             className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap"
           >
-            {scope === 'vientiane' ? copy.topBar.vientiane : copy.topBar.global} ⇄
+            {boundary.areaShort} ⇄
           </button>
           <button
             type="button"
@@ -84,7 +111,7 @@ export function OverviewPage() {
 
       {/* Compact 1-Row Scenario Selector Strip (~65px height) */}
       <section aria-label="Policy scenario selector">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
           {PRESET_LIST.map((preset) => {
             const pRun = allPresetRuns[preset.id];
             const pEnd = pRun.series[pRun.series.length - 1];
@@ -143,6 +170,9 @@ export function OverviewPage() {
         selectedYear={selectedYear}
         onSelectYear={setSelectedYear}
         onExportCsv={exportTrajectoryCsv}
+        facilityShort={boundary.facilityShort}
+        facilityCaption={boundary.facilityFull}
+        areaCaption={boundary.areaFull}
         labels={{
           ghgLens: ov.ghgLens,
           overflowLens: ov.overflowLens,
@@ -219,7 +249,7 @@ export function OverviewPage() {
             </button>
           </div>
 
-          {/* Column 2: Waste Fate & KM32 */}
+          {/* Column 2: Waste Fate & Facility */}
           <div className="rounded-lg border border-slate-200 bg-white p-4 flex flex-col justify-between gap-3">
             <div className="space-y-2.5">
               <div className="flex items-baseline justify-between gap-2">
@@ -238,6 +268,7 @@ export function OverviewPage() {
                   {currentPoint.km32FillPct.toFixed(1)}% filled
                 </span>
               </div>
+              <BoundaryCaption label={getBoundaryPrefix(lang, 'facility')} text={boundary.facilityFull} />
 
               {/* Compact 4-Segment Horizontal Mass Fate Bar */}
               <div
@@ -261,7 +292,7 @@ export function OverviewPage() {
                 )}
                 <div
                   style={{ width: `${landfilledPct}%`, backgroundColor: '#475569' }}
-                  title={`Landfilled (KM32): ${landfilledPct.toFixed(1)}%`}
+                  title={`Landfilled (${boundary.facilityShort}): ${landfilledPct.toFixed(1)}%`}
                 />
                 <div
                   style={{ width: `${burnedPct}%`, backgroundColor: '#DC2626' }}
@@ -278,9 +309,9 @@ export function OverviewPage() {
                   <span className="h-2 w-2 rounded-xs bg-[#0D7A5F]" />
                   Divert {divertedPct.toFixed(0)}%
                 </span>
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-1.5" title={boundary.facilityFull}>
                   <span className="h-2 w-2 rounded-xs bg-[#475569]" />
-                  KM32 {landfilledPct.toFixed(0)}%
+                  {boundary.facilityShort} {landfilledPct.toFixed(0)}%
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-xs bg-[#DC2626]" />
@@ -336,6 +367,7 @@ export function OverviewPage() {
                     : `Stagnation: ${currentPoint.airQuality.dryPeakStagnationRisk}`}
                 </span>
               </div>
+              <BoundaryCaption label={getBoundaryPrefix(lang, 'scope')} text={boundary.airQualityCaption} />
 
               <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
                 {scope === 'global' || currentPoint.airQuality.dryPeakDeltaPm25UgM3 === null ? (

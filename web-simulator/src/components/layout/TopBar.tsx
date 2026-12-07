@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useSimulation } from '../../context/SimulationContext';
 import { WORKSPACE_COPY, WorkspaceLang } from '../../i18n/workspaceCopy';
+import { describeBoundary } from '../../simulation/boundary';
 import { PRESET_ARTIFACTS } from '../../simulation/presets';
 
 const LANG_OPTIONS: Array<{ code: WorkspaceLang; label: string; ariaLabel: string }> = [
@@ -28,6 +29,7 @@ export function TopBar() {
     setLang,
     scope,
     setScope,
+    params,
     presetId,
     setMobileNavOpen,
     inspectorOpen,
@@ -73,6 +75,8 @@ export function TopBar() {
   const copy = WORKSPACE_COPY[lang];
   const currentNav = copy.routes[route] ?? copy.routes['/'];
   const isPolicyLab = route === '/policy-lab';
+  const boundary = describeBoundary({ scope, params }, lang);
+  const localBoundary = describeBoundary({ scope: 'vientiane', params }, lang);
   const presetLabel =
     presetId === 'custom' ? 'Custom Expert Run' : PRESET_ARTIFACTS[presetId].shortName;
 
@@ -110,7 +114,17 @@ export function TopBar() {
 
       {/* Center / Context Switcher + Quick Jump + Utilities */}
       <div className="flex items-center gap-2 shrink-0">
-        {/* Scope Context Switcher */}
+        {/* Scope Context Switcher (compact toggle even on mobile) */}
+        {!isPolicyLab && (
+          <button
+            type="button"
+            onClick={() => setScope(scope === 'vientiane' ? 'global' : 'vientiane')}
+            title={boundary.areaFull}
+            className="flex sm:hidden h-8 items-center rounded-md border border-slate-200 bg-slate-100 px-2 text-[11px] font-medium text-slate-800 whitespace-nowrap shrink-0"
+          >
+            {scope === 'vientiane' ? localBoundary.areaShort : copy.topBar.global}
+          </button>
+        )}
         <div
           role="group"
           aria-label="Simulation geographic scope"
@@ -120,13 +134,14 @@ export function TopBar() {
             type="button"
             onClick={() => setScope('vientiane')}
             aria-pressed={scope === 'vientiane'}
+            title={localBoundary.areaFull}
             className={`px-2.5 py-1 text-xs font-medium rounded-[5px] transition-colors whitespace-nowrap shrink-0 ${
               scope === 'vientiane'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            {copy.topBar.vientiane}
+            {localBoundary.areaShort}
           </button>
           <button
             type="button"

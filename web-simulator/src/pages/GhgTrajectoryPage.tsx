@@ -2,6 +2,8 @@ import { ChevronDown, Sliders } from 'lucide-react';
 import v2BundleRaw from '../data/v2_model_bundle.json';
 import { useSimulation } from '../context/SimulationContext';
 import { GhgTrajectoryChart } from '../components/charts/GhgTrajectoryChart';
+import { BoundaryCaption, getBoundaryPrefix } from '../components/layout/BoundaryCaption';
+import { describeBoundary, describeReferenceBoundary } from '../simulation/boundary';
 import { PRESET_ARTIFACTS } from '../simulation/presets';
 import { PresetId } from '../simulation/types';
 
@@ -42,6 +44,7 @@ interface V2BundleSensitivityShape {
 const SCENARIO_BUNDLE_KEY: Record<PresetId, string> = {
   bau: 'bau_km32_overflow',
   moderate: 'pwmp_sanitary_no_lfg_trap',
+  pwmp_lfg: 'pwmp_sanitary_with_lfg',
   circular: 'integrated_policy_action',
   max_diversion: 'integrated_zero_overflow',
   custom: 'integrated_zero_overflow',
@@ -57,9 +60,14 @@ export function GhgTrajectoryPage() {
     setSelectedYear,
     exportTrajectoryCsv,
     presetId,
+    scope,
+    params,
+    lang,
     setInspectorOpen,
     setInspectorMode,
   } = useSimulation();
+
+  const boundary = describeBoundary({ scope, params }, lang);
 
   const presetLabel =
     presetId === 'custom' ? 'Custom Expert Lab' : PRESET_ARTIFACTS[presetId].name;
@@ -127,6 +135,11 @@ export function GhgTrajectoryPage() {
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-slate-900">
             GHG Trajectory &amp; Uncertainty Analysis
           </h1>
+          <BoundaryCaption
+            label={getBoundaryPrefix(lang, 'scope')}
+            text={`${boundary.areaFull} · ${boundary.facilityShort}`}
+            className="mt-1.5"
+          />
         </div>
 
         <button
@@ -138,7 +151,7 @@ export function GhgTrajectoryPage() {
           className="flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
         >
           <Sliders className="h-3.5 w-3.5" />
-          Tune Expert Sliders
+          Adjust Quantities
         </button>
       </div>
 
@@ -216,7 +229,7 @@ export function GhgTrajectoryPage() {
               Policy Reference Points
             </h2>
             <p className="text-xs text-slate-500">
-              Key horizon checkpoints and 150-path Monte Carlo 95% PI bounds
+              Key horizon checkpoints and 150-path Monte Carlo 90% central PI bounds (P05–P95)
             </p>
           </div>
 
@@ -246,7 +259,7 @@ export function GhgTrajectoryPage() {
               </dd>
             </div>
             <div className="py-2.5 flex items-baseline justify-between gap-4">
-              <dt className="text-slate-600">2040 95% PI Envelope</dt>
+              <dt className="text-slate-600">2040 90% PI (P05–P95)</dt>
               <dd className="font-mono text-slate-700 tabular-nums">
                 [{run.series[15].ghgPiLow.toFixed(1)}, {run.series[15].ghgPiHigh.toFixed(1)}]
               </dd>
@@ -280,6 +293,12 @@ export function GhgTrajectoryPage() {
               <span className="font-mono text-slate-700">{bundleKey}</span>
               {presetId === 'custom' ? ' (mapped from Custom Lab to zero-overflow reference)' : ''}
             </p>
+            <BoundaryCaption
+              tone="reference"
+              label={getBoundaryPrefix(lang, 'reference')}
+              text={describeReferenceBoundary('prefecture_audit', lang)}
+              className="mt-2"
+            />
           </div>
           <ChevronDown className="h-4 w-4 text-slate-500 shrink-0 transition-transform group-open:rotate-180" />
         </summary>

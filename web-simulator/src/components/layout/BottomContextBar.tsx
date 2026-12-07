@@ -1,10 +1,13 @@
 import { Pause, Play } from 'lucide-react';
 import { useSimulation } from '../../context/SimulationContext';
+import { describeBoundary } from '../../simulation/boundary';
 import { PRESET_ARTIFACTS } from '../../simulation/presets';
 
 export function BottomContextBar() {
   const {
+    lang,
     scope,
+    params,
     presetId,
     selectedYear,
     setSelectedYear,
@@ -14,6 +17,7 @@ export function BottomContextBar() {
     run,
   } = useSimulation();
 
+  const boundary = describeBoundary({ scope, params }, lang);
   const presetLabel =
     presetId === 'custom' ? 'Custom Expert Lab' : PRESET_ARTIFACTS[presetId].shortName;
 
@@ -23,9 +27,9 @@ export function BottomContextBar() {
       className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 lg:px-6 py-2 text-xs text-slate-600 shrink-0"
     >
       {/* Left: Active Simulation Context */}
-      <div className="flex items-center gap-2 min-w-0 whitespace-nowrap">
-        <span className="font-medium text-slate-900">
-          {scope === 'vientiane' ? 'Vientiane Capital' : 'Global MSW'}
+      <div className="flex items-center gap-2 min-w-0 whitespace-nowrap" title={boundary.areaFull}>
+        <span className="font-medium text-slate-900 truncate max-w-[200px] sm:max-w-[260px]">
+          {boundary.areaShort}
         </span>
         <span aria-hidden="true" className="text-slate-300">
           ·
@@ -85,8 +89,8 @@ export function BottomContextBar() {
         <span aria-hidden="true" className="text-slate-300">
           ·
         </span>
-        <span>
-          KM32:{' '}
+        <span title={boundary.facilityFull}>
+          {boundary.facilityShort}:{' '}
           <strong
             className={`font-semibold ${
               currentPoint.km32FillPct >= 100
@@ -103,13 +107,15 @@ export function BottomContextBar() {
           ·
         </span>
         <span>
-          ΔPM₂.₅:{' '}
+          {scope === 'global' ? 'PM₂.₅ Load: ' : 'ΔPM₂.₅: '}
           <strong className="font-semibold text-slate-900">
-            {currentPoint.airQuality.dryPeakDeltaPm25UgM3 !== null
+            {scope === 'global'
+              ? `${(currentPoint.airQuality.pm25TotalLoadingTonnesYr / 1000).toFixed(0)} kt/yr`
+              : currentPoint.airQuality.dryPeakDeltaPm25UgM3 !== null
               ? `+${currentPoint.airQuality.dryPeakDeltaPm25UgM3.toFixed(2)}`
               : 'N/A'}
           </strong>{' '}
-          {currentPoint.airQuality.dryPeakDeltaPm25UgM3 !== null ? 'µg/m³' : ''}
+          {scope !== 'global' && currentPoint.airQuality.dryPeakDeltaPm25UgM3 !== null ? 'µg/m³' : ''}
         </span>
       </div>
     </footer>

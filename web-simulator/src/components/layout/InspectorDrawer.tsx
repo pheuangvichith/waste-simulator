@@ -1,215 +1,150 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Info, RotateCcw, Sliders, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  Minus,
+  Plus,
+  RotateCcw,
+  Sliders,
+  X,
+} from 'lucide-react';
 import { useSimulation } from '../../context/SimulationContext';
 import { WORKSPACE_COPY } from '../../i18n/workspaceCopy';
-import { PRESET_LIST } from '../../simulation/presets';
-import { SimulationParams } from '../../simulation/types';
+import { clamp } from '../../simulation/model';
+import { PRESET_LIST, VIENTIANE_SPATIAL_BASELINES } from '../../simulation/presets';
 
-const COMMIT_KEYS = new Set([
-  'ArrowLeft',
-  'ArrowRight',
-  'ArrowUp',
-  'ArrowDown',
-  'Home',
-  'End',
-  'PageUp',
-  'PageDown',
-]);
+const VTE_COMPOSITION: Record<string, number> = {
+  food: 0.443,
+  garden: 0.167,
+  wood: 0.06,
+  paper: 0.088,
+  textiles: 0.04,
+  plastic: 0.121,
+  other_inert: 0.081,
+};
 
-function CommitSlider({
-  slider,
-  committedValue,
+const VTE_BASE_INFORMAL: Record<string, number> = {
+  plastic: 0.35,
+  paper: 0.3,
+  other_inert: 0.3,
+  textiles: 0.1,
+};
+
+function computeBaselineRecycledFrac(recyclingRatePct: number): number {
+  const scaleInf = clamp(clamp(recyclingRatePct, 0, 60) / 100 / 0.11, 0, 2.2);
+  let frac = 0;
+  for (const [k, baseInf] of Object.entries(VTE_BASE_INFORMAL)) {
+    frac += (VTE_COMPOSITION[k] ?? 0) * clamp(baseInf * scaleInf, 0, 0.85);
+  }
+  return frac;
+}
+
+function QuantityStepper({
+  id,
+  label,
+  unit,
+  value,
+  min,
+  max,
+  step,
+  decimals = 0,
+  liveMeta,
   onCommit,
 }: {
-  slider: SliderDef;
-  committedValue: number;
-  onCommit: (val: number) => void;
+  id: string;
+  label: string;
+  unit: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  decimals?: number;
+  liveMeta: string;
+  onCommit: (next: number) => void;
 }) {
-  const [draft, setDraft] = useState<number | null>(null);
-  const latestDraft = useRef<number | null>(null);
+  const formatted = decimals > 0 ? value.toFixed(decimals) : String(Math.round(value));
+  const [draft, setDraft] = useState(formatted);
 
   useEffect(() => {
-    latestDraft.current = null;
-    setDraft(null);
-  }, [committedValue]);
+    setDraft(decimals > 0 ? value.toFixed(decimals) : String(Math.round(value)));
+  }, [value, decimals]);
 
-  const commit = useCallback(() => {
-    const val = latestDraft.current;
-    if (val === null) return;
-    latestDraft.current = null;
-    setDraft(null);
-    if (val !== committedValue) {
-      onCommit(val);
+  const commitDraft = () => {
+    const parsed = Number.parseFloat(draft.replace(/,/g, ''));
+    if (!Number.isFinite(parsed)) {
+      setDraft(formatted);
+      return;
     }
-  }, [committedValue, onCommit]);
+    const next = clamp(parsed, min, max);
+    if (Math.abs(next - value) > 1e-6) {
+      onCommit(next);
+    } else {
+      setDraft(decimals > 0 ? next.toFixed(decimals) : String(Math.round(next)));
+    }
+  };
 
-  const val = draft ?? committedValue;
-  const inputId = `slider-${slider.key}`;
+  const bump = (delta: number) => {
+    const next = clamp(value + delta, min, max);
+    onCommit(Number(next.toFixed(Math.max(decimals, 2))));
+  };
 
   return (
-    <div className="space-y-1">
+    <div className="rounded-md border border-slate-200 bg-white p-2.5 space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={inputId} className="text-xs font-medium text-slate-700 leading-tight">
-          {slider.label}
+        <label htmlFor={id} className="text-xs font-medium text-slate-800 leading-tight">
+          {label}
         </label>
-        <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums shrink-0">
-          {slider.step < 1 ? val.toFixed(1) : val}
-          <span className="text-slate-500 font-normal ml-0.5">{slider.unit}</span>
-        </span>
+        <span className="font-mono text-[10px] text-slate-500 shrink-0">{unit}</span>
       </div>
-      <input
-        id={inputId}
-        type="range"
-        min={slider.min}
-        max={slider.max}
-        step={slider.step}
-        value={val}
-        onChange={(e) => {
-          const next = Number(e.target.value);
-          latestDraft.current = next;
-          setDraft(next);
-        }}
-        onPointerDown={(e) => {
-          try {
-            e.currentTarget.setPointerCapture(e.pointerId);
-          } catch {
-            // Ignore synthetic test pointers without active capture
-          }
-        }}
-        onPointerUp={commit}
-        onTouchEnd={commit}
-        onBlur={commit}
-        onPointerCancel={() => {
-          latestDraft.current = null;
-          setDraft(null);
-        }}
-        onKeyUp={(e) => {
-          if (COMMIT_KEYS.has(e.key)) commit();
-        }}
-        className="sim-slider w-full"
-      />
-      <div className="flex items-center justify-between text-[10px] text-slate-500">
-        <span>{slider.hint}</span>
-        <span className="font-mono tabular-nums">
-          {slider.min}–{slider.max}
-        </span>
+
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => bump(-step)}
+          aria-label={`Decrease ${label}`}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 active:bg-slate-200 transition-colors"
+        >
+          <Minus className="h-3.5 w-3.5" />
+        </button>
+        <input
+          id={id}
+          type="number"
+          step={step}
+          min={min}
+          max={max}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commitDraft}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              commitDraft();
+              (e.currentTarget as HTMLInputElement).blur();
+            }
+          }}
+          className="h-7 w-full min-w-0 rounded border border-slate-200 bg-white px-2 text-center font-mono text-xs font-semibold text-slate-900 tabular-nums focus:border-[#0D7A5F] focus:outline-none"
+        />
+        <button
+          type="button"
+          onClick={() => bump(step)}
+          aria-label={`Increase ${label}`}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 active:bg-slate-200 transition-colors"
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      <div className="font-mono text-[10px] text-slate-500 leading-snug tabular-nums">
+        {liveMeta}
       </div>
     </div>
   );
 }
 
-interface SliderDef {
-  key: keyof SimulationParams;
-  label: string;
-  unit: string;
-  min: number;
-  max: number;
-  step: number;
-  hint: string;
-}
-
-const SLIDER_GROUPS: Array<{ title: string; sliders: SliderDef[] }> = [
-  {
-    title: 'Collection & Sorting',
-    sliders: [
-      {
-        key: 'collectionRatePct',
-        label: 'Formal Collection Coverage',
-        unit: '%',
-        min: 40,
-        max: 98,
-        step: 1,
-        hint: 'Municipal truck & transfer coverage',
-      },
-      {
-        key: 'recyclingRatePct',
-        label: 'Material Recycling Rate',
-        unit: '%',
-        min: 2,
-        max: 45,
-        step: 1,
-        hint: 'Dry MRF + informal recovery share',
-      },
-      {
-        key: 'compostingRatePct',
-        label: 'Organic Composting / AD',
-        unit: '%',
-        min: 0,
-        max: 50,
-        step: 1,
-        hint: 'Food & market waste diverted from landfill',
-      },
-    ],
-  },
-  {
-    title: 'Treatment & Thermal',
-    sliders: [
-      {
-        key: 'openBurningShareOfUncollectedPct',
-        label: 'Open Burning of Uncollected',
-        unit: '%',
-        min: 5,
-        max: 85,
-        step: 1,
-        hint: 'Drives PM2.5 & Black Carbon loading',
-      },
-      {
-        key: 'lfgCapturePct',
-        label: 'LFG Methane Capture',
-        unit: '%',
-        min: 0,
-        max: 75,
-        step: 1,
-        hint: 'Active gas wells + flaring / power',
-      },
-    ],
-  },
-  {
-    title: 'Growth & Dispersion Drivers',
-    sliders: [
-      {
-        key: 'annualGrowthPct',
-        label: 'Annual Waste Growth',
-        unit: '%/yr',
-        min: 0.5,
-        max: 6.0,
-        step: 0.1,
-        hint: 'Population + urban GDP elasticity',
-      },
-      {
-        key: 'km32ExpansionPct',
-        label: 'KM32 Capacity Expansion',
-        unit: '%',
-        min: 0,
-        max: 220,
-        step: 5,
-        hint: 'New engineered cells beyond 1,050 kt',
-      },
-      {
-        key: 'mixingHeightM',
-        label: 'Box Mixing Height (H)',
-        unit: 'm',
-        min: 250,
-        max: 1200,
-        step: 25,
-        hint: 'Urban boundary layer inversion depth',
-      },
-      {
-        key: 'windSpeedMs',
-        label: 'Mean Wind Speed (u)',
-        unit: 'm/s',
-        min: 0.8,
-        max: 5.0,
-        step: 0.1,
-        hint: 'Cross-basin ventilation velocity',
-      },
-    ],
-  },
-];
-
 export function InspectorDrawer() {
   const {
     lang,
+    scope,
     gwpProfile,
     setGwpProfile,
     inspectorOpen,
@@ -218,6 +153,7 @@ export function InspectorDrawer() {
     setInspectorMode,
     presetId,
     applyPreset,
+    applySpatialBaseline,
     params,
     updateParam,
     resetToBaseline,
@@ -241,10 +177,28 @@ export function InspectorDrawer() {
     { label: 'Open Dump', pct: mass.uncollectedDumpedPct, color: '#D97706' },
   ];
 
+  // Derived baseline daily quantities for quantity-first inputs
+  const mswBaseTpd = Math.max(10, params.mswTonsPerDay);
+  const popDensity = params.population / Math.max(1, params.areaKm2);
+  const wasteDensityKgKm2Day = (mswBaseTpd * 1000) / Math.max(1, params.areaKm2);
+
+  const recFrac = computeBaselineRecycledFrac(params.recyclingRatePct);
+  const recTpd = mswBaseTpd * recFrac;
+  const maxRecFrac = computeBaselineRecycledFrac(60);
+  const maxRecTpd = Math.max(1, mswBaseTpd * maxRecFrac);
+  const postRecTpd = Math.max(1, mswBaseTpd - recTpd);
+
+  const collectedTpd = postRecTpd * (clamp(params.collectionRatePct, 10, 100) / 100);
+  const uncollectedTpd = Math.max(1, postRecTpd - collectedTpd);
+  const collectedBioTpd = Math.max(1, collectedTpd * (VTE_COMPOSITION.food + VTE_COMPOSITION.garden));
+  const compostTpd = collectedBioTpd * (clamp(params.compostingRatePct, 0, 85) / 100);
+  const openBurnTpd = uncollectedTpd * (clamp(params.openBurningShareOfUncollectedPct, 0, 100) / 100);
+  const expansionKt = (params.initialCapacityKt * clamp(params.km32ExpansionPct, 0, 250)) / 100;
+
   return (
     <aside
       aria-label="Simulation parameter inspector"
-      className="fixed inset-y-0 right-0 z-40 flex w-80 max-w-[90vw] flex-col border-l border-slate-200 bg-[#F8FAFC] shadow-xl lg:static lg:z-auto lg:w-[330px] lg:shadow-none shrink-0"
+      className="fixed inset-y-0 right-0 z-40 flex w-80 max-w-[90vw] flex-col border-l border-slate-200 bg-[#F8FAFC] shadow-xl lg:static lg:z-auto lg:w-[340px] lg:shadow-none shrink-0"
     >
       {/* Inspector Header */}
       <div className="flex items-center justify-between h-14 px-4 border-b border-slate-200 bg-white shrink-0">
@@ -275,7 +229,7 @@ export function InspectorDrawer() {
         </div>
       </div>
 
-      {/* Dual-Tier Mode Toggle: Quick Presets vs Expert Lab */}
+      {/* Dual-Tier Mode Toggle */}
       <div className="px-4 py-3 border-b border-slate-200 bg-white shrink-0">
         <div
           role="tablist"
@@ -410,7 +364,7 @@ export function InspectorDrawer() {
 
         <hr className="border-slate-200" />
 
-        {/* Mode Content: Quick Presets vs Expert Lab 3 Slider Groups */}
+        {/* Mode Content: Quick Presets vs Quantity-First Expert Inputs */}
         {inspectorMode === 'presets' ? (
           <section aria-label="Calibrated Python-artifact presets" className="space-y-2.5">
             <div className="flex items-baseline justify-between">
@@ -449,9 +403,13 @@ export function InspectorDrawer() {
                       {preset.tagline}
                     </p>
                     <div className="mt-2 flex items-center gap-2 text-[10px] font-mono text-slate-500 tabular-nums">
-                      <span>Col {( (end2040.mass.collectedTonnesYr / end2040.mass.totalTonnesYr) * 100 ).toFixed(0)}%</span>
+                      <span>
+                        Col {((end2040.mass.collectedTonnesYr / end2040.mass.totalTonnesYr) * 100).toFixed(0)}%
+                      </span>
                       <span aria-hidden="true">·</span>
-                      <span>Div {(end2040.mass.recycledPct + end2040.mass.compostedPct).toFixed(0)}%</span>
+                      <span>
+                        Div {(end2040.mass.recycledPct + end2040.mass.compostedPct).toFixed(0)}%
+                      </span>
                       <span aria-hidden="true">·</span>
                       <span>LFG {end2040.lfgCaptureActivePct.toFixed(0)}%</span>
                     </div>
@@ -461,12 +419,13 @@ export function InspectorDrawer() {
             </div>
             {presetId === 'custom' && (
               <p className="text-[11px] text-slate-500">
-                Currently viewing a Custom Expert Lab configuration. Select any preset above to restore calibrated Python artifact parameters.
+                Currently viewing a Custom Quantity configuration. Select any preset above to restore calibrated parameters.
               </p>
             )}
           </section>
         ) : (
           <div className="space-y-5">
+            {/* GWP Profile Toggle */}
             <div className="rounded-md border border-slate-200 bg-white p-2.5 space-y-1.5">
               <div className="text-[11px] font-medium text-slate-700">
                 {copy.inspector.gwpLabel}
@@ -503,66 +462,290 @@ export function InspectorDrawer() {
               </div>
             </div>
 
-            {SLIDER_GROUPS.map((group) => (
-              <fieldset key={group.title} className="space-y-3">
+            {/* Area & Hypothetical Baseline Inputs */}
+            {scope === 'vientiane' && (
+              <fieldset className="space-y-2.5">
                 <legend className="text-xs font-semibold text-slate-900 pb-1 border-b border-slate-200 w-full">
-                  {group.title}
+                  Area Baseline &amp; Population Density
                 </legend>
-                {group.sliders.map((slider) => (
-                  <CommitSlider
-                    key={slider.key}
-                    slider={slider}
-                    committedValue={params[slider.key]}
-                    onCommit={(nextVal) => updateParam(slider.key, nextVal)}
-                  />
-                ))}
-                {group.title === 'Treatment & Thermal' && (
-                  <div className="space-y-1.5 pt-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-xs font-medium text-slate-700 leading-tight">
-                        Cover Soil CH₄ Oxidation (OX)
-                      </span>
-                      <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
-                        {params.methaneOxidationPct >= 8 ? 10 : 0}%
-                      </span>
-                    </div>
-                    <div
-                      role="group"
-                      aria-label="Cover Soil CH4 Oxidation"
-                      className="grid grid-cols-2 gap-1 rounded-md bg-slate-100 p-0.5 border border-slate-200"
-                    >
+
+                <div className="grid grid-cols-3 gap-1">
+                  {(
+                    [
+                      { id: 'prefecture', label: '3,920 km²' },
+                      { id: 'urban_core', label: '348 km²' },
+                      { id: 'wb2025', label: 'WB 1,065 t/d' },
+                    ] as const
+                  ).map((item) => {
+                    const b = VIENTIANE_SPATIAL_BASELINES[item.id];
+                    const active =
+                      params.vientianeZone === b.vientianeZone &&
+                      Math.abs(params.mswTonsPerDay - b.mswTonsPerDay) < 0.5 &&
+                      Math.abs(params.areaKm2 - b.areaKm2) < 0.5;
+                    return (
                       <button
+                        key={item.id}
                         type="button"
-                        onClick={() => updateParam('methaneOxidationPct', 0)}
-                        aria-pressed={params.methaneOxidationPct < 8}
-                        className={`py-1 px-2 text-[11px] font-mono font-medium rounded-[4px] transition-colors ${
-                          params.methaneOxidationPct < 8
-                            ? 'bg-white text-slate-900 shadow-xs'
-                            : 'text-slate-600 hover:text-slate-900'
+                        onClick={() => applySpatialBaseline(item.id)}
+                        aria-pressed={active}
+                        className={`rounded border px-1.5 py-1 font-mono text-[10px] font-medium transition-colors ${
+                          active
+                            ? 'border-[#0D7A5F] bg-[#0D7A5F]/10 text-[#0D7A5F]'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                         }`}
                       >
-                        Unmanaged (0%)
+                        {item.label}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => updateParam('methaneOxidationPct', 10)}
-                        aria-pressed={params.methaneOxidationPct >= 8}
-                        className={`py-1 px-2 text-[11px] font-mono font-medium rounded-[4px] transition-colors ${
-                          params.methaneOxidationPct >= 8
-                            ? 'bg-white text-slate-900 shadow-xs'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        Managed Cover (10%)
-                      </button>
-                    </div>
-                    <div className="text-[10px] text-slate-500">
-                      IPCC OX_DEFAULTS: unmanaged (0.00) vs managed soil cover (0.10)
-                    </div>
-                  </div>
-                )}
+                    );
+                  })}
+                </div>
+
+                <div className="rounded-md border border-slate-200 bg-slate-100/70 px-2.5 py-2 font-mono text-[11px] text-slate-700 flex items-center justify-between gap-2 tabular-nums">
+                  <span>Pop: {popDensity.toFixed(0)} /km²</span>
+                  <span aria-hidden="true">·</span>
+                  <span>MSW: {wasteDensityKgKm2Day.toFixed(1)} kg/km²/d</span>
+                </div>
+
+                <QuantityStepper
+                  id="input-population"
+                  label="Population"
+                  unit="people"
+                  value={params.population}
+                  min={10000}
+                  max={20000000}
+                  step={25000}
+                  liveMeta={`${(params.mswTonsPerDay * 1000 / Math.max(1, params.population)).toFixed(2)} kg/cap/day at current MSW`}
+                  onCommit={(v) => updateParam('population', Math.round(v))}
+                />
+
+                <QuantityStepper
+                  id="input-area-km2"
+                  label="Area Boundary"
+                  unit="km²"
+                  value={params.areaKm2}
+                  min={10}
+                  max={50000}
+                  step={50}
+                  liveMeta={`Box fetch √A = ${Math.sqrt(params.areaKm2).toFixed(1)} km`}
+                  onCommit={(v) => updateParam('areaKm2', v)}
+                />
+
+                <QuantityStepper
+                  id="input-msw-tpd"
+                  label="Total Generated MSW"
+                  unit="t/day"
+                  value={params.mswTonsPerDay}
+                  min={50}
+                  max={25000}
+                  step={25}
+                  liveMeta={`${(params.mswTonsPerDay * 365).toLocaleString(undefined, { maximumFractionDigits: 0 })} t/yr at Year 0`}
+                  onCommit={(v) => updateParam('mswTonsPerDay', v)}
+                />
+
+                <QuantityStepper
+                  id="input-init-cap"
+                  label="KM32 Remaining Void"
+                  unit="kt"
+                  value={params.initialCapacityKt}
+                  min={50}
+                  max={20000}
+                  step={50}
+                  liveMeta={`${(params.initialCapacityKt / 1000).toFixed(2)} Mt remaining before expansion`}
+                  onCommit={(v) => updateParam('initialCapacityKt', v)}
+                />
               </fieldset>
-            ))}
+            )}
+
+            {/* Policy Quantities (t/day instead of dragging % sliders) */}
+            <fieldset className="space-y-2.5">
+              <legend className="text-xs font-semibold text-slate-900 pb-1 border-b border-slate-200 w-full">
+                Collection &amp; Diversion Quantities
+              </legend>
+
+              <QuantityStepper
+                id="input-collection-tpd"
+                label="Formal Collection Volume"
+                unit="t/day (Yr 0 scale)"
+                value={collectedTpd}
+                min={postRecTpd * 0.1}
+                max={postRecTpd * 0.98}
+                step={10}
+                decimals={1}
+                liveMeta={`${params.collectionRatePct.toFixed(1)}% post-rec · ${((collectedTpd / mswBaseTpd) * 100).toFixed(1)}% total MSW (${selectedYear}: ${(mass.collectedTonnesYr / 365).toFixed(1)} t/d)`}
+                onCommit={(tpd) => {
+                  const pct = clamp((tpd / postRecTpd) * 100, 10, 98);
+                  updateParam('collectionRatePct', Number(pct.toFixed(2)));
+                }}
+              />
+
+              <QuantityStepper
+                id="input-recycling-tpd"
+                label="Material Recovery (Informal)"
+                unit="t/day (Yr 0 scale)"
+                value={recTpd}
+                min={0}
+                max={maxRecTpd}
+                step={5}
+                decimals={1}
+                liveMeta={`${((recTpd / mswBaseTpd) * 100).toFixed(1)}% of total MSW (${selectedYear}: ${(mass.recycledTonnesYr / 365).toFixed(1)} t/d)`}
+                onCommit={(tpd) => {
+                  const targetTotalFrac = clamp(tpd / mswBaseTpd, 0, maxRecFrac);
+                  const baseInfTotalFrac = computeBaselineRecycledFrac(11);
+                  const pct = clamp((targetTotalFrac / baseInfTotalFrac) * 11, 0, 60);
+                  updateParam('recyclingRatePct', Number(pct.toFixed(2)));
+                }}
+              />
+
+              <QuantityStepper
+                id="input-compost-tpd"
+                label="Organic Composting / AD"
+                unit="t/day (Yr 0 scale)"
+                value={compostTpd}
+                min={0}
+                max={collectedBioTpd * 0.85}
+                step={5}
+                decimals={1}
+                liveMeta={`${params.compostingRatePct.toFixed(1)}% of collected organics · ${((compostTpd / mswBaseTpd) * 100).toFixed(1)}% total MSW`}
+                onCommit={(tpd) => {
+                  const pct = clamp((tpd / collectedBioTpd) * 100, 0, 85);
+                  updateParam('compostingRatePct', Number(pct.toFixed(2)));
+                }}
+              />
+            </fieldset>
+
+            <fieldset className="space-y-2.5">
+              <legend className="text-xs font-semibold text-slate-900 pb-1 border-b border-slate-200 w-full">
+                Thermal, Landfill &amp; Growth Quantities
+              </legend>
+
+              <QuantityStepper
+                id="input-openburn-tpd"
+                label="Open Burning (Uncollected)"
+                unit="t/day (Yr 0 scale)"
+                value={openBurnTpd}
+                min={0}
+                max={uncollectedTpd}
+                step={5}
+                decimals={1}
+                liveMeta={`${params.openBurningShareOfUncollectedPct.toFixed(1)}% of uncollected · ${((openBurnTpd / mswBaseTpd) * 100).toFixed(1)}% total MSW (excl. overflow)`}
+                onCommit={(tpd) => {
+                  const pct = clamp((tpd / uncollectedTpd) * 100, 0, 100);
+                  updateParam('openBurningShareOfUncollectedPct', Number(pct.toFixed(2)));
+                }}
+              />
+
+              <QuantityStepper
+                id="input-expansion-kt"
+                label="KM32 Phase-2 Capacity Added"
+                unit="kt"
+                value={expansionKt}
+                min={0}
+                max={Math.round(params.initialCapacityKt * 2.5)}
+                step={100}
+                decimals={0}
+                liveMeta={`+${params.km32ExpansionPct.toFixed(0)}% above current ${params.initialCapacityKt.toFixed(0)} kt void (Yr 2)`}
+                onCommit={(kt) => {
+                  const pct = clamp((kt / Math.max(1, params.initialCapacityKt)) * 100, 0, 250);
+                  updateParam('km32ExpansionPct', Number(pct.toFixed(1)));
+                }}
+              />
+
+              <QuantityStepper
+                id="input-lfg-pct"
+                label="LFG Methane Capture"
+                unit="%"
+                value={params.lfgCapturePct}
+                min={0}
+                max={90}
+                step={5}
+                decimals={0}
+                liveMeta={`Target LFG well recovery (${selectedYear}: ${currentPoint.lfgCaptureActivePct.toFixed(0)}% active)`}
+                onCommit={(v) => updateParam('lfgCapturePct', v)}
+              />
+
+              <QuantityStepper
+                id="input-growth-pct"
+                label="Annual Pop + MSW Growth"
+                unit="%/yr"
+                value={params.annualGrowthPct}
+                min={0.5}
+                max={8.0}
+                step={0.2}
+                decimals={1}
+                liveMeta={`+${(mswBaseTpd * (params.annualGrowthPct / 100)).toFixed(1)} t/day added in Year 1`}
+                onCommit={(v) => updateParam('annualGrowthPct', v)}
+              />
+
+              <QuantityStepper
+                id="input-mix-h"
+                label="Box Mixing Height (H)"
+                unit="m"
+                value={params.mixingHeightM}
+                min={200}
+                max={1400}
+                step={25}
+                decimals={0}
+                liveMeta={`Ventilation VC = ${(params.windSpeedMs * params.mixingHeightM).toFixed(0)} m²/s`}
+                onCommit={(v) => updateParam('mixingHeightM', v)}
+              />
+
+              <QuantityStepper
+                id="input-wind-u"
+                label="Mean Wind Speed (u)"
+                unit="m/s"
+                value={params.windSpeedMs}
+                min={0.5}
+                max={6.0}
+                step={0.1}
+                decimals={1}
+                liveMeta={`Basin stagnation: ${(params.windSpeedMs * params.mixingHeightM) < 6000 ? 'high (<6,000 m²/s)' : 'moderate'}`}
+                onCommit={(v) => updateParam('windSpeedMs', v)}
+              />
+
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-700 leading-tight">
+                    Cover Soil CH₄ Oxidation (OX)
+                  </span>
+                  <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                    {params.methaneOxidationPct >= 8 ? 10 : 0}%
+                  </span>
+                </div>
+                <div
+                  role="group"
+                  aria-label="Cover Soil CH4 Oxidation"
+                  className="grid grid-cols-2 gap-1 rounded-md bg-slate-100 p-0.5 border border-slate-200"
+                >
+                  <button
+                    type="button"
+                    onClick={() => updateParam('methaneOxidationPct', 0)}
+                    aria-pressed={params.methaneOxidationPct < 8}
+                    className={`py-1 px-2 text-[11px] font-mono font-medium rounded-[4px] transition-colors ${
+                      params.methaneOxidationPct < 8
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Unmanaged (0%)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateParam('methaneOxidationPct', 10)}
+                    aria-pressed={params.methaneOxidationPct >= 8}
+                    className={`py-1 px-2 text-[11px] font-mono font-medium rounded-[4px] transition-colors ${
+                      params.methaneOxidationPct >= 8
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Managed Cover (10%)
+                  </button>
+                </div>
+                <div className="text-[10px] text-slate-500">
+                  IPCC OX_DEFAULTS: unmanaged (0.00) vs managed soil cover (0.10)
+                </div>
+              </div>
+            </fieldset>
           </div>
         )}
       </div>

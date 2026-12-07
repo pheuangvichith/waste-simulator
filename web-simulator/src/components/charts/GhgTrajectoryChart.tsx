@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Download, FileImage, FileSpreadsheet, Image as ImageIcon } from 'lucide-react';
-import { SimulationRun } from '../../simulation/types';
+import { PresetId, SimulationRun } from '../../simulation/types';
 import { PRESET_ARTIFACTS } from '../../simulation/presets';
 
 function resolveTwoLabelY(
@@ -33,7 +33,7 @@ interface GhgTrajectoryChartProps {
   selectedYear: number;
   onSelectYear: (year: number) => void;
   onExportCsv: () => void;
-  showAllPresets?: Record<'bau' | 'moderate' | 'circular' | 'max_diversion', SimulationRun>;
+  showAllPresets?: Record<Exclude<PresetId, 'custom'>, SimulationRun>;
   compact?: boolean;
   title?: string;
   subtitle?: string;
@@ -196,7 +196,7 @@ export function GhgTrajectoryChart({
                 : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
             }`}
           >
-            95% PI Band: {showPiBand ? 'On' : 'Off'}
+            90% PI (P05–P95): {showPiBand ? 'On' : 'Off'}
           </button>
           {showAllPresets && (
             <button
@@ -231,7 +231,7 @@ export function GhgTrajectoryChart({
               </span>
               {showPiBand && (
                 <span className="text-slate-500">
-                  95% PI [{inspectedPt.ghgPiLow.toFixed(1)}, {inspectedPt.ghgPiHigh.toFixed(1)}]
+                  90% PI [{inspectedPt.ghgPiLow.toFixed(1)}, {inspectedPt.ghgPiHigh.toFixed(1)}]
                 </span>
               )}
               <span>
@@ -335,7 +335,7 @@ export function GhgTrajectoryChart({
               {showAllPresets &&
                 showComparisonCurves &&
                 (Object.entries(showAllPresets) as Array<
-                  ['bau' | 'moderate' | 'circular' | 'max_diversion', SimulationRun]
+                  [Exclude<PresetId, 'custom'>, SimulationRun]
                 >).map(([id, pRun]) => {
                   if (id === run.presetId || id === 'bau') return null;
                   const path = toLinePath(
@@ -520,7 +520,7 @@ export function GhgTrajectoryChart({
               <tr>
                 <th className="py-2.5 px-4 font-medium">Year</th>
                 <th className="py-2.5 px-3 font-medium text-right">Net GHG ({run.unitGhg.split(' ')[0]})</th>
-                <th className="py-2.5 px-3 font-medium text-right">95% PI Range</th>
+                <th className="py-2.5 px-3 font-medium text-right">90% PI (P05–P95)</th>
                 <th className="py-2.5 px-3 font-medium text-right">BAU Baseline</th>
                 <th className="py-2.5 px-3 font-medium text-right">Abatement</th>
                 <th className="py-2.5 px-4 font-medium text-right">KM32 Fill</th>
@@ -570,7 +570,7 @@ export function GhgTrajectoryChart({
             <code className="font-mono text-[11px] text-slate-800">v2_model_bundle.json</code> using IPCC 2006 / 2019 Refinement Volume 5 (Waste) Tier-2 First-Order Decay (FOD) with a 100-year piecewise spin-up.
           </p>
           <p>
-            <strong className="text-slate-900">Key Parameters:</strong> AR5 GWP₁₀₀ = 28 (optional AR6 WGI Errata non-fossil CH₄ = 25.3, fossil = 28.1, N₂O = 267); 7-fraction waste composition DOC &amp; climate-zoned decay k; 150-path Monte Carlo 95% PI; zero-fit validation across 126 countries (R² log1p = 0.7776, Pearson r = 0.887, MedAPE = 42.88%).
+            <strong className="text-slate-900">Key Parameters:</strong> AR5 GWP₁₀₀ = 28 (optional AR6 WGI Errata Oct 2025 non-fossil CH₄ = 25.3, fossil = 28.1, N₂O = 267); 7-fraction waste composition DOC &amp; climate-zoned decay k; 150-path Monte Carlo 90% central PI (P05–P95); zero-fit validation across 126 countries (R² log1p = 0.7776, Pearson r = 0.887, MedAPE = 42.88%).
           </p>
           <p>
             <strong className="text-slate-900">License &amp; Citation:</strong> World Bank What a Waste 2.0, EDGAR v8.0 / EDGAR 2024 (4.A–4.C), Climate TRACE v6, and Vientiane Capital Prefecture Field 2024 (GGGI / JICA / WB PWMP P510198).

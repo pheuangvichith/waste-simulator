@@ -19,6 +19,9 @@ const SCENARIO_COLORS: Record<ScenarioId, string> = {
   custom: '#2563EB',
 };
 
+const pm25Grid = { left: 56, right: 24, top: 108, bottom: 68 };
+const pm25Legend = { top: 0, left: 0, itemHeight: 10, itemGap: 7 };
+
 export function Pm25SeasonalityTab({
   t,
   activeScenario,
@@ -35,7 +38,7 @@ export function Pm25SeasonalityTab({
 
     return {
       animationDuration: 260,
-      grid: { left: 56, right: 24, top: 58, bottom: 44 },
+      grid: pm25Grid,
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
@@ -58,8 +61,7 @@ export function Pm25SeasonalityTab({
         },
       },
       legend: {
-        top: 0,
-        left: 0,
+        ...pm25Legend,
         textStyle: { color: inkColor, fontSize: 11 },
       },
       xAxis: {
@@ -70,8 +72,10 @@ export function Pm25SeasonalityTab({
           color: inkColor,
           fontSize: 11,
           interval: 0,
-          width: 115,
-          overflow: 'truncate',
+          rotate: 18,
+          width: 100,
+          overflow: 'break',
+          lineHeight: 15,
         },
       },
       yAxis: {
@@ -126,7 +130,7 @@ export function Pm25SeasonalityTab({
 
     return {
       animationDuration: 260,
-      grid: { left: 56, right: 24, top: 64, bottom: 44 },
+      grid: pm25Grid,
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
@@ -151,8 +155,7 @@ export function Pm25SeasonalityTab({
         },
       },
       legend: {
-        top: 0,
-        left: 0,
+        ...pm25Legend,
         textStyle: { color: inkColor, fontSize: 11 },
       },
       xAxis: {
@@ -163,8 +166,10 @@ export function Pm25SeasonalityTab({
           color: inkColor,
           fontSize: 11,
           interval: 0,
-          width: 115,
-          overflow: 'truncate',
+          rotate: 18,
+          width: 100,
+          overflow: 'break',
+          lineHeight: 15,
         },
       },
       yAxis: {
@@ -239,7 +244,7 @@ export function Pm25SeasonalityTab({
           </div>
           <EChartBox
             option={loadingOption}
-            height={300}
+            height={345}
             testId="chart-pm25-loading"
             ariaLabel="PM2.5 Emission Loading Comparison Chart with EF Uncertainty Bounds"
           />
@@ -257,7 +262,7 @@ export function Pm25SeasonalityTab({
           </div>
           <EChartBox
             option={boxComparisonOption}
-            height={300}
+            height={345}
             testId="chart-pm25-seasonality"
             ariaLabel="PM2.5 Box Model Annual Harmonic vs Dry-Season Stagnation Peak Delta C Chart"
           />

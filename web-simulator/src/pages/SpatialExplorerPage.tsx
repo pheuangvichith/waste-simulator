@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { LocateFixed, MapPin, Minus, Plus } from 'lucide-react';
+import { BoundaryCaption, getBoundaryPrefix } from '../components/layout/BoundaryCaption';
 import { useSimulation } from '../context/SimulationContext';
 import {
   GLOBAL_CLUSTER_PINS,
@@ -13,12 +14,15 @@ import {
   projectWorld,
   ringsToSvgPath,
 } from '../geo/geoData';
+import { describeBoundary } from '../simulation/boundary';
 import { PRESET_ARTIFACTS } from '../simulation/presets';
 
 export function SpatialExplorerPage() {
   const {
     scope,
     setScope,
+    params,
+    lang,
     presetId,
     currentPoint,
     run,
@@ -27,6 +31,9 @@ export function SpatialExplorerPage() {
     setSelectedPinId,
     navigate,
   } = useSimulation();
+
+  const boundary = describeBoundary({ scope, params }, lang);
+  const isGlobalScope = scope === 'global';
 
   const [mapMode, setMapMode] = useState<'vientiane' | 'global'>(
     scope === 'global' ? 'global' : 'vientiane'
@@ -77,9 +84,27 @@ export function SpatialExplorerPage() {
 
   // Live scenario status computation per Vientiane infrastructure pin
   const getPinStatus = (pinId: string) => {
+    if (isGlobalScope) {
+      return {
+        status: 'N/A in Global mode',
+        color: '#64748B',
+        primaryMetric: 'N/A in Global mode',
+        secondaryMetric: 'Switch to Vientiane for local telemetry',
+        pinCaption: 'Local Vientiane pin telemetry is paused while Global Aggregate scope is active.',
+        deepRoute: (pinId === 'pin-xaythany-burn' || pinId === 'pin-sisattanak-aq'
+          ? '/air-quality'
+          : pinId === 'pin-sikhottabong-transfer'
+          ? '/ghg'
+          : '/landfill') as '/air-quality' | '/ghg' | '/landfill',
+        deepLabel: 'Open Model Diagnostics',
+      };
+    }
+
     const { mass, airQuality } = currentPoint;
-    const div = run.scope === 'vientiane' ? 1000 : 1_000_000;
-    const unit = run.scope === 'vientiane' ? 'kt/yr' : 'Mt/yr';
+    const div = 1000;
+    const unit = 'kt/yr';
+    const areaWideCaption = `Area-wide modeled indicator (${boundary.areaShort}) — not a single-district meter`;
+    const areaKm2Str = params.areaKm2.toLocaleString();
 
     switch (pinId) {
       case 'pin-km32': {
@@ -93,10 +118,11 @@ export function SpatialExplorerPage() {
         return {
           status: level,
           color: level === 'Critical' ? '#DC2626' : level === 'Elevated' ? '#D97706' : '#0D7A5F',
-          primaryMetric: `${(currentPoint.landfillCapacity.remainingCapacityKt / (run.scope === 'vientiane' ? 1 : 1000)).toFixed(0)} ${run.scope === 'vientiane' ? 'kt' : 'Mt'} rem.`,
-          secondaryMetric: `${(mass.landfilledTonnesYr / div).toFixed(1)} ${unit} inflow · ${(currentPoint.landfillCapacity.annualOverflowKt / (run.scope === 'vientiane' ? 1 : 1000)).toFixed(1)} ${run.scope === 'vientiane' ? 'kt/yr' : 'Mt/yr'} overflow`,
+          primaryMetric: `${currentPoint.landfillCapacity.remainingCapacityKt.toFixed(0)} kt rem.`,
+          secondaryMetric: `${(mass.landfilledTonnesYr / div).toFixed(1)} ${unit} inflow · ${currentPoint.landfillCapacity.annualOverflowKt.toFixed(1)} kt/yr overflow`,
+          pinCaption: `Single facility (${boundary.facilityShort}) serving Vientiane formal collection`,
           deepRoute: '/landfill' as const,
-          deepLabel: 'Inspect KM32 Capacity Tank',
+          deepLabel: `Inspect ${boundary.facilityShort} Capacity Tank`,
         };
       }
       case 'pin-saysettha-mrf':
@@ -105,6 +131,7 @@ export function SpatialExplorerPage() {
           color: mass.recycledPct >= 20 ? '#2563EB' : '#64748B',
           primaryMetric: `${(mass.recycledTonnesYr / div).toFixed(1)} ${unit}`,
           secondaryMetric: `${mass.recycledPct.toFixed(1)}% material recovery share`,
+          pinCaption: areaWideCaption,
           deepRoute: '/landfill' as const,
           deepLabel: 'View Closed-Loop Mass Flow',
         };
@@ -114,6 +141,7 @@ export function SpatialExplorerPage() {
           color: '#0D7A5F',
           primaryMetric: `${(mass.compostedTonnesYr / div).toFixed(1)} ${unit}`,
           secondaryMetric: `${mass.compostedPct.toFixed(1)}% bio diversion · ${currentPoint.ghgBioTreatment.toFixed(1)} ${run.unitGhg.split(' ')[0]} (IPCC 4.B)`,
+          pinCaption: areaWideCaption,
           deepRoute: '/landfill' as const,
           deepLabel: 'Inspect Bio Diversion Flow',
         };
@@ -123,6 +151,7 @@ export function SpatialExplorerPage() {
           color: run.params.collectionRatePct >= 75 ? '#0D7A5F' : '#D97706',
           primaryMetric: `${((mass.collectedTonnesYr / mass.totalTonnesYr) * 100).toFixed(0)}% Collected`,
           secondaryMetric: `${(mass.collectedTonnesYr / div).toFixed(1)} ${unit} formal stream · ${(mass.wteTonnesYr / div).toFixed(1)} ${unit} WtE`,
+          pinCaption: areaWideCaption,
           deepRoute: '/ghg' as const,
           deepLabel: 'Inspect GHG Trajectory',
         };
@@ -133,6 +162,7 @@ export function SpatialExplorerPage() {
           color: high ? '#DC2626' : '#0D7A5F',
           primaryMetric: `${airQuality.pm25OpenBurningTonnesYr.toFixed(0)} t/yr PM2.5`,
           secondaryMetric: `${mass.openBurnedPct.toFixed(1)}% of total MSW openly burned (${airQuality.blackCarbonTonnesYr.toFixed(0)} t/yr BC)`,
+          pinCaption: areaWideCaption,
           deepRoute: '/air-quality' as const,
           deepLabel: 'Inspect PM2.5 Air Quality',
         };
@@ -143,7 +173,8 @@ export function SpatialExplorerPage() {
             status: 'City-Scale Only',
             color: '#64748B',
             primaryMetric: 'N/A',
-            secondaryMetric: `${(airQuality.pm25TotalLoadingTonnesYr / 1000).toFixed(0)} kt/yr global PM2.5 loading`,
+            secondaryMetric: `${(airQuality.pm25TotalLoadingTonnesYr / 1000).toFixed(0)} kt/yr PM2.5 loading`,
+            pinCaption: areaWideCaption,
             deepRoute: '/air-quality' as const,
             deepLabel: 'Open Air Quality Diagnostics',
           };
@@ -153,7 +184,8 @@ export function SpatialExplorerPage() {
           status: `Dry-Peak: ${airQuality.dryPeakStagnationRisk}`,
           color: bad ? '#DC2626' : '#0D7A5F',
           primaryMetric: `+${airQuality.dryPeakDeltaPm25UgM3.toFixed(2)} µg/m³`,
-          secondaryMetric: `Dry-peak ΔC · Annual +${airQuality.screeningDeltaPm25UgM3.toFixed(2)} µg/m³`,
+          secondaryMetric: `Area-average ΔPM₂.₅ across ${areaKm2Str} km² · Annual +${airQuality.screeningDeltaPm25UgM3.toFixed(2)} µg/m³`,
+          pinCaption: `${areaWideCaption} · ΔPM₂.₅ is area-average across ${areaKm2Str} km²`,
           deepRoute: '/air-quality' as const,
           deepLabel: 'Open Box Model Diagnostics',
         };
@@ -222,6 +254,84 @@ export function SpatialExplorerPage() {
           </div>
         </div>
       </div>
+
+      {/* Active Area Summary Strip */}
+      <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 space-y-2">
+        <BoundaryCaption
+          label={getBoundaryPrefix(lang, 'scope')}
+          text={boundary.areaFull}
+        />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1 border-t border-slate-100 font-mono tabular-nums text-xs">
+          <div>
+            <div className="font-sans text-[11px] text-slate-500">Recycled ({selectedYear})</div>
+            <div className="font-semibold text-slate-900">
+              {(currentPoint.mass.recycledTonnesYr / run.massDivisor).toFixed(1)} {run.unitMass}{' '}
+              <span className="text-[11px] font-normal text-slate-500">
+                ({currentPoint.mass.recycledPct.toFixed(1)}%)
+              </span>
+            </div>
+          </div>
+          <div>
+            <div className="font-sans text-[11px] text-slate-500">Composted ({selectedYear})</div>
+            <div className="font-semibold text-slate-900">
+              {(currentPoint.mass.compostedTonnesYr / run.massDivisor).toFixed(1)} {run.unitMass}{' '}
+              <span className="text-[11px] font-normal text-slate-500">
+                ({currentPoint.mass.compostedPct.toFixed(1)}%)
+              </span>
+            </div>
+          </div>
+          <div>
+            <div className="font-sans text-[11px] text-slate-500">Open Burned ({selectedYear})</div>
+            <div className="font-semibold text-red-700">
+              {(currentPoint.mass.openBurnedTonnesYr / run.massDivisor).toFixed(1)} {run.unitMass}{' '}
+              <span className="text-[11px] font-normal text-slate-500">
+                ({currentPoint.mass.openBurnedPct.toFixed(1)}%)
+              </span>
+            </div>
+          </div>
+          <div>
+            <div className="font-sans text-[11px] text-slate-500">Modeled area-average ΔPM₂.₅</div>
+            <div className="font-semibold text-slate-900">
+              {currentPoint.airQuality.dryPeakDeltaPm25UgM3 !== null
+                ? `+${currentPoint.airQuality.dryPeakDeltaPm25UgM3.toFixed(2)} µg/m³ dry`
+                : 'N/A in Global mode'}{' '}
+              <span className="text-[11px] font-normal text-slate-500">
+                {currentPoint.airQuality.screeningDeltaPm25UgM3 !== null
+                  ? `(+${currentPoint.airQuality.screeningDeltaPm25UgM3.toFixed(2)} ann)`
+                  : `(${(currentPoint.airQuality.pm25TotalLoadingTonnesYr / 1000).toFixed(0)} kt/yr)`}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* P0 Scope/Map Mismatch Gate */}
+      {isGlobalScope && mapMode === 'vientiane' && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <BoundaryCaption
+            tone="reference"
+            label={getBoundaryPrefix(lang, 'reference')}
+            text="Global Aggregate mode is active — switch to Vientiane Capital to inspect local facility routing, or switch map to Global MSW Clusters."
+            className="border-amber-200 bg-white/80 text-amber-900"
+          />
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMapMode('global')}
+              className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50"
+            >
+              Switch map to Global Clusters
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope('vientiane')}
+              className="rounded-md bg-[#0D7A5F] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#0B6650]"
+            >
+              Switch simulation to Vientiane
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Split: Interactive Offline SVG Map + Live Selected Asset Card */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
@@ -463,12 +573,13 @@ export function SpatialExplorerPage() {
                     const [cx, cy] = projectVientiane(pin.lon, pin.lat, width, height);
                     const isSelected = pin.id === activePin.id;
                     const st = getPinStatus(pin.id);
-                    const haloRadius =
-                      pin.id === 'pin-km32'
-                        ? 18 + Math.min(26, currentPoint.km32FillPct * 0.24)
-                        : pin.id === 'pin-xaythany-burn'
-                        ? 14 + currentPoint.mass.openBurnedPct * 0.9
-                        : 18;
+                    const haloRadius = isGlobalScope
+                      ? 16
+                      : pin.id === 'pin-km32'
+                      ? 18 + Math.min(26, currentPoint.km32FillPct * 0.24)
+                      : pin.id === 'pin-xaythany-burn'
+                      ? 14 + currentPoint.mass.openBurnedPct * 0.9
+                      : 18;
                     const labelW = pin.shortLabel.length * 6.8 + 16;
                     const placeLeft =
                       pin.id === 'pin-sikhottabong-transfer' ||
@@ -555,6 +666,12 @@ export function SpatialExplorerPage() {
                   <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
                     {activePin.description}
                   </p>
+                  <BoundaryCaption
+                    tone="reference"
+                    label={getBoundaryPrefix(lang, activePin.id === 'pin-km32' && !isGlobalScope ? 'facility' : 'scope')}
+                    text={activePinStatus.pinCaption}
+                    className="mt-2"
+                  />
                 </div>
 
                 <div className="border-y border-slate-200 py-3.5 space-y-1.5">

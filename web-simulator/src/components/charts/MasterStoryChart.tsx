@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileImage, FileSpreadsheet, Image as ImageIcon } from 'lucide-react';
-import { SimulationRun, YearlySimulationPoint } from '../../simulation/types';
+import { PresetId, SimulationRun, YearlySimulationPoint } from '../../simulation/types';
 import { PRESET_ARTIFACTS } from '../../simulation/presets';
 
 export type MasterLens = 'ghg' | 'overflow' | 'pm25';
@@ -8,10 +8,13 @@ export type MasterLens = 'ghg' | 'overflow' | 'pm25';
 export interface MasterStoryChartProps {
   run: SimulationRun;
   bauRun: SimulationRun;
-  allPresetRuns: Record<'bau' | 'moderate' | 'circular' | 'max_diversion', SimulationRun>;
+  allPresetRuns: Record<Exclude<PresetId, 'custom'>, SimulationRun>;
   selectedYear: number;
   onSelectYear: (year: number) => void;
   onExportCsv: () => void;
+  facilityShort?: string;
+  facilityCaption?: string;
+  areaCaption?: string;
   labels?: {
     ghgLens?: string;
     overflowLens?: string;
@@ -52,6 +55,9 @@ export function MasterStoryChart({
   selectedYear,
   onSelectYear,
   onExportCsv,
+  facilityShort,
+  facilityCaption,
+  areaCaption,
   labels,
 }: MasterStoryChartProps) {
   const [lens, setLens] = useState<MasterLens>('ghg');
@@ -62,7 +68,8 @@ export function MasterStoryChart({
 
   const isGlobal = run.scope === 'global';
   const ghgLabel = labels?.ghgLens ?? 'GHG';
-  const overflowLabel = labels?.overflowLens ?? (isGlobal ? 'Landfill Capacity' : 'KM32 Capacity');
+  const resolvedFacilityShort = facilityShort ?? (isGlobal ? 'Landfill' : 'KM32');
+  const overflowLabel = labels?.overflowLens ?? (isGlobal ? 'Landfill Capacity' : `${resolvedFacilityShort} Capacity`);
   const pm25Label = labels?.pm25Lens ?? (isGlobal ? 'PM₂.₅ Loading' : 'PM₂.₅ Air');
 
   const activeColor =
@@ -414,12 +421,12 @@ export function MasterStoryChart({
 
           <span className="hidden md:inline text-xs text-slate-500">
             {lens === 'ghg'
-              ? `Net GHG (${run.unitGhg}) · 150-Path MC 95% PI`
+              ? `${areaCaption ? `${areaCaption} · ` : ''}Net GHG (${run.unitGhg}) · 150-Path MC 90% PI (P05–P95)`
               : lens === 'overflow'
-              ? `Remaining Engineered Capacity (${capUnit}) & Annual Overflow (${ovUnit})`
+              ? `${facilityCaption ? `${facilityCaption} · ` : ''}Remaining Void (${capUnit}) & Overflow (${ovUnit})`
               : isGlobal
-              ? 'Global Waste PM₂.₅ Emission Loading (kt/yr) · EF [7–25] Spread'
-              : 'Waste PM₂.₅ Dry-Season Peak ΔC (thick) & Annual ΔC (thin) (µg/m³) · EF [7–25]'}
+              ? `${areaCaption ? `${areaCaption} · ` : ''}Global Waste PM₂.₅ Loading (kt/yr) · EF [7–25]`
+              : `${areaCaption ? `${areaCaption} · ` : ''}Area-Avg Dry-Peak ΔC (thick) & Annual ΔC (thin) (µg/m³)`}
           </span>
         </div>
 
@@ -465,7 +472,7 @@ export function MasterStoryChart({
               </span>
               {lens === 'ghg' && (
                 <span className="text-slate-500">
-                  95% PI [{inspectedPt.ghgPiLow.toFixed(1)}, {inspectedPt.ghgPiHigh.toFixed(1)}]
+                  90% PI [{inspectedPt.ghgPiLow.toFixed(1)}, {inspectedPt.ghgPiHigh.toFixed(1)}]
                 </span>
               )}
               {lens === 'overflow' && (
@@ -581,7 +588,7 @@ export function MasterStoryChart({
               {lens === 'ghg' &&
                 showComparisons &&
                 (Object.entries(allPresetRuns) as Array<
-                  ['bau' | 'moderate' | 'circular' | 'max_diversion', SimulationRun]
+                  [Exclude<PresetId, 'custom'>, SimulationRun]
                 >).map(([id, pRun]) => {
                   if (id === run.presetId || id === 'bau') return null;
                   const path = toLinePath(
@@ -939,7 +946,7 @@ export function MasterStoryChart({
                 </th>
                 <th className="py-2.5 px-4 font-medium text-right">
                   {lens === 'ghg'
-                    ? '95% PI Range'
+                    ? '90% PI Range (P05–P95)'
                     : lens === 'overflow'
                     ? `Annual Overflow (${ovUnit})`
                     : isGlobal

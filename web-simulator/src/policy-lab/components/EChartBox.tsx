@@ -8,6 +8,7 @@ interface EChartBoxProps {
   className?: string;
   testId?: string;
   ariaLabel?: string;
+  onItemClick?: (params: { name?: string; seriesName?: string; data?: unknown }) => void;
 }
 
 export function EChartBox({
@@ -16,9 +17,12 @@ export function EChartBox({
   className = '',
   testId,
   ariaLabel,
+  onItemClick,
 }: EChartBoxProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
+  const onItemClickRef = useRef(onItemClick);
+  onItemClickRef.current = onItemClick;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -26,6 +30,15 @@ export function EChartBox({
 
     const instance = echarts.init(el, undefined, { renderer: 'canvas' });
     chartRef.current = instance;
+
+    const handleClick = (params: echarts.ECElementEvent) => {
+      onItemClickRef.current?.({
+        name: typeof params.name === 'string' ? params.name : undefined,
+        seriesName: typeof params.seriesName === 'string' ? params.seriesName : undefined,
+        data: params.data,
+      });
+    };
+    instance.on('click', handleClick);
 
     let frame = 0;
     const scheduleResize = () => {
@@ -44,6 +57,7 @@ export function EChartBox({
     return () => {
       if (frame !== 0) cancelAnimationFrame(frame);
       ro.disconnect();
+      instance.off('click', handleClick);
       instance.dispose();
       chartRef.current = null;
     };

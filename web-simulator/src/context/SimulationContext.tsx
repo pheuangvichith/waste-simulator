@@ -1,7 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { GwpProfile } from '../engine/v2/types';
 import type { WorkspaceLang } from '../i18n/workspaceCopy';
-import { PRESET_ARTIFACTS, SIMULATION_YEARS } from '../simulation/presets';
+import { describeBoundary } from '../simulation/boundary';
+import {
+  PRESET_ARTIFACTS,
+  SIMULATION_YEARS,
+  VIENTIANE_SPATIAL_BASELINES,
+} from '../simulation/presets';
 import { runSimulation, simulationToCsv } from '../simulation/model';
 import {
   InspectorMode,
@@ -10,6 +15,7 @@ import {
   ScopeId,
   SimulationParams,
   SimulationRun,
+  VientianeZoneId,
   YearlySimulationPoint,
 } from '../simulation/types';
 
@@ -27,18 +33,37 @@ const VALID_ROUTES: PageRoute[] = [
 
 type CalibratedPresetId = Exclude<PresetId, 'custom'>;
 
-const VALID_PRESETS: CalibratedPresetId[] = ['bau', 'moderate', 'circular', 'max_diversion'];
+const VALID_PRESETS: CalibratedPresetId[] = [
+  'bau',
+  'moderate',
+  'pwmp_lfg',
+  'circular',
+  'max_diversion',
+];
 const VALID_LANGS: WorkspaceLang[] = ['lo', 'en', 'th'];
 
 interface ParsedHashState {
   route: PageRoute;
   hasQuery: boolean;
   scope: ScopeId;
-  presetId: CalibratedPresetId;
+  presetId: PresetId;
+  fallbackPresetId: CalibratedPresetId;
   rawPreset: string | null;
   year: number;
   lang: WorkspaceLang;
   gwpProfile: GwpProfile;
+  zone: VientianeZoneId;
+  population?: number;
+  areaKm2?: number;
+  mswTonsPerDay?: number;
+  initialCapacityKt?: number;
+}
+
+function parseOptionalNumber(raw: string | null, min: number, max: number): number | undefined {
+  if (!raw) return undefined;
+  const parsed = Number.parseFloat(raw);
+  if (!Number.isFinite(parsed)) return undefined;
+  return Math.min(max, Math.max(min, parsed));
 }
 
 function parseHashState(): ParsedHashState {
@@ -48,10 +73,12 @@ function parseHashState(): ParsedHashState {
       hasQuery: false,
       scope: 'vientiane',
       presetId: 'moderate',
+      fallbackPresetId: 'moderate',
       rawPreset: null,
       year: 2035,
       lang: 'en',
       gwpProfile: 'AR5',
+      zone: 'prefecture',
     };
   }
   const raw = window.location.hash.replace(/^#/, '') || '/';
@@ -73,23 +100,33 @@ function parseHashState(): ParsedHashState {
   const scope: ScopeId = rawScope === 'global' ? 'global' : 'vientiane';
 
   const rawPreset = qs.get('preset');
-  const presetId: CalibratedPresetId = VALID_PRESETS.includes(rawPreset as CalibratedPresetId)
+  const fallbackPresetId: CalibratedPresetId = VALID_PRESETS.includes(rawPreset as CalibratedPresetId)
     ? (rawPreset as CalibratedPresetId)
     : 'moderate';
+  const presetId: PresetId = rawPreset === 'custom' ? 'custom' : fallbackPresetId;
 
   const rawYear = qs.get('year');
   const parsedYear = rawYear ? Number.parseInt(rawYear, 10) : Number.NaN;
   const year = Number.isFinite(parsedYear) ? Math.min(2040, Math.max(2025, parsedYear)) : 2035;
+
+  const rawZone = qs.get('zone');
+  const zone: VientianeZoneId = rawZone === 'urban_core' ? 'urban_core' : 'prefecture';
 
   return {
     route,
     hasQuery: qIdx >= 0,
     scope,
     presetId,
+    fallbackPresetId,
     rawPreset,
     year,
     lang,
     gwpProfile,
+    zone,
+    population: parseOptionalNumber(qs.get('pop'), 10_000, 10_000_000),
+    areaKm2: parseOptionalNumber(qs.get('area'), 10, 50_000),
+    mswTonsPerDay: parseOptionalNumber(qs.get('msw'), 50, 20_000),
+    initialCapacityKt: parseOptionalNumber(qs.get('cap'), 50, 20_000),
   };
 }
 
@@ -99,6 +136,7 @@ function buildShareQuery(
   year: number,
   lang: WorkspaceLang,
   gwpProfile: GwpProfile,
+  params: SimulationParams,
 ): string {
   const qs = new URLSearchParams({
     scope,
@@ -107,6 +145,27 @@ function buildShareQuery(
     lang,
     gwp: gwpProfile,
   });
+  if (scope === 'vientiane') {
+    const base =
+      params.vientianeZone === 'urban_core'
+        ? VIENTIANE_SPATIAL_BASELINES.urban_core
+        : VIENTIANE_SPATIAL_BASELINES.prefecture;
+    if (params.vientianeZone === 'urban_core') {
+      qs.set('zone', 'urban_core');
+    }
+    if (Math.abs(params.population - base.population) > 1) {
+      qs.set('pop', String(Math.round(params.population)));
+    }
+    if (Math.abs(params.areaKm2 - base.areaKm2) > 0.01) {
+      qs.set('area', String(Math.round(params.areaKm2)));
+    }
+    if (Math.abs(params.mswTonsPerDay - base.mswTonsPerDay) > 0.5) {
+      qs.set('msw', String(Math.round(params.mswTonsPerDay)));
+    }
+    if (Math.abs(params.initialCapacityKt - base.initialCapacityKt) > 1) {
+      qs.set('cap', String(Math.round(params.initialCapacityKt)));
+    }
+  }
   return qs.toString();
 }
 
@@ -137,6 +196,7 @@ export interface SimulationContextValue {
   presetId: PresetId;
   params: SimulationParams;
   applyPreset: (id: Exclude<PresetId, 'custom'>) => void;
+  applySpatialBaseline: (baseline: 'prefecture' | 'urban_core' | 'wb2025') => void;
   updateParam: <K extends keyof SimulationParams>(key: K, value: SimulationParams[K]) => void;
   resetToBaseline: () => void;
   // Timeline scrubber
@@ -171,6 +231,30 @@ function triggerDownload(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
+function applyParsedSpatialToParams(
+  base: SimulationParams,
+  parsed: ParsedHashState,
+  qs: URLSearchParams,
+): SimulationParams {
+  const nextZone = qs.has('zone') ? parsed.zone : base.vientianeZone;
+  const zoneDefaults =
+    nextZone === 'urban_core'
+      ? VIENTIANE_SPATIAL_BASELINES.urban_core
+      : VIENTIANE_SPATIAL_BASELINES.prefecture;
+  return {
+    ...base,
+    vientianeZone: nextZone,
+    population:
+      parsed.population ?? (qs.has('zone') ? zoneDefaults.population : base.population),
+    areaKm2: parsed.areaKm2 ?? (qs.has('zone') ? zoneDefaults.areaKm2 : base.areaKm2),
+    mswTonsPerDay:
+      parsed.mswTonsPerDay ?? (qs.has('zone') ? zoneDefaults.mswTonsPerDay : base.mswTonsPerDay),
+    initialCapacityKt:
+      parsed.initialCapacityKt ??
+      (qs.has('zone') ? zoneDefaults.initialCapacityKt : base.initialCapacityKt),
+  };
+}
+
 export function SimulationProvider({ children }: { children: React.ReactNode }) {
   const [initialHash] = useState<ParsedHashState>(parseHashState);
   const [route, setRoute] = useState<PageRoute>(initialHash.route);
@@ -184,9 +268,21 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
 
   const [scope, setScope] = useState<ScopeId>(initialHash.scope);
   const [presetId, setPresetId] = useState<PresetId>(initialHash.presetId);
-  const [params, setParams] = useState<SimulationParams>(() => ({
-    ...PRESET_ARTIFACTS[initialHash.presetId].params,
-  }));
+  const [params, setParams] = useState<SimulationParams>(() => {
+    const base = { ...PRESET_ARTIFACTS[initialHash.fallbackPresetId].params };
+    const zoneBase =
+      initialHash.zone === 'urban_core'
+        ? VIENTIANE_SPATIAL_BASELINES.urban_core
+        : VIENTIANE_SPATIAL_BASELINES.prefecture;
+    return {
+      ...base,
+      vientianeZone: initialHash.zone,
+      population: initialHash.population ?? zoneBase.population,
+      areaKm2: initialHash.areaKm2 ?? zoneBase.areaKm2,
+      mswTonsPerDay: initialHash.mswTonsPerDay ?? zoneBase.mswTonsPerDay,
+      initialCapacityKt: initialHash.initialCapacityKt ?? zoneBase.initialCapacityKt,
+    };
+  });
 
   const [selectedYear, setSelectedYear] = useState<number>(initialHash.year);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -197,7 +293,7 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
     document.documentElement.lang = lang;
   }, [lang]);
 
-  // Sync HashRouter with browser hashchange
+  // Sync HashRouter with browser hashchange without wiping spatial/custom state
   useEffect(() => {
     const onHashChange = () => {
       const parsed = parseHashState();
@@ -209,8 +305,30 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
         if (qs.has('gwp')) setGwpProfile(parsed.gwpProfile);
         if (qs.has('year')) setSelectedYear(parsed.year);
         if (qs.has('preset') && parsed.rawPreset !== 'custom') {
-          setPresetId(parsed.presetId);
-          setParams({ ...PRESET_ARTIFACTS[parsed.presetId].params });
+          const calibratedId = parsed.fallbackPresetId;
+          setPresetId(calibratedId);
+          setParams((prev) =>
+            applyParsedSpatialToParams(
+              {
+                ...PRESET_ARTIFACTS[calibratedId].params,
+                vientianeZone: prev.vientianeZone,
+                population: prev.population,
+                areaKm2: prev.areaKm2,
+                mswTonsPerDay: prev.mswTonsPerDay,
+                initialCapacityKt: prev.initialCapacityKt,
+              },
+              parsed,
+              qs,
+            ),
+          );
+        } else if (
+          qs.has('zone') ||
+          qs.has('pop') ||
+          qs.has('area') ||
+          qs.has('msw') ||
+          qs.has('cap')
+        ) {
+          setParams((prev) => applyParsedSpatialToParams(prev, parsed, qs));
         }
       }
     };
@@ -222,18 +340,18 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
     (to: PageRoute) => {
       setRoute(to);
       setMobileNavOpen(false);
-      const qs = buildShareQuery(scope, presetId, selectedYear, lang, gwpProfile);
+      const qs = buildShareQuery(scope, presetId, selectedYear, lang, gwpProfile, params);
       const targetHash = `#${to}?${qs}`;
       if (window.location.hash !== targetHash) {
         window.location.hash = targetHash;
       }
     },
-    [gwpProfile, lang, presetId, scope, selectedYear],
+    [gwpProfile, lang, params, presetId, scope, selectedYear],
   );
 
   const copyShareLink = useCallback(async (): Promise<boolean> => {
     if (typeof window === 'undefined') return false;
-    const qs = buildShareQuery(scope, presetId, selectedYear, lang, gwpProfile);
+    const qs = buildShareQuery(scope, presetId, selectedYear, lang, gwpProfile, params);
     const url = `${window.location.origin}${window.location.pathname}#${route}?${qs}`;
     try {
       if (navigator.clipboard?.writeText) {
@@ -257,7 +375,7 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
     } catch {
       return false;
     }
-  }, [gwpProfile, lang, presetId, route, scope, selectedYear]);
+  }, [gwpProfile, lang, params, presetId, route, scope, selectedYear]);
 
   // Global Cmd+K / Ctrl+K shortcut for Quick Jump Command Modal
   useEffect(() => {
@@ -287,8 +405,34 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
 
   const applyPreset = useCallback((id: Exclude<PresetId, 'custom'>) => {
     setPresetId(id);
-    setParams({ ...PRESET_ARTIFACTS[id].params });
+    setParams((prev) => ({
+      ...PRESET_ARTIFACTS[id].params,
+      vientianeZone: prev.vientianeZone,
+      population: prev.population,
+      areaKm2: prev.areaKm2,
+      mswTonsPerDay: prev.mswTonsPerDay,
+      initialCapacityKt: prev.initialCapacityKt,
+    }));
   }, []);
+
+  const applySpatialBaseline = useCallback(
+    (baseline: 'prefecture' | 'urban_core' | 'wb2025') => {
+      const target = VIENTIANE_SPATIAL_BASELINES[baseline];
+      setScope('vientiane');
+      if (baseline === 'wb2025') {
+        setPresetId('custom');
+      }
+      setParams((prev) => ({
+        ...prev,
+        vientianeZone: target.vientianeZone,
+        population: target.population,
+        areaKm2: target.areaKm2,
+        mswTonsPerDay: target.mswTonsPerDay,
+        initialCapacityKt: target.initialCapacityKt,
+      }));
+    },
+    [],
+  );
 
   const updateParam = useCallback(
     <K extends keyof SimulationParams>(key: K, value: SimulationParams[K]) => {
@@ -304,28 +448,51 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
     setSelectedYear(2035);
   }, []);
 
+  const cityBaseline = useMemo(
+    () => ({
+      vientianeZone: params.vientianeZone,
+      population: params.population,
+      areaKm2: params.areaKm2,
+      mswTonsPerDay: params.mswTonsPerDay,
+      initialCapacityKt: params.initialCapacityKt,
+    }),
+    [
+      params.vientianeZone,
+      params.population,
+      params.areaKm2,
+      params.mswTonsPerDay,
+      params.initialCapacityKt,
+    ],
+  );
+
   const allPresetRuns = useMemo(() => {
+    const withCity = (id: CalibratedPresetId) => ({
+      ...PRESET_ARTIFACTS[id].params,
+      ...cityBaseline,
+    });
     return {
-      bau: runSimulation(scope, PRESET_ARTIFACTS.bau.params, 'bau', gwpProfile),
-      moderate: runSimulation(scope, PRESET_ARTIFACTS.moderate.params, 'moderate', gwpProfile),
-      circular: runSimulation(scope, PRESET_ARTIFACTS.circular.params, 'circular', gwpProfile),
-      max_diversion: runSimulation(
-        scope,
-        PRESET_ARTIFACTS.max_diversion.params,
-        'max_diversion',
-        gwpProfile,
-      ),
+      bau: runSimulation(scope, withCity('bau'), 'bau', gwpProfile),
+      moderate: runSimulation(scope, withCity('moderate'), 'moderate', gwpProfile),
+      pwmp_lfg: runSimulation(scope, withCity('pwmp_lfg'), 'pwmp_lfg', gwpProfile),
+      circular: runSimulation(scope, withCity('circular'), 'circular', gwpProfile),
+      max_diversion: runSimulation(scope, withCity('max_diversion'), 'max_diversion', gwpProfile),
     };
-  }, [gwpProfile, scope]);
+  }, [cityBaseline, gwpProfile, scope]);
 
   const bauRun = allPresetRuns.bau;
 
   const run = useMemo(() => {
-    if (presetId !== 'custom') {
+    const matchesPrefectureDefaults =
+      cityBaseline.vientianeZone === 'prefecture' &&
+      cityBaseline.mswTonsPerDay === PRESET_ARTIFACTS.bau.params.mswTonsPerDay &&
+      cityBaseline.areaKm2 === PRESET_ARTIFACTS.bau.params.areaKm2 &&
+      cityBaseline.population === PRESET_ARTIFACTS.bau.params.population &&
+      cityBaseline.initialCapacityKt === PRESET_ARTIFACTS.bau.params.initialCapacityKt;
+    if (presetId !== 'custom' && (matchesPrefectureDefaults || cityBaseline.vientianeZone === 'urban_core')) {
       return allPresetRuns[presetId];
     }
-    return runSimulation(scope, params, 'custom', gwpProfile);
-  }, [allPresetRuns, gwpProfile, params, presetId, scope]);
+    return runSimulation(scope, params, presetId === 'custom' ? 'custom' : presetId, gwpProfile);
+  }, [allPresetRuns, cityBaseline, gwpProfile, params, presetId, scope]);
 
   const currentPoint = useMemo(() => {
     const idx = Math.max(0, Math.min(SIMULATION_YEARS.length - 1, selectedYear - 2025));
@@ -333,10 +500,21 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
   }, [run.series, selectedYear]);
 
   const exportScenarioJson = useCallback(() => {
+    const boundary = describeBoundary({ scope: run.scope, params: run.params }, lang);
     const payload = {
       exportedAt: new Date().toISOString(),
       model: 'pheuangvichith/waste-simulator (Web Climate Platform)',
       scope: run.scope,
+      boundary: {
+        areaKind: boundary.areaKind,
+        facilityKind: boundary.facilityKind,
+        areaLabel: boundary.areaFull,
+        facilityLabel: boundary.facilityFull,
+        areaKm2: run.params.areaKm2,
+        population: run.params.population,
+        mswTonsPerDay: run.params.mswTonsPerDay,
+        initialCapacityKt: run.params.initialCapacityKt,
+      },
       presetId: run.presetId,
       selectedYear,
       params: run.params,
@@ -354,12 +532,12 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
       JSON.stringify(payload, null, 2),
       'application/json'
     );
-  }, [gwpProfile, run, selectedYear]);
+  }, [gwpProfile, lang, run, selectedYear]);
 
   const exportTrajectoryCsv = useCallback(() => {
-    const csv = simulationToCsv(run);
-    triggerDownload(`waste-simulator-${run.scope}-${run.presetId}.csv`, csv, 'text/csv;charset=utf-8');
-  }, [run]);
+    const csv = simulationToCsv(run, gwpProfile);
+    triggerDownload(`waste-simulator-${run.scope}-${run.presetId}-${gwpProfile.toLowerCase()}.csv`, csv, 'text/csv;charset=utf-8');
+  }, [gwpProfile, run]);
 
   const value: SimulationContextValue = {
     route,
@@ -384,6 +562,7 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
     presetId,
     params,
     applyPreset,
+    applySpatialBaseline,
     updateParam,
     resetToBaseline,
     selectedYear,

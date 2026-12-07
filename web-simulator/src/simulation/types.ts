@@ -1,6 +1,14 @@
 export type ScopeId = 'vientiane' | 'global';
 
-export type PresetId = 'bau' | 'moderate' | 'circular' | 'max_diversion' | 'custom';
+export type PresetId =
+  | 'bau'
+  | 'moderate'
+  | 'pwmp_lfg'
+  | 'circular'
+  | 'max_diversion'
+  | 'custom';
+
+export type VientianeZoneId = 'prefecture' | 'urban_core';
 
 export type InspectorMode = 'presets' | 'expert';
 
@@ -29,6 +37,12 @@ export interface SimulationParams {
   km32ExpansionPct: number; // Extra engineered cell expansion at KM32 % (0-220)
   mixingHeightM: number; // Screening box model planetary boundary mixing height (m) (250-1200)
   windSpeedMs: number; // Prevailing urban ventilation wind speed (m/s) (0.8-5.0)
+  // Group 4: Hypothetical Spatial & Baseline Overrides
+  vientianeZone: VientianeZoneId;
+  population: number;
+  areaKm2: number;
+  mswTonsPerDay: number;
+  initialCapacityKt: number;
 }
 
 export interface PresetArtifact {
@@ -81,6 +95,8 @@ export interface AirQualitySnapshot {
   pm25OpenBurningTonnesYr: number;
   pm25WteTonnesYr: number;
   pm25TotalLoadingTonnesYr: number;
+  pm10OpenBurningTonnesYr: number;
+  coOpenBurningTonnesYr: number;
   blackCarbonTonnesYr: number;
   pm25LoadingKgKm2Yr: number;
   pm25LoadingLowKgKm2Yr: number;
@@ -114,7 +130,7 @@ export interface YearlySimulationPoint {
   memoBiogenicCo2: number; // IPCC memo item (not added to total)
   lfgCaptureActivePct: number;
   landfillMcfActive: number;
-  // 150-path Monte Carlo 95% Prediction Interval bounds
+  // 150-path Monte Carlo 90% central Prediction Interval bounds (P05–P95)
   ghgPiLow: number;
   ghgPiHigh: number;
   // BAU comparison for same year

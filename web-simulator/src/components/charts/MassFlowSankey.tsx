@@ -1,5 +1,7 @@
 import { AlertTriangle } from 'lucide-react';
+import type { WorkspaceLang } from '../../i18n/workspaceCopy';
 import { MassBalanceBreakdown } from '../../simulation/types';
+import { BoundaryCaption, getBoundaryPrefix } from '../layout/BoundaryCaption';
 
 interface MassFlowSankeyProps {
   mass: MassBalanceBreakdown;
@@ -7,6 +9,10 @@ interface MassFlowSankeyProps {
   massDivisor: number;
   year: number;
   scopeLabel: string;
+  wasteStreamCaption?: string;
+  landfillNodeLabel?: string;
+  overflowPrefix?: string;
+  lang?: WorkspaceLang;
 }
 
 export function MassFlowSankey({
@@ -15,6 +21,10 @@ export function MassFlowSankey({
   massDivisor,
   year,
   scopeLabel,
+  wasteStreamCaption,
+  landfillNodeLabel = 'KM32 / Engineered Landfill',
+  overflowPrefix = 'KM32',
+  lang = 'en',
 }: MassFlowSankeyProps) {
   const width = 780;
   const height = 340;
@@ -68,7 +78,7 @@ export function MassFlowSankey({
     },
     {
       id: 'landfill',
-      label: 'KM32 / Engineered Landfill',
+      label: landfillNodeLabel,
       pct: mass.landfilledPct,
       tonnes: mass.landfilledTonnesYr / massDivisor,
       color: '#475569',
@@ -216,12 +226,19 @@ export function MassFlowSankey({
           <p className="text-xs text-slate-500 mt-0.5">
             {scopeLabel} · Pre-collection informal recycling, formal collection, WtE recovery &amp; strict 100% fate conservation
           </p>
+          {wasteStreamCaption && (
+            <BoundaryCaption
+              label={getBoundaryPrefix(lang, 'scope')}
+              text={wasteStreamCaption}
+              className="mt-1.5"
+            />
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {mass.overflowTonnesYr > 1 && (
             <span className="inline-flex items-center gap-1 rounded bg-red-50 border border-red-200 px-2 py-0.5 font-mono text-[11px] font-semibold text-red-700 tabular-nums">
               <AlertTriangle className="h-3 w-3 shrink-0" />
-              KM32 Overflow: {(mass.overflowTonnesYr / massDivisor).toFixed(1)} {unitMass} → Open Dump/Burn
+              {overflowPrefix} Overflow: {(mass.overflowTonnesYr / massDivisor).toFixed(1)} {unitMass} → Open Dump/Burn
             </span>
           )}
           <span className="font-mono text-xs font-semibold text-[#0D7A5F] tabular-nums">

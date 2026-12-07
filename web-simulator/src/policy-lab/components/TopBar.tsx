@@ -1,4 +1,6 @@
 import { Download, Maximize2, Minimize2, Moon, Sun, AlertTriangle } from 'lucide-react';
+import { useSimulation } from '../../context/SimulationContext';
+import { describePolicyLabScope } from '../../simulation/boundary';
 import type {
   CalibrationId,
   ModelVersion,
@@ -38,6 +40,10 @@ export function TopBar({
   onTogglePresentationMode,
   onOpenExport,
 }: TopBarProps) {
+  const { lang } = useSimulation();
+  const calibrationLabel = calibration === 'field_2024' ? 'Field 2024' : 'WB 2015';
+  const scopePillText = describePolicyLabScope(spatialScope, lang);
+
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
@@ -77,7 +83,16 @@ export function TopBar({
           </div>
 
           {/* Center: Calibration & Spatial Scope Segmented Controls (Desktop >= xl) */}
-          {!presentationMode && (
+          {presentationMode ? (
+            <div
+              aria-label="Active spatial scope and calibration"
+              className="hidden sm:inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 max-w-[460px] truncate"
+            >
+              <span className="truncate">{scopePillText}</span>
+              <span className="text-slate-300 dark:text-slate-600">·</span>
+              <span className="font-mono shrink-0">{calibrationLabel}</span>
+            </div>
+          ) : (
             <div className="hidden xl:flex items-center gap-2 min-w-0">
               {/* Calibration Segmented Switch */}
               <div

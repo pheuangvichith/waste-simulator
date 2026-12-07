@@ -1,12 +1,17 @@
 import { useMemo, useState } from 'react';
 import type { EChartsOption } from 'echarts';
 import { Search } from 'lucide-react';
+import { BoundaryCaption, getBoundaryPrefix } from '../../../components/layout/BoundaryCaption';
+import { useSimulation } from '../../../context/SimulationContext';
+import { CountryIndicatorRanking } from '../../../pages/CrossRegionalPage';
+import { describePolicyLabScope } from '../../../simulation/boundary';
 import { formatScientificValue } from '../../engine/simulator';
 import type {
   ClusterName,
   ModelArtifacts,
   ScenarioId,
   ScenarioSimulationResult,
+  SpatialScopeId,
 } from '../../engine/types';
 import type { Translations } from '../../i18n/translations';
 import { cn } from '../../lib/cn';
@@ -18,6 +23,7 @@ interface GlobalBenchmarkTabProps {
   active: ScenarioSimulationResult;
   artifacts: ModelArtifacts;
   darkMode: boolean;
+  spatialScope?: SpatialScopeId;
 }
 
 const CLUSTER_COLORS: Record<ClusterName, string> = {
@@ -39,7 +45,22 @@ export function GlobalBenchmarkTab({
   active,
   artifacts,
   darkMode,
+  spatialScope: propSpatialScope,
 }: GlobalBenchmarkTabProps) {
+  const { lang } = useSimulation();
+  const spatialScope: SpatialScopeId =
+    propSpatialScope ?? ((active.series[0]?.wasteDensity ?? 0) > 500 ? 'urban_core' : 'prefecture');
+  const scopeBadge =
+    spatialScope === 'urban_core'
+      ? 'Vientiane Urban Core · 348 km²'
+      : 'Vientiane Prefecture · 3,920 km²';
+  const vientianeSeriesName = `${t.benchmarkTab.vientianeTrajectory} · ${scopeBadge}`;
+  const { clusterHighControl, clusterLowDensity, clusterHighStress } = t.benchmarkTab;
+  const clusterLabels = useMemo<Record<ClusterName, string>>(() => ({
+    'High-Control': clusterHighControl,
+    'Low-Density': clusterLowDensity,
+    'High-Stress': clusterHighStress,
+  }), [clusterHighControl, clusterLowDensity, clusterHighStress]);
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyAsean, setOnlyAsean] = useState(false);
 
@@ -83,14 +104,15 @@ export function GlobalBenchmarkTab({
           const p = params as {
             seriesName?: string;
             name?: string;
-            value?: [number, number, number | null, string?, string?];
+            value?: [number, number, number | null, string?, ClusterName?];
           };
           const v = p.value;
           if (!v) return '';
-          if (p.seriesName === t.benchmarkTab.vientianeTrajectory) {
+          if (p.seriesName === vientianeSeriesName) {
             return `
               <div style="font-weight:700;margin-bottom:4px">${p.name}</div>
               <div style="font-family:'JetBrains Mono',monospace;font-size:11px">
+                Scope: <strong>${scopeBadge}</strong><br/>
                 Waste Density: <strong>${v[0].toFixed(1)}</strong> kg/km²/day<br/>
                 GHG Intensity: <strong>${v[1].toFixed(2)}</strong> t CO₂e/km²/yr
               </div>
@@ -100,7 +122,7 @@ export function GlobalBenchmarkTab({
           return `
             <div style="font-weight:700;margin-bottom:4px">${p.name} (${v[3] ?? ''})</div>
             <div style="font-family:'JetBrains Mono',monospace;font-size:11px">
-              Cluster: ${v[4] ?? p.seriesName}<br/>
+              ${t.benchmarkTab.clusterCol}: ${v[4] ? clusterLabels[v[4]] : p.seriesName}<br/>
               Waste Density: <strong>${v[0].toFixed(1)}</strong> kg/km²/day<br/>
               GHG Intensity: <strong>${v[1].toFixed(2)}</strong> t CO₂e/km²/yr<br/>
               EDGAR 4.C PM2.5: <strong>${pm25Str}</strong>
@@ -136,21 +158,21 @@ export function GlobalBenchmarkTab({
       },
       series: [
         {
-          name: t.benchmarkTab.clusterHighControl,
+          name: clusterLabels['High-Control'],
           type: 'scatter',
           symbolSize: 8,
           itemStyle: { color: CLUSTER_COLORS['High-Control'], opacity: 0.78 },
           data: byCluster('High-Control'),
         },
         {
-          name: t.benchmarkTab.clusterLowDensity,
+          name: clusterLabels['Low-Density'],
           type: 'scatter',
           symbolSize: 8,
           itemStyle: { color: CLUSTER_COLORS['Low-Density'], opacity: 0.65 },
           data: byCluster('Low-Density'),
         },
         {
-          name: t.benchmarkTab.clusterHighStress,
+          name: clusterLabels['High-Stress'],
           type: 'scatter',
           symbolSize: 9,
           itemStyle: { color: CLUSTER_COLORS['High-Stress'], opacity: 0.8 },
@@ -159,7 +181,7 @@ export function GlobalBenchmarkTab({
         ...(laos
           ? [
               {
-                name: 'Lao PDR (National Baseline)',
+                name: 'Lao PDR (National · 236,800 km²)',
                 type: 'scatter' as const,
                 symbol: 'diamond',
                 symbolSize: 15,
@@ -170,7 +192,7 @@ export function GlobalBenchmarkTab({
                 },
                 label: {
                   show: true,
-                  formatter: 'LAO (National)',
+                  formatter: 'LAO (National · 236,800 km²)',
                   position: 'top' as const,
                   color: darkMode ? '#F8FAFC' : '#0F172A',
                   fontSize: 11,
@@ -187,7 +209,7 @@ export function GlobalBenchmarkTab({
             ]
           : []),
         {
-          name: t.benchmarkTab.vientianeTrajectory,
+          name: vientianeSeriesName,
           type: 'line',
           symbol: 'circle',
           symbolSize: 10,
@@ -213,18 +235,24 @@ export function GlobalBenchmarkTab({
             fontSize: 11,
             fontWeight: 700,
           },
+          labelLayout: { moveOverlap: 'shiftY' },
           data: [
-            { name: 'Vientiane Yr 0', value: [yr0.wasteDensity, yr0.ghgIntensity] },
             {
-              name: `Vientiane Yr 15 (${t.scenarios[activeScenario].badge})`,
+              name: `${scopeBadge} · Yr 0`,
+              value: [yr0.wasteDensity, yr0.ghgIntensity],
+              label: { position: 'bottom', distance: 8 },
+            },
+            {
+              name: `${scopeBadge} · Yr 15 (${t.scenarios[activeScenario].badge})`,
               value: [yr15.wasteDensity, yr15.ghgIntensity],
+              label: { position: 'top', distance: 8 },
             },
           ],
           z: 15,
         },
       ],
     };
-  }, [active, activeScenario, artifacts.countries, darkMode, filteredCountries, t]);
+  }, [active, activeScenario, artifacts.countries, clusterLabels, darkMode, filteredCountries, scopeBadge, t, vientianeSeriesName]);
 
   return (
     <div className="space-y-4">
@@ -236,6 +264,11 @@ export function GlobalBenchmarkTab({
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {t.benchmarkTab.subtitle}
           </p>
+          <BoundaryCaption
+            label={getBoundaryPrefix(lang, 'scope')}
+            text={`${describePolicyLabScope(spatialScope, lang)} · vs. Lao PDR (National · 236,800 km²)`}
+            className="mt-1 dark:text-slate-300"
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -295,6 +328,8 @@ export function GlobalBenchmarkTab({
         ariaLabel="Global 126-Country K-Means Cluster Scatter Plot with Vientiane Trajectory"
       />
 
+      <CountryIndicatorRanking lang={lang} />
+
       {/* Peer Comparison Table (Demonstrates strict N/A handling for null EDGAR 4.C PM2.5) */}
       <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
         <div className="max-h-64 overflow-y-auto">
@@ -340,7 +375,7 @@ export function GlobalBenchmarkTab({
                         className="text-xs font-medium"
                         style={{ color: CLUSTER_COLORS[c.cluster] }}
                       >
-                        {c.cluster}
+                        {clusterLabels[c.cluster]}
                       </span>
                     </td>
                     <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">

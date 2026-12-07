@@ -9,6 +9,7 @@ import type {
   PrecomputedScenarioData,
   TreatmentRouting,
 } from '../engine/v2/types';
+import { describeBoundary } from './boundary';
 import { PRESET_ARTIFACTS, SIMULATION_YEARS } from './presets';
 import {
   AirQualitySnapshot,
@@ -25,6 +26,7 @@ import {
 interface V2BundleData {
   city_presets: {
     vientiane_prefecture_field_2024: CityProfile;
+    vientiane_urban_core_field_2024: CityProfile;
   };
   scenarios: Record<string, PolicyScenario>;
   precomputed_vientiane: Record<string, PrecomputedScenarioData>;
@@ -32,6 +34,7 @@ interface V2BundleData {
 
 const v2Bundle = v2BundleRaw as unknown as V2BundleData;
 const vteBaseCity = v2Bundle.city_presets.vientiane_prefecture_field_2024;
+const vteUrbanCoreCity = v2Bundle.city_presets.vientiane_urban_core_field_2024;
 const bauRefScenario = v2Bundle.scenarios.bau_km32_overflow;
 const bauPrecomputed = v2Bundle.precomputed_vientiane.bau_km32_overflow;
 
@@ -71,9 +74,21 @@ function buildRoutingFromParams(params: SimulationParams): TreatmentRouting {
 const PRESET_TO_BUNDLE_SCENARIO: Record<Exclude<PresetId, 'custom'>, string> = {
   bau: 'bau_km32_overflow',
   moderate: 'pwmp_sanitary_no_lfg_trap',
+  pwmp_lfg: 'pwmp_sanitary_with_lfg',
   circular: 'integrated_policy_action',
   max_diversion: 'integrated_zero_overflow',
 };
+
+function isMatchingDefaultPrefecture(params: SimulationParams): boolean {
+  const baseCapKt = (vteBaseCity.landfill_remaining_capacity_tons ?? 1_050_000) / 1000;
+  return (
+    params.vientianeZone === 'prefecture' &&
+    Math.abs(params.mswTonsPerDay - vteBaseCity.msw_tons_per_day) < 0.01 &&
+    Math.abs(params.areaKm2 - vteBaseCity.area_km2) < 0.01 &&
+    Math.abs(params.population - vteBaseCity.population) < 1 &&
+    Math.abs(params.initialCapacityKt - baseCapKt) < 0.01
+  );
+}
 
 function buildCityAndScenario(
   scope: ScopeId,
@@ -81,35 +96,61 @@ function buildCityAndScenario(
   presetId: PresetId,
 ): { city: CityProfile; scenario: PolicyScenario } {
   const isVientiane = scope === 'vientiane';
-  const defaultWind = vteBaseCity.climate.wind_speed_ms;
-  const defaultMix = vteBaseCity.climate.mixing_height_m;
+  const baseCity =
+    isVientiane && params.vientianeZone === 'urban_core' ? vteUrbanCoreCity : vteBaseCity;
+  const isDefaultZoneParams =
+    isVientiane &&
+    ((params.vientianeZone === 'prefecture' && isMatchingDefaultPrefecture(params)) ||
+      (params.vientianeZone === 'urban_core' &&
+        Math.abs(params.mswTonsPerDay - vteUrbanCoreCity.msw_tons_per_day) < 0.01 &&
+        Math.abs(params.areaKm2 - vteUrbanCoreCity.area_km2) < 0.01 &&
+        Math.abs(params.population - vteUrbanCoreCity.population) < 1 &&
+        Math.abs(
+          params.initialCapacityKt -
+            (vteUrbanCoreCity.landfill_remaining_capacity_tons ?? 390_000) / 1000,
+        ) < 0.01));
+
+  const defaultWind = baseCity.climate.wind_speed_ms;
+  const defaultMix = baseCity.climate.mixing_height_m;
   const wind = presetId === 'custom' ? clamp(params.windSpeedMs, 0.5, 8.0) : defaultWind;
   const mixH = presetId === 'custom' ? clamp(params.mixingHeightM, 150, 1500) : defaultMix;
   const vcAnnual =
-    presetId === 'custom' ? Math.max(200, wind * mixH) : vteBaseCity.climate.vc_harmonic_m2_s;
+    presetId === 'custom' ? Math.max(200, wind * mixH) : baseCity.climate.vc_harmonic_m2_s;
   const vcDry =
     presetId === 'custom'
       ? Math.max(150, vcAnnual * 0.55)
-      : vteBaseCity.climate.dry_season_vc_harmonic_m2_s;
+      : baseCity.climate.dry_season_vc_harmonic_m2_s;
 
   // Global aggregate scales Vientiane's exact v2.2.0 physics engine across world urban MSW scale (~2.24 Gt/yr vs 425.955 kt/yr)
   const globalScale = isVientiane ? 1 : 5258.7;
-  const baseCapacity = vteBaseCity.landfill_remaining_capacity_tons ?? 1_050_000;
+  const defaultCapTons = baseCity.landfill_remaining_capacity_tons ?? 1_050_000;
+  const chosenCapTons = isVientiane
+    ? clamp(params.initialCapacityKt, 10, 50_000) * 1000
+    : defaultCapTons * globalScale;
+  const mswTonsDay = isVientiane
+    ? clamp(params.mswTonsPerDay, 10, 50_000)
+    : vteBaseCity.msw_tons_per_day * globalScale;
+  const areaKm2 = isVientiane
+    ? clamp(params.areaKm2, 1, 100_000)
+    : vteBaseCity.area_km2 * globalScale;
+  const population = isVientiane
+    ? Math.round(clamp(params.population, 1000, 50_000_000))
+    : vteBaseCity.population * globalScale;
 
   const city: CityProfile = {
-    ...vteBaseCity,
-    preset_id: isVientiane ? vteBaseCity.preset_id : 'global_msw_aggregate',
-    name: isVientiane ? vteBaseCity.name : 'Global MSW Aggregate (Scaled IPCC v2.2.0)',
-    msw_tons_per_day: vteBaseCity.msw_tons_per_day * globalScale,
-    area_km2: isVientiane ? vteBaseCity.area_km2 : vteBaseCity.area_km2 * globalScale,
-    population: isVientiane ? vteBaseCity.population : vteBaseCity.population * globalScale,
+    ...baseCity,
+    preset_id: isVientiane ? baseCity.preset_id : 'global_msw_aggregate',
+    name: isVientiane ? baseCity.name : 'Global MSW Aggregate (Scaled IPCC v2.2.0)',
+    msw_tons_per_day: mswTonsDay,
+    area_km2: areaKm2,
+    population,
     growth_rate:
       presetId === 'custom'
         ? clamp(params.annualGrowthPct, 0.1, 10) / 100
-        : vteBaseCity.growth_rate,
-    landfill_remaining_capacity_tons: baseCapacity * globalScale,
+        : baseCity.growth_rate,
+    landfill_remaining_capacity_tons: chosenCapTons,
     climate: {
-      ...vteBaseCity.climate,
+      ...baseCity.climate,
       wind_speed_ms: wind,
       mixing_height_m: mixH,
       vc_harmonic_m2_s: vcAnnual,
@@ -120,17 +161,22 @@ function buildCityAndScenario(
   if (presetId !== 'custom') {
     const bundleKey = PRESET_TO_BUNDLE_SCENARIO[presetId];
     const frozenScenario = v2Bundle.scenarios[bundleKey];
+    const prefBaseCap = vteBaseCity.landfill_remaining_capacity_tons ?? 1_050_000;
+    const capScale =
+      isVientiane && isDefaultZoneParams && params.vientianeZone === 'prefecture'
+        ? 1
+        : chosenCapTons / prefBaseCap;
     return {
       city,
       scenario: {
         ...frozenScenario,
-        expansion_capacity_tons: frozenScenario.expansion_capacity_tons * globalScale,
+        expansion_capacity_tons: frozenScenario.expansion_capacity_tons * capScale,
       },
     };
   }
 
   const expansionFrac = clamp(params.km32ExpansionPct, 0, 250) / 100;
-  const expansionTons = expansionFrac * baseCapacity * globalScale;
+  const expansionTons = expansionFrac * chosenCapTons;
   const lfgEff = clamp(params.lfgCapturePct, 0, 90) / 100;
   // Valid keys in OX_DEFAULTS (engine/v2/config.ts): 'managed_covered' | 'unmanaged'
   const oxKey = params.methaneOxidationPct >= 8 ? 'managed_covered' : 'unmanaged';
@@ -247,9 +293,17 @@ export function runSimulation(
   gwpProfile: GwpProfile = 'AR5',
 ): SimulationRun {
   const model = new WasteDynamicModel(gwpProfile, 100, 'piecewise');
+  const bauCityParams: SimulationParams = {
+    ...PRESET_ARTIFACTS.bau.params,
+    vientianeZone: params.vientianeZone,
+    population: params.population,
+    areaKm2: params.areaKm2,
+    mswTonsPerDay: params.mswTonsPerDay,
+    initialCapacityKt: params.initialCapacityKt,
+  };
   const { city: bauCity, scenario: bauScen } = buildCityAndScenario(
     scope,
-    PRESET_ARTIFACTS.bau.params,
+    bauCityParams,
     'bau',
   );
   const bauOut = model.simulate(bauCity, bauScen, 15);
@@ -265,7 +319,9 @@ export function runSimulation(
 
   const precompKey = presetId !== 'custom' ? PRESET_TO_BUNDLE_SCENARIO[presetId] : null;
   const precompData =
-    isVientiane && precompKey ? v2Bundle.precomputed_vientiane[precompKey] : null;
+    isVientiane && isMatchingDefaultPrefecture(params) && precompKey
+      ? v2Bundle.precomputed_vientiane[precompKey]
+      : null;
 
   let cumLandfilledTons = 0;
   let cumOverflowTons = 0;
@@ -376,11 +432,13 @@ export function runSimulation(
       cumulativeOverflowKt: cumOverflowTons / 1000,
     };
 
-    // Real v2.2.0 Air Quality (Open Burning + WtE stack, DRY-basis Black Carbon)
+    // Real v2.2.0 Air Quality (Open Burning + WtE stack, DRY-basis PM10, CO, Black Carbon)
     const pm25WteKg = pt.wte_tons_yr * WTE_PM25_KG_PER_TON;
     const pm25TotalLoadingKg = pt.pm25_loading_kg_km2_yr * city.area_km2;
     const pm25OpenBurningKg = Math.max(0, pm25TotalLoadingKg - pm25WteKg);
     const dryBurnedTons = pm25OpenBurningKg / AIR_OPEN_BURN_EF_KG_PER_TON.pm25;
+    const pm10OpenBurningTonnesYr = (dryBurnedTons * AIR_OPEN_BURN_EF_KG_PER_TON.pm10) / 1000;
+    const coOpenBurningTonnesYr = (dryBurnedTons * AIR_OPEN_BURN_EF_KG_PER_TON.co) / 1000;
     const blackCarbonTonnesYr = (dryBurnedTons * AIR_OPEN_BURN_EF_KG_PER_TON.bc) / 1000;
 
     let screeningDeltaPm25UgM3: number | null = null;
@@ -430,6 +488,8 @@ export function runSimulation(
       pm25OpenBurningTonnesYr: pm25OpenBurningKg / 1000,
       pm25WteTonnesYr: pm25WteKg / 1000,
       pm25TotalLoadingTonnesYr: pm25TotalLoadingKg / 1000,
+      pm10OpenBurningTonnesYr,
+      coOpenBurningTonnesYr,
       blackCarbonTonnesYr,
       pm25LoadingKgKm2Yr: pt.pm25_loading_kg_km2_yr,
       pm25LoadingLowKgKm2Yr: pt.pm25_loading_ef_low_kg_km2_yr,
@@ -540,11 +600,18 @@ export function formatMetricOrNA(
   return `${value.toFixed(decimals)}${suffix}`;
 }
 
-export function simulationToCsv(run: SimulationRun): string {
+export function simulationToCsv(run: SimulationRun, gwpProfile: GwpProfile = 'AR5'): string {
+  const boundary = describeBoundary({ scope: run.scope, params: run.params }, 'en');
+  const boundaryNote = `# Boundary: Area="${boundary.areaFull}" | Facility="${boundary.facilityFull}" | area_km2=${run.params.areaKm2} | pop=${run.params.population} | msw_t_d=${run.params.mswTonsPerDay} | init_cap_kt=${run.params.initialCapacityKt}`;
+  const gwpNote =
+    gwpProfile === 'AR6'
+      ? '# GWP100 Profile: AR6 Oct 2025 Errata (CH4_bio=25.3, CH4_fossil=28.1, N2O=267)'
+      : '# GWP100 Profile: AR5 (CH4=28, N2O=265)';
   const headers = [
     'year',
     'scope',
     'preset',
+    'gwp_profile',
     `total_msw_${run.unitMass.replace('/', '_per_')}`,
     'recycled_pct',
     'composted_pct',
@@ -553,14 +620,16 @@ export function simulationToCsv(run: SimulationRun): string {
     'open_burned_pct',
     'uncollected_dumped_pct',
     `net_ghg_${run.unitGhg.replace(/\s+/g, '_')}`,
-    'ghg_pi_low',
-    'ghg_pi_high',
+    'ghg_pi90_p05_low',
+    'ghg_pi90_p95_high',
     'bau_ghg',
     'abatement_vs_bau',
     'remaining_capacity_kt',
     'overflow_kt',
     'km32_fill_pct',
     'pm25_loading_tonnes_yr',
+    'pm10_open_burn_tonnes_yr',
+    'co_open_burn_tonnes_yr',
     'pm25_box_annual_delta_ug_m3',
     'pm25_box_dry_peak_delta_ug_m3',
   ];
@@ -569,6 +638,7 @@ export function simulationToCsv(run: SimulationRun): string {
     p.year,
     run.scope,
     run.presetId,
+    gwpProfile,
     (p.mass.totalTonnesYr / run.massDivisor).toFixed(2),
     p.mass.recycledPct.toFixed(2),
     p.mass.compostedPct.toFixed(2),
@@ -585,6 +655,8 @@ export function simulationToCsv(run: SimulationRun): string {
     p.landfillCapacity.annualOverflowKt.toFixed(1),
     p.km32FillPct.toFixed(2),
     p.airQuality.pm25TotalLoadingTonnesYr.toFixed(2),
+    p.airQuality.pm10OpenBurningTonnesYr.toFixed(2),
+    p.airQuality.coOpenBurningTonnesYr.toFixed(2),
     p.airQuality.screeningDeltaPm25UgM3 !== null
       ? p.airQuality.screeningDeltaPm25UgM3.toFixed(4)
       : 'N/A',
@@ -593,5 +665,5 @@ export function simulationToCsv(run: SimulationRun): string {
       : 'N/A',
   ]);
 
-  return [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+  return [boundaryNote, gwpNote, headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
 }

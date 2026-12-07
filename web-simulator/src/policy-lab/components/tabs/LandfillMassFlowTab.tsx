@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
-import type { ModelArtifacts, ScenarioSimulationResult } from '../../engine/types';
+import { BoundaryCaption, getBoundaryPrefix } from '../../../components/layout/BoundaryCaption';
+import { useSimulation } from '../../../context/SimulationContext';
+import { describePolicyLabScope } from '../../../simulation/boundary';
+import type { ModelArtifacts, ScenarioSimulationResult, SpatialScopeId } from '../../engine/types';
 import type { Translations } from '../../i18n/translations';
 import { EChartBox } from '../EChartBox';
 
@@ -10,6 +13,7 @@ interface LandfillMassFlowTabProps {
   bau: ScenarioSimulationResult;
   artifacts: ModelArtifacts;
   darkMode: boolean;
+  spatialScope?: SpatialScopeId;
 }
 
 export function LandfillMassFlowTab({
@@ -18,7 +22,17 @@ export function LandfillMassFlowTab({
   bau,
   artifacts,
   darkMode,
+  spatialScope: propSpatialScope,
 }: LandfillMassFlowTabProps) {
+  const { lang } = useSimulation();
+  const spatialScope: SpatialScopeId =
+    propSpatialScope ?? ((active.series[0]?.wasteDensity ?? 0) > 500 ? 'urban_core' : 'prefecture');
+  const baseVoidLabel =
+    spatialScope === 'urban_core' ? '0.39 Mt allocated void' : '1.05 Mt remaining base';
+  const areaLabel =
+    spatialScope === 'urban_core'
+      ? 'Vientiane 4-District Urban Core (348 km²)'
+      : 'Vientiane Capital Prefecture (3,920 km²)';
   const capacityOption = useMemo<EChartsOption>(() => {
     const years = active.series.map((p) => `Yr ${p.year}`);
     const inkColor = darkMode ? '#CBD5E1' : '#475569';
@@ -182,8 +196,13 @@ export function LandfillMassFlowTab({
             {t.landfillTab.capacityTitle}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {t.landfillTab.capacitySubtitle}
+            Single-facility KM32 ({baseVoidLabel} + optional Phase-2 expansion across 15 years) · formal collection inflow only
           </p>
+          <BoundaryCaption
+            label={getBoundaryPrefix(lang, 'facility')}
+            text={describePolicyLabScope(spatialScope, lang)}
+            className="mt-1 dark:text-slate-300"
+          />
         </div>
         <EChartBox
           option={capacityOption}
@@ -202,6 +221,11 @@ export function LandfillMassFlowTab({
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {t.landfillTab.sankeySubtitle}
           </p>
+          <BoundaryCaption
+            label={getBoundaryPrefix(lang, 'scope')}
+            text={`Area-wide MSW generation (${areaLabel}) routed across 9 pathways; KM32 receives formal landfill share only`}
+            className="mt-1 dark:text-slate-300"
+          />
         </div>
 
         <EChartBox
