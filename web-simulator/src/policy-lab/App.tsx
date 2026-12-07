@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -37,7 +37,12 @@ import { ScientificAuditTab } from './components/tabs/ScientificAuditTab';
 const artifacts = REAL_POLICY_LAB_ARTIFACTS;
 
 export default function App() {
-  const { lang: workspaceLang, gwpProfile } = useSimulation();
+  const {
+    lang: workspaceLang,
+    gwpProfile,
+    setPolicyLabPresentationMode,
+    setPolicyLabDarkMode,
+  } = useSimulation();
   const lang: Language = workspaceLang;
   const [darkMode, setDarkMode] = useState(false);
   const [modelVersion, setModelVersion] = useState<ModelVersion>('v2.2.0');
@@ -54,6 +59,16 @@ export default function App() {
   const [disclaimerDismissed, setDisclaimerDismissed] = useState(false);
 
   const t = TRANSLATIONS[lang];
+
+  useLayoutEffect(() => {
+    setPolicyLabPresentationMode(presentationMode);
+    setPolicyLabDarkMode(darkMode);
+  }, [darkMode, presentationMode, setPolicyLabDarkMode, setPolicyLabPresentationMode]);
+
+  useLayoutEffect(() => () => {
+    setPolicyLabPresentationMode(false);
+    setPolicyLabDarkMode(false);
+  }, [setPolicyLabDarkMode, setPolicyLabPresentationMode]);
 
   // Keyboard shortcuts: P toggles Presentation Mode, Escape closes overlays/presentation
   useEffect(() => {
@@ -169,7 +184,7 @@ export default function App() {
         {!presentationMode && (
           <aside
             aria-label="Policy simulation controls"
-            className="hidden xl:block w-[340px] shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 sticky top-16 h-[calc(100vh-4rem)]"
+            className="hidden xl:block w-[340px] shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 sticky top-24 h-[calc(100dvh-9.5rem)]"
           >
             <PolicySidebar
               t={t}
@@ -201,7 +216,7 @@ export default function App() {
 
           <section
             aria-label="Policy Analysis Visualizations"
-            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
+            className="scroll-mt-24 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
           >
             {/* Tab Bar */}
             <div
@@ -240,7 +255,7 @@ export default function App() {
               role="tabpanel"
               id={`panel-${activeTab}`}
               aria-labelledby={`tab-${activeTab}`}
-              className="p-4 sm:p-5 lg:p-6"
+              className="scroll-mt-24 p-4 sm:p-5 lg:p-6"
             >
               {activeTab === 'emissions' && (
                 <EmissionsTab
@@ -285,7 +300,7 @@ export default function App() {
           </section>
 
           {!disclaimerDismissed && (
-            <footer className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2.5 flex items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
+            <footer className="scroll-mt-24 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2.5 flex items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300">
               <div className="flex items-center gap-2 min-w-0">
                 <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span>{t.directionalDisclaimer}</span>

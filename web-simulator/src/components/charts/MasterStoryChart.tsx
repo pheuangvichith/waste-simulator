@@ -573,13 +573,13 @@ export function MasterStoryChart({
                   />
                   <text
                     x={pad.left + 6}
-                    y={yScale(0) - 6}
+                    y={yScale(0) + 12}
                     fill="#DC2626"
-                    fontSize={10}
+                    fontSize={9.5}
                     fontWeight={600}
                     fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                   >
-                    0 {capUnit} Exhaustion (Overflow bars in {ovUnit})
+                    0 {capUnit} Exhaustion (Overflow bars: {ovUnit})
                   </text>
                 </g>
               )}
@@ -880,12 +880,30 @@ export function MasterStoryChart({
                         stroke="#DC2626"
                         strokeWidth={2.2}
                       />
+                      <line
+                        x1={xScale(bauBreachIdx)}
+                        x2={xScale(bauBreachIdx)}
+                        y1={yScale(getVal(bauRun.series[bauBreachIdx])) - 6}
+                        y2={Math.max(pad.top + 18, yScale(getVal(bauRun.series[bauBreachIdx])) - 28)}
+                        stroke="#DC2626"
+                        strokeOpacity={0.6}
+                        strokeDasharray="2 2"
+                      />
+                      <rect
+                        x={xScale(bauBreachIdx) - 38}
+                        y={Math.max(pad.top + 2, yScale(getVal(bauRun.series[bauBreachIdx])) - 42)}
+                        width={76}
+                        height={15}
+                        rx={3}
+                        fill="#FEF2F2"
+                        stroke="#FCA5A5"
+                      />
                       <text
                         x={xScale(bauBreachIdx)}
-                        y={Math.max(pad.top + 12, yScale(getVal(bauRun.series[bauBreachIdx])) - 10)}
+                        y={Math.max(pad.top + 12.5, yScale(getVal(bauRun.series[bauBreachIdx])) - 31.5)}
                         textAnchor="middle"
-                        fill="#DC2626"
-                        fontSize={9.5}
+                        fill="#B91C1C"
+                        fontSize={9}
                         fontWeight={700}
                         fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                       >
@@ -909,12 +927,31 @@ export function MasterStoryChart({
                           stroke="#FFFFFF"
                           strokeWidth={2}
                         />
+                        <line
+                          x1={xScale(activeBreachIdx)}
+                          x2={xScale(activeBreachIdx)}
+                          y1={yScale(getVal(run.series[activeBreachIdx])) - 6}
+                          y2={Math.max(pad.top + 38, yScale(getVal(run.series[activeBreachIdx])) - 48)}
+                          stroke={activeColor}
+                          strokeOpacity={0.65}
+                          strokeDasharray="2 2"
+                        />
+                        <rect
+                          x={xScale(activeBreachIdx) - 44}
+                          y={Math.max(pad.top + 22, yScale(getVal(run.series[activeBreachIdx])) - 62)}
+                          width={88}
+                          height={15}
+                          rx={3}
+                          fill="#FFFFFF"
+                          stroke={activeColor}
+                          strokeOpacity={0.7}
+                        />
                         <text
                           x={xScale(activeBreachIdx)}
-                          y={Math.max(pad.top + 24, yScale(getVal(run.series[activeBreachIdx])) - 10)}
+                          y={Math.max(pad.top + 32.5, yScale(getVal(run.series[activeBreachIdx])) - 51.5)}
                           textAnchor="middle"
                           fill={activeColor}
-                          fontSize={9.5}
+                          fontSize={9}
                           fontWeight={700}
                           fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                         >

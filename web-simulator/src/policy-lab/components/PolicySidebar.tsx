@@ -15,6 +15,23 @@ const COMMIT_KEYS = new Set([
   'PageDown',
 ]);
 
+function roundToSum100(values: number[]): number[] {
+  const total = values.reduce((sum, value) => sum + value, 0);
+  if (total === 0) return values;
+
+  const quotas = values.map((value) => (value / total) * 100);
+  const rounded = quotas.map(Math.floor);
+  const remaining = 100 - rounded.reduce((sum, value) => sum + value, 0);
+  const remainders = quotas
+    .map((quota, index) => ({ index, fraction: quota - rounded[index] }))
+    .sort((a, b) => b.fraction - a.fraction);
+
+  for (const { index } of remainders.slice(0, remaining)) {
+    rounded[index] += 1;
+  }
+  return rounded;
+}
+
 interface PolicySidebarProps {
   t: Translations;
   params: PolicyParams;
@@ -121,7 +138,7 @@ function SliderControl({
         }}
         className="policy-slider"
       />
-      <div className="flex justify-between text-[10px] font-mono tabular-nums text-slate-400 dark:text-slate-500">
+      <div className="flex justify-between text-[10px] font-mono tabular-nums text-slate-400 dark:text-slate-300">
         <span>
           {min}
           {unit}
@@ -172,6 +189,9 @@ export function PolicySidebar({
   const uncollectedPct = pathways
     .filter((p) => ['uncollected_open_burned', 'uncollected_dumped'].includes(p.id))
     .reduce((a, b) => a + b.pct, 0);
+  const [divertedLabel, wteLabel, sanitaryLabel, openDumpLabel, uncollectedLabel] = roundToSum100([
+    divertedPct, wtePct, sanitaryPct, openDumpPct, uncollectedPct,
+  ]);
 
   return (
     <div className="flex flex-col h-full">
@@ -181,7 +201,7 @@ export function PolicySidebar({
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
             {t.sidebar.title}
           </h2>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-[11px] text-slate-500 dark:text-slate-300">
             Closed-Loop IPCC Tier-2 Parameters
           </p>
         </div>
@@ -252,26 +272,26 @@ export function PolicySidebar({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+          <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] text-slate-600 dark:text-slate-300 font-mono tabular-nums">
             <span className="flex items-center justify-between">
               <span className="truncate">Diverted</span>
-              <strong className="text-emerald-700 dark:text-emerald-400">{divertedPct.toFixed(0)}%</strong>
+              <strong className="text-emerald-700 dark:text-emerald-400">{divertedLabel}%</strong>
             </span>
             <span className="flex items-center justify-between">
               <span className="truncate">WtE</span>
-              <strong className="text-sky-700 dark:text-sky-400">{wtePct.toFixed(0)}%</strong>
+              <strong className="text-sky-700 dark:text-sky-400">{wteLabel}%</strong>
             </span>
             <span className="flex items-center justify-between">
               <span className="truncate">Sanitary</span>
-              <strong className="text-blue-700 dark:text-blue-400">{sanitaryPct.toFixed(0)}%</strong>
+              <strong className="text-blue-700 dark:text-blue-400">{sanitaryLabel}%</strong>
             </span>
             <span className="flex items-center justify-between">
               <span className="truncate">KM32 Dump</span>
-              <strong className="text-amber-700 dark:text-amber-400">{openDumpPct.toFixed(0)}%</strong>
+              <strong className="text-amber-700 dark:text-amber-400">{openDumpLabel}%</strong>
             </span>
             <span className="flex items-center justify-between col-span-2">
               <span className="truncate">Uncollected / Burned</span>
-              <strong className="text-red-700 dark:text-red-400">{uncollectedPct.toFixed(0)}%</strong>
+              <strong className="text-red-700 dark:text-red-400">{uncollectedLabel}%</strong>
             </span>
           </div>
         </div>

@@ -239,8 +239,10 @@ export function GhgTrajectoryChart({
                 <strong className="text-slate-800">{inspectedPt.bauGhgTotal.toFixed(1)}</strong>
               </span>
               <span className="text-[#0D7A5F]">
-                Δ vs BAU: {inspectedPt.ghgAbatementVsBau >= 0 ? '−' : '+'}
-                {Math.abs(inspectedPt.ghgAbatementVsBau).toFixed(1)}
+                Δ vs BAU:{' '}
+                {Math.abs(inspectedPt.ghgAbatementVsBau) < 0.05
+                  ? '0.0'
+                  : `${inspectedPt.ghgAbatementVsBau >= 0 ? '−' : '+'}${Math.abs(inspectedPt.ghgAbatementVsBau).toFixed(1)}`}
               </span>
             </div>
             <span className="text-[11px] text-slate-400">
@@ -545,11 +547,16 @@ export function GhgTrajectoryChart({
                     <td className="py-2 px-3 text-right text-slate-600">{pt.bauGhgTotal.toFixed(1)}</td>
                     <td
                       className={`py-2 px-3 text-right ${
-                        pt.ghgAbatementVsBau >= 0 ? 'text-[#0D7A5F]' : 'text-red-600'
+                        Math.abs(pt.ghgAbatementVsBau) < 0.05
+                          ? 'text-slate-600'
+                          : pt.ghgAbatementVsBau >= 0
+                          ? 'text-[#0D7A5F]'
+                          : 'text-red-600'
                       }`}
                     >
-                      {pt.ghgAbatementVsBau >= 0 ? '−' : '+'}
-                      {Math.abs(pt.ghgAbatementVsBau).toFixed(1)}
+                      {Math.abs(pt.ghgAbatementVsBau) < 0.05
+                        ? '0.0'
+                        : `${pt.ghgAbatementVsBau >= 0 ? '−' : '+'}${Math.abs(pt.ghgAbatementVsBau).toFixed(1)}`}
                     </td>
                     <td className="py-2 px-4 text-right text-slate-700">
                       {pt.km32FillPct.toFixed(1)}%

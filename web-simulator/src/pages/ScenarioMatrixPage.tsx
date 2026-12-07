@@ -394,15 +394,15 @@ export function ScenarioMatrixPage() {
           <table className="w-full text-left text-xs border-collapse">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
               <tr>
-                <th className="py-2.5 px-4 font-medium">v1.7 Scenario</th>
-                <th className="py-2.5 px-3 font-medium text-right">Yr 0 → Yr 15 Waste Density</th>
-                <th className="py-2.5 px-3 font-medium text-right">Yr 0 → Yr 15 GHG</th>
-                <th className="py-2.5 px-3 font-medium text-right">Tipping Pt ({tippingPt.toFixed(1)})</th>
-                <th className="py-2.5 px-3 font-medium text-right">Yr 15 PM₂.₅</th>
-                <th className="py-2.5 px-3 font-medium text-right">Yr 15 PM₁₀</th>
-                <th className="py-2.5 px-3 font-medium text-right">Yr 15 BC</th>
-                <th className="py-2.5 px-3 font-medium text-right">Yr 15 CO</th>
-                <th className="py-2.5 px-4 font-medium text-right">P95 Guardrail</th>
+                <th className="py-2 px-2 font-medium">v1.7 Scenario</th>
+                <th className="py-2 px-2 font-medium text-right">Yr 0 → Yr 15 Waste Density</th>
+                <th className="py-2 px-2 font-medium text-right">Yr 0 → Yr 15 GHG</th>
+                <th className="py-2 px-2 font-medium text-right">Tipping Pt ({tippingPt.toFixed(1)})</th>
+                <th className="py-2 px-2 font-medium text-right">Yr 15 PM₂.₅</th>
+                <th className="py-2 px-2 font-medium text-right">Yr 15 PM₁₀</th>
+                <th className="py-2 px-2 font-medium text-right">Yr 15 BC</th>
+                <th className="py-2 px-2 font-medium text-right">Yr 15 CO</th>
+                <th className="py-2 px-2 font-medium text-right">P95 Guardrail</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
@@ -413,46 +413,46 @@ export function ScenarioMatrixPage() {
                 const p95Info = v17P95Crossings[meta.key];
                 return (
                   <tr key={meta.key} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-4 font-sans">
+                    <td className="py-2 px-2 font-sans min-w-[150px]">
                       <div className="font-semibold text-slate-900" style={{ color: meta.color }}>
                         {meta.title}
                       </div>
-                      <div className="text-[11px] text-slate-500">{meta.subtitle}</div>
+                      <div className="text-[11px] text-slate-500 leading-snug">{meta.subtitle}</div>
                     </td>
-                    <td className="py-3 px-3 text-right text-slate-800">
+                    <td className="py-2 px-2 text-right text-slate-800">
                       {t0.waste_density.toFixed(1)} → {t15.waste_density.toFixed(1)}{' '}
                       <span className="text-[10px] text-slate-500">kg/km²/d</span>
                     </td>
-                    <td className="py-3 px-3 text-right font-semibold text-slate-900">
+                    <td className="py-2 px-2 text-right font-semibold text-slate-900">
                       {proj.year0_ghg.toFixed(1)} → {proj.year15_ghg.toFixed(1)}{' '}
                       <span className="text-[10px] font-normal text-slate-500">t/km²/yr</span>
                     </td>
-                    <td className="py-3 px-3 text-right text-slate-800">
+                    <td className="py-2 px-2 text-right text-slate-800">
                       {proj.years_to_tipping_point !== null
                         ? proj.years_to_tipping_point === 0
                           ? 'Yr 0 (>29.4)'
                           : `Yr ${proj.years_to_tipping_point.toFixed(2)}`
                         : 'Not crossed'}
                     </td>
-                    <td className="py-3 px-3 text-right text-slate-800">
+                    <td className="py-2 px-2 text-right text-slate-800">
                       {t15.pm25_kg_km2_yr.toFixed(1)}
                     </td>
-                    <td className="py-3 px-3 text-right text-slate-800">
+                    <td className="py-2 px-2 text-right text-slate-800">
                       {t15.pm10_kg_km2_yr.toFixed(1)}
                     </td>
-                    <td className="py-3 px-3 text-right text-slate-800">
+                    <td className="py-2 px-2 text-right text-slate-800">
                       {t15.bc_kg_km2_yr.toFixed(1)}
                     </td>
-                    <td className="py-3 px-3 text-right text-slate-800">
+                    <td className="py-2 px-2 text-right text-slate-800">
                       {t15.co_kg_km2_yr.toFixed(1)}
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-2 px-2 text-right">
                       {p95Info.crosses_p95 ? (
-                        <span className="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                        <span className="inline-block whitespace-normal text-center leading-tight rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
                           Crosses Yr {p95Info.first_year_above_p95}
                         </span>
                       ) : (
-                        <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] text-[#0D7A5F]">
+                        <span className="inline-block whitespace-normal text-center leading-tight rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] text-[#0D7A5F]">
                           Within P95
                         </span>
                       )}

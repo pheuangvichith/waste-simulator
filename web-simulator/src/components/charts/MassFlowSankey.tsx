@@ -45,10 +45,12 @@ export function MassFlowSankey({
 
   // Column 1: Informal Recovery + Formally Collected + Uncollected
   const midGap = 12;
-  const midTotalH = usableH - midGap * 2;
-  const informalH = Math.max(10, (informalPct / 100) * midTotalH);
-  const collectedH = Math.max(10, (collectedPct / 100) * midTotalH);
-  const uncollectedH = Math.max(10, midTotalH - informalH - collectedH);
+  const minMidH = 28;
+  const midFlexH = Math.max(0, usableH - midGap * 2 - minMidH * 3);
+  const midPctSum = Math.max(1e-6, informalPct + collectedPct + uncollectedPct);
+  const informalH = minMidH + (informalPct / midPctSum) * midFlexH;
+  const collectedH = minMidH + (collectedPct / midPctSum) * midFlexH;
+  const uncollectedH = minMidH + (uncollectedPct / midPctSum) * midFlexH;
   const yInformal = topY;
   const yCollected = yInformal + informalH + midGap;
   const yUncollected = yCollected + collectedH + midGap;
@@ -99,17 +101,26 @@ export function MassFlowSankey({
     },
   ];
 
-  const rightGap = 8;
-  const rightAvailH = usableH - rightGap * (allFates.length - 1);
+  // Collapse < 0.05% inactive pathways into a clean summary pill so active right-side labels never overlap vertically
+  const activeFates = allFates.filter((fate) => fate.pct >= 0.05);
+  const inactiveFates = allFates.filter((fate) => fate.pct < 0.05);
+
+  const rightGap = 12;
+  const minRightH = 18;
+  const rightTotalGaps = rightGap * Math.max(0, activeFates.length - 1);
+  const rightFlexH = Math.max(0, usableH - rightTotalGaps - minRightH * activeFates.length);
+  const activePctSum = Math.max(1e-6, activeFates.reduce((sum, fate) => sum + fate.pct, 0));
   let cursorY = topY;
-  const rightNodes = allFates.map((fate) => {
-    const h = Math.max(8, (fate.pct / 100) * rightAvailH);
+  const rightNodes = activeFates.map((fate) => {
+    const h = minRightH + (fate.pct / activePctSum) * rightFlexH;
     const node = { ...fate, y: cursorY, h };
     cursorY += h + rightGap;
     return node;
   });
 
-  const nodeMap = Object.fromEntries(rightNodes.map((n) => [n.id, n]));
+  const nodeMap: Record<string, (typeof rightNodes)[number] | undefined> = Object.fromEntries(
+    rightNodes.map((n) => [n.id, n]),
+  );
 
   const ribbonPath = (
     xA: number,
@@ -145,20 +156,21 @@ export function MassFlowSankey({
   const safeUncollectedDenom = Math.max(0.001, uncollectedPct);
 
   const collectedOutgoing = [
-    { target: nodeMap.composted, pct: mass.compostedPct, color: nodeMap.composted.color, isOverflow: false },
-    { target: nodeMap.wte, pct: mass.wtePct, color: nodeMap.wte.color, isOverflow: false },
-    { target: nodeMap.landfill, pct: mass.landfilledPct, color: nodeMap.landfill.color, isOverflow: false },
+    { target: nodeMap.composted, pct: mass.compostedPct, color: '#0D7A5F', isOverflow: false },
+    { target: nodeMap.wte, pct: mass.wtePct, color: '#7C3AED', isOverflow: false },
+    { target: nodeMap.landfill, pct: mass.landfilledPct, color: '#475569', isOverflow: false },
     { target: nodeMap.burned, pct: ovToBurn, color: '#DC2626', isOverflow: true },
     { target: nodeMap.dumped, pct: ovToDump, color: '#D97706', isOverflow: true },
-  ];
+  ].filter(
+    (o): o is { target: (typeof rightNodes)[number]; pct: number; color: string; isOverflow: boolean } =>
+      Boolean(o.target) && o.pct > 0.01,
+  );
 
   let colCursor = yCollected;
-  let burnInCursor = nodeMap.burned.y;
-  let dumpInCursor = nodeMap.dumped.y;
+  let burnInCursor = nodeMap.burned?.y ?? topY;
+  let dumpInCursor = nodeMap.dumped?.y ?? topY;
 
-  const collectedRibbons = collectedOutgoing
-    .filter((o) => o.pct > 0.01)
-    .map((o, idx) => {
+  const collectedRibbons = collectedOutgoing.map((o, idx) => {
       const srcH = (o.pct / safeCollectedDenom) * collectedH;
       const yA0 = colCursor;
       const yA1 = colCursor + srcH;
@@ -193,13 +205,14 @@ export function MassFlowSankey({
 
   let uncolCursor = yUncollected;
   const uncollectedOutgoing = [
-    { target: nodeMap.burned, pct: uncolToBurn, color: nodeMap.burned.color, yB0: burnInCursor },
-    { target: nodeMap.dumped, pct: uncolToDump, color: nodeMap.dumped.color, yB0: dumpInCursor },
-  ];
+    { target: nodeMap.burned, pct: uncolToBurn, color: '#DC2626', yB0: burnInCursor },
+    { target: nodeMap.dumped, pct: uncolToDump, color: '#D97706', yB0: dumpInCursor },
+  ].filter(
+    (o): o is { target: (typeof rightNodes)[number]; pct: number; color: string; yB0: number } =>
+      Boolean(o.target) && o.pct > 0.01,
+  );
 
-  const uncollectedRibbons = uncollectedOutgoing
-    .filter((o) => o.pct > 0.01)
-    .map((o) => {
+  const uncollectedRibbons = uncollectedOutgoing.map((o) => {
       const srcH = (o.pct / safeUncollectedDenom) * uncollectedH;
       const yA0 = uncolCursor;
       const yA1 = uncolCursor + srcH;
@@ -247,12 +260,12 @@ export function MassFlowSankey({
         </div>
       </div>
 
-      <div className="w-full overflow-x-auto">
+      <div className="w-full">
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={`Closed-loop mass flow diagram for ${year}, total ${totalMassDisplay.toFixed(1)} ${unitMass}`}
-          className="w-full h-auto min-w-[580px]"
+          className="w-full h-auto block"
         >
           {/* Column Headers */}
           <text x={x0} y={18} className="fill-slate-500 font-mono text-[10px]">
@@ -297,18 +310,20 @@ export function MassFlowSankey({
           />
 
           {/* Ribbon: Informal Recycling -> Material Recycling */}
-          <path
-            d={ribbonPath(
-              x1 + colW,
-              yInformal,
-              yInformal + informalH,
-              x2,
-              nodeMap.recycled.y,
-              nodeMap.recycled.y + nodeMap.recycled.h,
-            )}
-            fill="#2563EB"
-            fillOpacity={0.22}
-          />
+          {nodeMap.recycled && (
+            <path
+              d={ribbonPath(
+                x1 + colW,
+                yInformal,
+                yInformal + informalH,
+                x2,
+                nodeMap.recycled.y,
+                nodeMap.recycled.y + nodeMap.recycled.h,
+              )}
+              fill="#2563EB"
+              fillOpacity={0.22}
+            />
+          )}
 
           {/* Ribbons: Collected & Uncollected -> Fates */}
           {collectedRibbons}
@@ -375,6 +390,26 @@ export function MassFlowSankey({
           })}
         </svg>
       </div>
+      {inactiveFates.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5 text-[11px] text-slate-600">
+          <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono font-medium text-slate-700">
+            Inactive Pathways: 0.0%
+          </span>
+          {inactiveFates.map((fate) => (
+            <span
+              key={fate.id}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-slate-500"
+            >
+              <span
+                className="h-2 w-2 rounded-full shrink-0 opacity-70"
+                style={{ backgroundColor: fate.color }}
+                aria-hidden="true"
+              />
+              {fate.label} ({fate.pct.toFixed(1)}%)
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

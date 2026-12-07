@@ -17,12 +17,19 @@ import type { RegionalBenchmarkRow } from '../simulation/types';
 
 type SortKey =
   | 'regionOrCity'
-  | 'mswKgPerCapitaDay'
+  | 'mswTonsPerDay'
+  | 'areaKm2'
   | 'collectionPct'
-  | 'recyclingPct'
-  | 'openBurningPct'
+  | 'ghgDensityTKm2Yr'
   | 'ghgKgCo2ePerTonne'
   | 'annualPm25UgM3';
+
+interface EnrichedBenchmarkRow extends RegionalBenchmarkRow {
+  mswTonsPerDay: number | null;
+  areaKm2: number | null;
+  ghgDensityTKm2Yr: number | null;
+  routingNote: string | null;
+}
 
 export function CrossRegionalPage() {
   const { currentPoint, selectedYear, scope, params, lang } = useSimulation();
@@ -44,25 +51,60 @@ export function CrossRegionalPage() {
     'Global Benchmark': ['ຄ່າປຽບທຽບໂລກ', 'Global Benchmark', 'เกณฑ์เปรียบเทียบโลก'],
   };
 
-  // Dynamically inject live Vientiane simulator metrics into the Vientiane focus row ONLY in local Vientiane scope
-  const liveRows = useMemo<RegionalBenchmarkRow[]>(() => {
-    if (scope !== 'vientiane') {
-      return REGIONAL_BENCHMARKS;
-    }
+  const collectionHeaderTooltip = t([
+    'ອັດຕາສ່ວນການເກັບຂີ້ເຫຍື້ອຢ່າງເປັນທາງການກ່ອນ KM32 ລົ້ນ — ເມື່ອ KM32 ລົ້ນ, ຂີ້ເຫຍື້ອທີ່ເກັບເກີນຄວາມຈຸຈະຖືກສົ່ງໄປເຜົາກາງແຈ້ງ/ຖິ້ມກາງແຈ້ງ, ສະນັ້ນ % ຝັງກົບ + % ຣີໄຊເຄິນນອກລະບົບ ອາດຕ່າງຈາກ % ການເກັບ.',
+    'Formal collection share before KM32 overflow — when KM32 overflows, excess collected waste routes to Open Burn/Dump, so Landfilled % + Informal Recycled % can differ from Collection %.',
+    'สัดส่วนการเก็บขยะเข้าระบบก่อน KM32 ล้น — เมื่อ KM32 ล้น ขยะส่วนเกินจะถูกส่งไปเผา/ทิ้งกลางแจ้ง ดังนั้น % ฝังกลบ + % รีไซเคิลนอกระบบ อาจต่างจาก % การเก็บ.',
+  ]);
 
-    const simulatedGhgIntensity =
-      (currentPoint.ghgTotal * 1_000_000) / Math.max(1, currentPoint.mass.totalTonnesYr);
+  // Dynamically inject live Vientiane simulator metrics into the Vientiane focus row ONLY in local Vientiane scope
+  const liveRows = useMemo<EnrichedBenchmarkRow[]>(() => {
+    const cityById = new Map(v2Bundle.global_10_cities.cities.map((c) => [c.city_id, c]));
 
     return REGIONAL_BENCHMARKS.map((row) => {
-      if (row.id !== 'vientiane') return row;
-      return {
+      const city = cityById.get(row.id);
+      const baseEnriched: EnrichedBenchmarkRow = {
         ...row,
+        mswTonsPerDay: city ? city.msw_t_per_day : null,
+        areaKm2: city ? city.area_km2 : null,
+        ghgDensityTKm2Yr: city ? city.bau_yr15_ghg_t_km2_yr : null,
+        routingNote:
+          row.id === 'vientiane'
+            ? localize(lang)([
+                `ກ່ອນ KM32 ລົ້ນ: ເກັບ ${row.collectionPct ?? 40}% · ເຜົາກາງແຈ້ງ ${row.openBurningPct ?? '—'}%`,
+                `Pre-overflow baseline: Collection ${row.collectionPct ?? 40}% · Open Burn ${row.openBurningPct ?? '—'}%`,
+                `ฐานก่อน KM32 ล้น: เก็บ ${row.collectionPct ?? 40}% · เผากลางแจ้ง ${row.openBurningPct ?? '—'}%`,
+              ])
+            : null,
+      };
+
+      if (scope !== 'vientiane' || row.id !== 'vientiane') {
+        return baseEnriched;
+      }
+
+      const preOverflowCollectionPct =
+        (currentPoint.mass.collectedTonnesYr / Math.max(1, currentPoint.mass.totalTonnesYr)) * 100;
+      const simulatedGhgIntensity =
+        (currentPoint.ghgTotal * 1_000_000) / Math.max(1, currentPoint.mass.totalTonnesYr);
+      const simulatedGhgDensity =
+        (currentPoint.ghgTotal * 1_000) / Math.max(1, params.areaKm2);
+
+      return {
+        ...baseEnriched,
         regionOrCity: `${boundary.areaShort} (${localize(lang)(['ຈຳລອງ', 'Sim', 'จำลอง'])} ${selectedYear})`,
-        collectionPct: (currentPoint.mass.collectedTonnesYr / currentPoint.mass.totalTonnesYr) * 100,
+        mswTonsPerDay: currentPoint.mass.totalTonnesYr / 365,
+        areaKm2: params.areaKm2,
+        collectionPct: preOverflowCollectionPct,
         recyclingPct: currentPoint.mass.recycledPct,
         openBurningPct: currentPoint.mass.openBurnedPct,
+        ghgDensityTKm2Yr: simulatedGhgDensity,
         ghgKgCo2ePerTonne: simulatedGhgIntensity,
         annualPm25UgM3: currentPoint.airQuality.screeningDeltaPm25UgM3,
+        routingNote: localize(lang)([
+          `ເກັບກ່ອນ KM32 ລົ້ນ ${preOverflowCollectionPct.toFixed(1)}% · ຝັງກົບ ${currentPoint.mass.landfilledPct.toFixed(1)}% · ຣີໄຊເຄິນ ${currentPoint.mass.recycledPct.toFixed(1)}% · ເຜົາກາງແຈ້ງ ${currentPoint.mass.openBurnedPct.toFixed(1)}%`,
+          `Pre-overflow collection ${preOverflowCollectionPct.toFixed(1)}% · Landfilled ${currentPoint.mass.landfilledPct.toFixed(1)}% · Informal Recycled ${currentPoint.mass.recycledPct.toFixed(1)}% · Open Burn ${currentPoint.mass.openBurnedPct.toFixed(1)}%`,
+          `เก็บก่อน KM32 ล้น ${preOverflowCollectionPct.toFixed(1)}% · ฝังกลบ ${currentPoint.mass.landfilledPct.toFixed(1)}% · รีไซเคิล ${currentPoint.mass.recycledPct.toFixed(1)}% · เผากลางแจ้ง ${currentPoint.mass.openBurnedPct.toFixed(1)}%`,
+        ]),
         dataNote: localize(lang)([
           `ຜົນຈຳລອງປີ ${selectedYear} (${boundary.areaFull}).`,
           `Live ${selectedYear} simulator output (${boundary.areaFull}).`,
@@ -70,7 +112,7 @@ export function CrossRegionalPage() {
         ]),
       };
     });
-  }, [boundary.areaFull, boundary.areaShort, currentPoint, lang, scope, selectedYear]);
+  }, [boundary.areaFull, boundary.areaShort, currentPoint, lang, params.areaKm2, scope, selectedYear]);
 
   const filteredRows = useMemo(() => {
     const subset =
@@ -97,16 +139,18 @@ export function CrossRegionalPage() {
   }, [clusterFilter, liveRows, sortAsc, sortKey]);
 
   // NaN-safe column averages
+  const statsMsw = safeMean(filteredRows.map((r) => r.mswTonsPerDay));
+  const statsArea = safeMean(filteredRows.map((r) => r.areaKm2));
   const statsCollection = safeMean(filteredRows.map((r) => r.collectionPct));
-  const statsRecycling = safeMean(filteredRows.map((r) => r.recyclingPct));
-  const statsOpenBurn = safeMean(filteredRows.map((r) => r.openBurningPct));
+  const statsGhgDensity = safeMean(filteredRows.map((r) => r.ghgDensityTKm2Yr));
   const statsGhg = safeMean(filteredRows.map((r) => r.ghgKgCo2ePerTonne));
   const statsPm25 = safeMean(filteredRows.map((r) => r.annualPm25UgM3));
 
   const totalMissingCells =
+    statsMsw.missingCount +
+    statsArea.missingCount +
     statsCollection.missingCount +
-    statsRecycling.missingCount +
-    statsOpenBurn.missingCount +
+    statsGhgDensity.missingCount +
     statsGhg.missingCount +
     statsPm25.missingCount;
 
@@ -201,11 +245,11 @@ export function CrossRegionalPage() {
       {/* NaN-Safe Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 font-mono tabular-nums">
         {[
-          { label: t(['ຄ່າສະເລ່ຍການເກັບຂີ້ເຫຍື້ອ', 'Mean Collection', 'การเก็บขยะเฉลี่ย']), stat: statsCollection, suffix: '%', dec: 1 },
-          { label: t(['ຄ່າສະເລ່ຍການຣີໄຊເຄິນ', 'Mean Recycling', 'การรีไซเคิลเฉลี่ย']), stat: statsRecycling, suffix: '%', dec: 1 },
-          { label: t(['ຄ່າສະເລ່ຍການເຜົາກາງແຈ້ງ', 'Mean Open Burning', 'การเผากลางแจ้งเฉลี่ย']), stat: statsOpenBurn, suffix: '%', dec: 1 },
+          { label: t(['ປະລິມານຂີ້ເຫຍື້ອສະເລ່ຍ', 'Mean MSW (t/day)', 'ปริมาณขยะเฉลี่ย (t/วัน)']), stat: statsMsw, suffix: ' t/d', dec: 0 },
+          { label: t(['ພື້ນທີ່ເມືອງສະເລ່ຍ', 'Mean Area (km²)', 'พื้นที่เมืองเฉลี่ย (km²)']), stat: statsArea, suffix: ' km²', dec: 0 },
+          { label: t(['ຄວາມໜາແໜ້ນ GHG ສະເລ່ຍ', 'Mean GHG Density', 'ความหนาแน่น GHG เฉลี่ย']), stat: statsGhgDensity, suffix: ' t/km²', dec: 0 },
           { label: t(['ຄວາມເຂັ້ມ GHG ສະເລ່ຍ', 'Mean GHG Intensity', 'ความเข้ม GHG เฉลี่ย']), stat: statsGhg, suffix: ' kg/t', dec: 0 },
-          { label: t(['ΔPM₂.₅ ຈາກຂີ້ເຫຍື້ອສະເລ່ຍ', 'Mean Waste ΔPM₂.₅', 'ΔPM₂.₅ จากขยะเฉลี่ย']), stat: statsPm25, suffix: ' µg/m³', dec: 2 },
+          { label: t(['ΔPM₂.₅ ຈາກຂີ້ເຫຍື້ອສະເລ່ຍ', 'Mean Box ΔPM₂.₅', 'ΔPM₂.₅ กล่องอากาศเฉลี่ย']), stat: statsPm25, suffix: ' µg/m³', dec: 2 },
         ].map((item) => (
           <div key={item.label} className="rounded-lg border border-slate-200 bg-white p-3.5">
             <div className="font-sans text-[11px] text-slate-500">{item.label}</div>
@@ -226,22 +270,29 @@ export function CrossRegionalPage() {
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
               <tr>
                 {[
-                  { key: 'regionOrCity' as SortKey, label: t(['ເມືອງ / ພາກພື້ນ', 'City / Region', 'เมือง / ภูมิภาค']), align: 'left' },
-                  { key: 'mswKgPerCapitaDay' as SortKey, label: 'kg / cap·day', align: 'right' },
-                  { key: 'collectionPct' as SortKey, label: t(['ການເກັບຂີ້ເຫຍື້ອ %', 'Collection %', 'การเก็บขยะ %']), align: 'right' },
-                  { key: 'recyclingPct' as SortKey, label: t(['ການຣີໄຊເຄິນ %', 'Recycling %', 'การรีไซเคิล %']), align: 'right' },
-                  { key: 'openBurningPct' as SortKey, label: t(['ການເຜົາກາງແຈ້ງ %', 'Open Burn %', 'การเผากลางแจ้ง %']), align: 'right' },
-                  { key: 'ghgKgCo2ePerTonne' as SortKey, label: 'GHG (kg CO2e/t)', align: 'right' },
-                  { key: 'annualPm25UgM3' as SortKey, label: 'Waste ΔPM₂.₅ (µg/m³)', align: 'right' },
+                  { key: 'regionOrCity' as SortKey, label: t(['ເມືອງ / ພາກພື້ນ', 'City / Region', 'เมือง / ภูมิภาค']), align: 'left', title: undefined },
+                  { key: 'mswTonsPerDay' as SortKey, label: t(['ຂີ້ເຫຍື້ອ (t/ມື້)', 'MSW (t/day)', 'ขยะ (t/วัน)']), align: 'right', title: undefined },
+                  { key: 'areaKm2' as SortKey, label: t(['ພື້ນທີ່ (km²)', 'Area (km²)', 'พื้นที่ (km²)']), align: 'right', title: undefined },
+                  {
+                    key: 'collectionPct' as SortKey,
+                    label: t(['ການເກັບຂີ້ເຫຍື້ອ %', 'Collection %', 'การเก็บขยะ %']),
+                    align: 'right',
+                    title: collectionHeaderTooltip,
+                  },
+                  { key: 'ghgDensityTKm2Yr' as SortKey, label: 'GHG (t CO₂e/km²/yr)', align: 'right', title: undefined },
+                  { key: 'ghgKgCo2ePerTonne' as SortKey, label: 'GHG (kg CO₂e/t)', align: 'right', title: undefined },
+                  { key: 'annualPm25UgM3' as SortKey, label: 'Annual Box ΔPM₂.₅ (µg/m³)', align: 'right', title: undefined },
                 ].map((col) => (
                   <th
                     key={col.key}
+                    title={col.title}
                     className={`py-2.5 px-3 font-medium whitespace-nowrap ${
                       col.align === 'right' ? 'text-right' : 'text-left'
                     }`}
                   >
                     <button
                       type="button"
+                      title={col.title}
                       onClick={() => toggleSort(col.key)}
                       className={`inline-flex items-center gap-1 hover:text-slate-900 ${
                         sortKey === col.key ? 'text-slate-900 font-semibold' : ''
@@ -289,20 +340,29 @@ export function CrossRegionalPage() {
                         {clusters[row.cluster] ? t(clusters[row.cluster]) : row.cluster} · {row.incomeGroup}
                       </div>
                     </td>
-                    {renderCell(row.mswKgPerCapitaDay, 2)}
+                    {renderCell(row.mswTonsPerDay, 0)}
+                    {renderCell(row.areaKm2, 0)}
                     {renderCell(row.collectionPct, 1, '%')}
-                    {renderCell(row.recyclingPct, 1, '%')}
-                    {renderCell(row.openBurningPct, 1, '%')}
+                    {renderCell(row.ghgDensityTKm2Yr, 1)}
                     {renderCell(row.ghgKgCo2ePerTonne, 0)}
                     {renderCell(row.annualPm25UgM3, 2)}
-                    <td className="py-2.5 px-3 text-[11px] text-slate-500 min-w-[200px]">
-                      {row.dataNote}
+                    <td className="py-2.5 px-3 text-[11px] text-slate-500 min-w-[220px]">
+                      <div>{row.dataNote}</div>
+                      {row.routingNote && (
+                        <div className="mt-1 font-mono text-[10px] text-[#0D7A5F]">{row.routingNote}</div>
+                      )}
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+        </div>
+        <div className="border-t border-slate-100 bg-slate-50 px-4 py-2.5 text-[11px] leading-relaxed text-slate-600">
+          <span className="font-semibold text-slate-700">
+            {t(['ໝາຍເຫດ Collection %:', 'Note on Collection %:', 'หมายเหตุ Collection %:'])}
+          </span>{' '}
+          {collectionHeaderTooltip}
         </div>
       </div>
     </div>

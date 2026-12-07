@@ -190,6 +190,10 @@ export interface SimulationContextValue {
   setInspectorMode: React.Dispatch<React.SetStateAction<InspectorMode>>;
   commandModalOpen: boolean;
   setCommandModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  policyLabPresentationMode: boolean;
+  setPolicyLabPresentationMode: React.Dispatch<React.SetStateAction<boolean>>;
+  policyLabDarkMode: boolean;
+  setPolicyLabDarkMode: React.Dispatch<React.SetStateAction<boolean>>;
   // Simulation inputs
   scope: ScopeId;
   setScope: (scope: ScopeId) => void;
@@ -265,6 +269,8 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [inspectorMode, setInspectorMode] = useState<InspectorMode>('presets');
   const [commandModalOpen, setCommandModalOpen] = useState(false);
+  const [policyLabPresentationMode, setPolicyLabPresentationMode] = useState(false);
+  const [policyLabDarkMode, setPolicyLabDarkMode] = useState(false);
 
   const [scope, setScope] = useState<ScopeId>(initialHash.scope);
   const [presetId, setPresetId] = useState<PresetId>(initialHash.presetId);
@@ -557,6 +563,10 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
     setInspectorMode,
     commandModalOpen,
     setCommandModalOpen,
+    policyLabPresentationMode,
+    setPolicyLabPresentationMode,
+    policyLabDarkMode,
+    setPolicyLabDarkMode,
     scope,
     setScope,
     presetId,

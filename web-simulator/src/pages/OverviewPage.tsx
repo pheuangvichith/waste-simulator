@@ -109,9 +109,9 @@ export function OverviewPage() {
         </div>
       </div>
 
-      {/* Compact 1-Row Scenario Selector Strip (~65px height) */}
+      {/* Compact 1-Row Scenario Selector Strip */}
       <section aria-label="Policy scenario selector">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-2.5">
           {PRESET_LIST.map((preset) => {
             const pRun = allPresetRuns[preset.id];
             const pEnd = pRun.series[pRun.series.length - 1];

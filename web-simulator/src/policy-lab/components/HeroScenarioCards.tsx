@@ -59,7 +59,7 @@ export function HeroScenarioCards({
   const order: ScenarioId[] = ['bau', 'mcf_trap', 'integrated', 'custom'];
 
   return (
-    <section aria-label="Policy Scenarios">
+    <section aria-label="Policy Scenarios" className="scroll-mt-24">
       <div className="flex sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-3 overflow-x-auto pb-1 sm:pb-0 snap-x snap-mandatory">
         {order.map((id) => {
           const isActive = activeScenario === id;
@@ -99,15 +99,15 @@ export function HeroScenarioCards({
               />
 
               <div className="space-y-1.5 pt-0.5">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
                   <span
                     className={cn(
-                      'inline-flex items-center gap-1.5 text-xs font-semibold tracking-tight',
+                      'inline-flex min-w-0 items-start gap-1.5 text-xs font-semibold leading-snug tracking-tight',
                       meta.labelColor
                     )}
                   >
                     <Icon className="w-3.5 h-3.5 shrink-0" />
-                    <span>{copy.badge}</span>
+                    <span className="min-w-0 wrap-break-word">{copy.badge}</span>
                   </span>
                   <span className="font-mono tabular-nums text-xs font-semibold text-slate-600 dark:text-slate-300">
                     {deltaStr}
@@ -117,18 +117,18 @@ export function HeroScenarioCards({
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-50 leading-snug">
                   {copy.title}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-2">
+                <p className="text-xs text-slate-500 dark:text-slate-300 leading-relaxed line-clamp-2">
                   {copy.subtitle}
                 </p>
               </div>
 
-              <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-baseline justify-between gap-2 text-xs">
-                <span className="text-slate-600 dark:text-slate-400 truncate font-medium">
+              <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-xs">
+                <span className="text-slate-600 dark:text-slate-300 font-medium">
                   {overflowSummary}
                 </span>
                 <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0">
                   {res.year15Ghg.toFixed(2)}
-                  <span className="text-[10px] font-normal text-slate-400 ml-1">GHG</span>
+                  <span className="text-[10px] font-normal text-slate-500 dark:text-slate-300 ml-1">GHG</span>
                 </span>
               </div>
             </button>

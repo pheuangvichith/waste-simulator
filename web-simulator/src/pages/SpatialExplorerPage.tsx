@@ -703,17 +703,17 @@ export function SpatialExplorerPage() {
                           key={pin.id}
                           type="button"
                           onClick={() => setSelectedPinId(pin.id)}
-                          className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors ${
+                          className={`flex w-full items-start justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors ${
                             isSel
                               ? 'bg-slate-100 font-semibold text-slate-900'
                               : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                           }`}
                         >
-                          <span className="flex items-center gap-1.5 min-w-0">
-                            <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: st.color }} />
-                            <span className="truncate">{pin.shortLabel}</span>
+                          <span className="flex items-start gap-1.5 min-w-0">
+                            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: st.color }} />
+                            <span className="whitespace-normal leading-snug text-left">{pin.shortLabel}</span>
                           </span>
-                          <span className="font-mono text-[11px] text-slate-500 tabular-nums shrink-0">
+                          <span className="font-mono text-[11px] text-slate-500 tabular-nums shrink-0 whitespace-nowrap">
                             {st.primaryMetric}
                           </span>
                         </button>
@@ -726,10 +726,10 @@ export function SpatialExplorerPage() {
               <button
                 type="button"
                 onClick={() => navigate(activePinStatus.deepRoute)}
-                className="flex w-full items-center justify-center gap-2 rounded-md bg-[#0D7A5F] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B6650] transition-colors whitespace-nowrap"
+                className="flex w-full items-center justify-center gap-2 rounded-md bg-[#0D7A5F] px-3 py-2 text-center text-xs font-medium text-white hover:bg-[#0B6650] transition-colors whitespace-normal leading-snug"
               >
                 <LocateFixed className="h-3.5 w-3.5 shrink-0" />
-                {activePinStatus.deepLabel}
+                <span>{activePinStatus.deepLabel}</span>
               </button>
             </>
           ) : (
@@ -786,15 +786,15 @@ export function SpatialExplorerPage() {
                       key={c.id}
                       type="button"
                       onClick={() => setSelectedClusterId(c.id)}
-                      className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${
+                      className={`flex w-full items-start justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${
                         c.id === activeCluster.id
                           ? 'bg-slate-100 font-semibold text-slate-900'
                           : 'text-slate-600 hover:bg-slate-50'
                       }`}
                     >
-                      <span className="truncate">{c.name}</span>
-                      <span className="font-mono text-[11px] text-slate-500 tabular-nums shrink-0 ml-2">
-                        {c.medianSolidGhgDensity.toFixed(1)} t/km²
+                      <span className="whitespace-normal leading-snug text-left">{c.name}</span>
+                      <span className="font-mono text-[11px] text-slate-500 tabular-nums shrink-0 whitespace-nowrap ml-2">
+                        {c.medianSolidGhgDensity.toFixed(1)} t/km²·yr
                       </span>
                     </button>
                   ))}

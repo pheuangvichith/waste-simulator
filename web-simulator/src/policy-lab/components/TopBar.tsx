@@ -47,7 +47,7 @@ export function TopBar({
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
-        <div className="max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-6 h-14 lg:h-16 flex items-center justify-between gap-2">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-6 py-2 min-h-14 lg:min-h-16 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {/* Left: Brand Wordmark + Model Version Switch */}
           <div className="flex items-center gap-2 min-w-0 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
@@ -58,7 +58,7 @@ export function TopBar({
                 <h1 className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 dark:text-slate-50 truncate max-w-[116px] sm:max-w-[200px] 2xl:max-w-none">
                   {t.appTitle}
                 </h1>
-                <div className="hidden xl:flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="hidden xl:flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-300">
                   <span>{t.sicTag}</span>
                 </div>
               </div>
@@ -86,14 +86,16 @@ export function TopBar({
           {presentationMode ? (
             <div
               aria-label="Active spatial scope and calibration"
-              className="hidden sm:inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 max-w-[460px] truncate"
+              className="order-last xl:order-none inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-300"
             >
-              <span className="truncate">{scopePillText}</span>
-              <span className="text-slate-300 dark:text-slate-600">·</span>
-              <span className="font-mono shrink-0">{calibrationLabel}</span>
+              <span className="min-w-0 wrap-break-word">{scopePillText}</span>
+              <span className="inline-flex items-center gap-2 font-mono whitespace-nowrap">
+                <span aria-hidden="true">·</span>
+                {calibrationLabel}
+              </span>
             </div>
           ) : (
-            <div className="hidden xl:flex items-center gap-2 min-w-0">
+            <div className="hidden xl:flex max-w-full shrink-0 flex-wrap items-center gap-2">
               {/* Calibration Segmented Switch */}
               <div
                 role="group"
@@ -108,7 +110,7 @@ export function TopBar({
                     'px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer',
                     calibration === 'field_2024'
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-50 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-200'
                   )}
                 >
                   {t.calField2024}
@@ -121,7 +123,7 @@ export function TopBar({
                     'px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer',
                     calibration === 'wb_2015'
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-50 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-200'
                   )}
                 >
                   {t.calWb2015}
@@ -142,7 +144,7 @@ export function TopBar({
                     'px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer',
                     spatialScope === 'prefecture'
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-50 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-200'
                   )}
                 >
                   {t.scopePrefecture}
@@ -155,7 +157,7 @@ export function TopBar({
                     'px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer',
                     spatialScope === 'urban_core'
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-50 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-200'
                   )}
                 >
                   {t.scopeUrbanCore}
@@ -165,7 +167,7 @@ export function TopBar({
           )}
 
           {/* Right: Utility Controls (Dark Mode, Presentation Mode, Export) */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="ml-auto flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={onToggleDarkMode}
@@ -179,10 +181,11 @@ export function TopBar({
             <button
               type="button"
               onClick={onTogglePresentationMode}
+              aria-label={presentationMode ? t.exitPresentation : t.presentationMode}
               aria-pressed={presentationMode}
               title="Shortcut: P"
               className={cn(
-                'hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer',
+                'inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer',
                 presentationMode
                   ? 'border-blue-600 bg-blue-600 text-white hover:bg-blue-700'
                   : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
@@ -193,7 +196,7 @@ export function TopBar({
               ) : (
                 <Maximize2 className="w-3.5 h-3.5" />
               )}
-              <span>{presentationMode ? t.exitPresentation : t.presentationMode}</span>
+              <span className="hidden sm:inline">{presentationMode ? t.exitPresentation : t.presentationMode}</span>
             </button>
 
             <button
@@ -220,7 +223,7 @@ export function TopBar({
                 'px-2 py-0.5 rounded font-medium whitespace-nowrap cursor-pointer',
                 calibration === 'field_2024'
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
+                  : 'text-slate-600 dark:text-slate-300'
               )}
             >
               Field 2024
@@ -232,7 +235,7 @@ export function TopBar({
                 'px-2 py-0.5 rounded font-medium whitespace-nowrap cursor-pointer',
                 calibration === 'wb_2015'
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
+                  : 'text-slate-600 dark:text-slate-300'
               )}
             >
               WB 2015
@@ -246,7 +249,7 @@ export function TopBar({
                 'px-2 py-0.5 rounded font-medium whitespace-nowrap cursor-pointer',
                 spatialScope === 'prefecture'
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
+                  : 'text-slate-600 dark:text-slate-300'
               )}
             >
               3,920 km²
@@ -258,7 +261,7 @@ export function TopBar({
                 'px-2 py-0.5 rounded font-medium whitespace-nowrap cursor-pointer',
                 spatialScope === 'urban_core'
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
+                  : 'text-slate-600 dark:text-slate-300'
               )}
             >
               Urban 348 km²

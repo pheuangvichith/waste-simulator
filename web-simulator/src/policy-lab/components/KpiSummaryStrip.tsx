@@ -30,12 +30,23 @@ export function KpiSummaryStrip({
       : 1;
   const fillPct = Math.round(filledFraction * 100);
 
+  // BAU has no expansion and uses the same spatial allocation as the active scenario.
+  const baseCapacityMt = bau.totalCapacityMt;
+  const expansionCapacityMt = active.totalCapacityMt - baseCapacityMt;
   const avoidedPositive = active.cumulativeGhgAvoidedTCo2e >= 0;
+  const ghgTonnes = Math.abs(active.cumulativeGhgAvoidedTCo2e);
+  const exactGhg = ghgTonnes.toLocaleString();
+  const compactGhg = ghgTonnes >= 1_000_000
+    ? `${(ghgTonnes / 1_000_000).toFixed(2)} Mt`
+    : ghgTonnes >= 1_000
+      ? `${(ghgTonnes / 1_000).toFixed(0)} kt`
+      : null;
+  const ghgLabel = avoidedPositive ? t.kpis.ghgAvoided : t.kpis.ghgIncreased;
 
   return (
     <section
       aria-label="Key Policy Indicators"
-      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
+      className="scroll-mt-24 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
     >
       {/* KPI 1: Year-15 GHG Intensity */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-2 relative">
@@ -59,8 +70,8 @@ export function KpiSummaryStrip({
           <span
             data-testid="kpi-yr15-ghg"
             className={cn(
-              'font-mono tabular-nums font-bold tracking-tight text-slate-900 dark:text-slate-50',
-              presentationMode ? 'text-3xl' : 'text-2xl sm:text-[28px]'
+              'font-mono tabular-nums text-xl sm:text-2xl leading-tight font-bold tracking-tight text-slate-900 dark:text-slate-50',
+              presentationMode && '2xl:text-3xl'
             )}
           >
             {active.year15Ghg.toFixed(2)}
@@ -70,7 +81,7 @@ export function KpiSummaryStrip({
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-1 text-xs">
           <span
             className={cn(
               'font-mono tabular-nums font-semibold',
@@ -85,7 +96,7 @@ export function KpiSummaryStrip({
               ? `BAU (${bau.year15Ghg.toFixed(2)})`
               : `${deltaPct > 0 ? '+' : ''}${deltaPct.toFixed(1)}% ${t.kpis.vsBau}`}
           </span>
-          <span className="font-mono tabular-nums text-[11px] text-slate-400 dark:text-slate-500">
+          <span className="font-mono tabular-nums text-[11px] text-slate-500 dark:text-slate-300">
             95% PI [{active.year15GhgLower95.toFixed(0)}–{active.year15GhgUpper95.toFixed(0)}]
           </span>
         </div>
@@ -105,13 +116,16 @@ export function KpiSummaryStrip({
 
       {/* KPI 2: KM32 Landfill Countdown + Horizontal Tank Gauge */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="space-y-1">
+          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t.kpis.km32Title}
-          </span>
-          <span className="font-mono tabular-nums text-[11px] text-slate-400 dark:text-slate-500">
-            {active.totalCapacityMt.toFixed(2)} Mt {t.kpis.km32CapacityLabel}
-          </span>
+          </div>
+          <div className="font-mono tabular-nums text-[11px] text-slate-500 dark:text-slate-300">
+            {t.kpis.km32CapacityLabel}{' '}
+            {expansionCapacityMt > 0
+              ? `${active.totalCapacityMt.toFixed(2)} Mt (${baseCapacityMt.toFixed(2)} base + ${expansionCapacityMt.toFixed(2)} Phase-2)`
+              : `${baseCapacityMt.toFixed(2)} Mt base`}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -123,8 +137,7 @@ export function KpiSummaryStrip({
           <span
             data-testid="kpi-km32-status"
             className={cn(
-              'font-mono tabular-nums font-bold tracking-tight',
-              presentationMode ? 'text-2xl' : 'text-xl sm:text-2xl',
+              'min-w-0 wrap-break-word font-mono tabular-nums text-xl sm:text-2xl leading-tight font-bold tracking-tight',
               active.overflowYear === null
                 ? 'text-emerald-700 dark:text-emerald-400'
                 : 'text-red-700 dark:text-red-400'
@@ -156,7 +169,7 @@ export function KpiSummaryStrip({
               style={{ width: `${fillPct}%` }}
             />
           </div>
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 text-[11px] text-slate-500 dark:text-slate-400">
             <span>{t.kpis.cumulativeOverflow}</span>
             <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">
               {active.cumulativeOverflowMt.toFixed(2)} Mt
@@ -174,9 +187,10 @@ export function KpiSummaryStrip({
         <div className="flex items-baseline gap-1.5 flex-wrap">
           <span
             data-testid="kpi-cumulative-ghg"
+            title={`${avoidedPositive ? '' : '+'}${exactGhg} ${ghgLabel}`}
             className={cn(
-              'font-mono tabular-nums font-bold tracking-tight',
-              presentationMode ? 'text-3xl' : 'text-2xl sm:text-[26px]',
+              'font-mono tabular-nums text-xl sm:text-2xl leading-tight font-bold tracking-tight',
+              presentationMode && '2xl:text-3xl',
               active.cumulativeGhgAvoidedTCo2e > 0
                 ? 'text-emerald-700 dark:text-emerald-400'
                 : active.cumulativeGhgAvoidedTCo2e < 0
@@ -184,42 +198,40 @@ export function KpiSummaryStrip({
                   : 'text-slate-900 dark:text-slate-50'
             )}
           >
-            {active.scenarioId === 'bau'
-              ? '0'
-              : `${avoidedPositive ? '-' : '+'}${Math.abs(active.cumulativeGhgAvoidedTCo2e).toLocaleString()}`}
+            {avoidedPositive ? '' : '+'}{compactGhg ?? exactGhg}
           </span>
           <span className="text-[11px] text-slate-500 dark:text-slate-400">
-            {avoidedPositive ? t.kpis.ghgAvoided : t.kpis.ghgIncreased}
+            {compactGhg ? ghgLabel.replace(/^t /, '') : ghgLabel}
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-slate-500 dark:text-slate-400">
-          <span className="font-mono tabular-nums font-medium text-slate-700 dark:text-slate-300 truncate">
+        <div className="flex flex-col gap-1 pt-1 text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="font-mono tabular-nums font-medium text-slate-700 dark:text-slate-300">
             {active.scenarioId === 'bau'
               ? 'Reference trajectory'
               : `≈ ${Math.abs(active.carsEquivalentPerYear).toLocaleString()} ${t.kpis.carsEquivalent} (${t.kpis.epaCarNote})`}
           </span>
           {active.cumulativeUncollectedAvoidedMt > 0 && (
-            <span className="font-mono tabular-nums whitespace-nowrap shrink-0 text-emerald-700 dark:text-emerald-400">
-              -{active.cumulativeUncollectedAvoidedMt.toFixed(2)} Mt
+            <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+              {active.cumulativeUncollectedAvoidedMt.toFixed(2)} Mt uncollected MSW avoided
             </span>
           )}
         </div>
       </div>
 
-      {/* KPI 4: Air Quality Screening (PM2.5) — 2 Strict Lines */}
+      {/* KPI 4: Air Quality Screening (PM2.5) */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-2">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t.kpis.pm25Title}
           </span>
-          <span className="text-[10px] font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap shrink-0">
+          <span className="text-[10px] font-medium text-amber-700 dark:text-amber-400">
             {t.kpis.screeningOnly}
           </span>
         </div>
 
         {/* Line 1: Emission Loading */}
-        <div className="flex items-baseline justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-b border-slate-100 dark:border-slate-800 pb-2">
           <div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400">
               {t.kpis.emissionLoading}
@@ -229,7 +241,7 @@ export function KpiSummaryStrip({
             </div>
           </div>
           <div className="text-right shrink-0">
-            <span className="font-mono tabular-nums text-lg font-bold text-slate-900 dark:text-slate-50">
+            <span className="font-mono tabular-nums text-xl sm:text-2xl leading-tight font-bold text-slate-900 dark:text-slate-50">
               {active.year15Pm25Loading.toFixed(1)}
             </span>
             <span className="text-[10px] font-mono text-slate-400 ml-1">kg/km²/yr</span>
@@ -237,7 +249,7 @@ export function KpiSummaryStrip({
         </div>
 
         {/* Line 2: Box Model Delta C (Dry-Season Peak + Annual Harmonic) */}
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
           <div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400">
               {t.kpis.boxModelConc} · {t.kpis.drySeasonPeakLabel}
@@ -247,7 +259,7 @@ export function KpiSummaryStrip({
             </div>
           </div>
           <div className="text-right shrink-0">
-            <span className="font-mono tabular-nums text-lg font-bold text-slate-900 dark:text-slate-50">
+            <span className="font-mono tabular-nums text-xl sm:text-2xl leading-tight font-bold text-slate-900 dark:text-slate-50">
               {active.year15BoxDryPeakDeltaC.toFixed(2)}
             </span>
             <span className="text-[10px] font-mono text-slate-400 ml-1">µg/m³</span>

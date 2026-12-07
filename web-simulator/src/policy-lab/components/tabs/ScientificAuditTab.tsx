@@ -234,6 +234,14 @@ const sde = modelArtifacts.entropy_and_stochastic_analysis;
 const { summary: validation } = v2Bundle.validation_126;
 const triangulation = v2Bundle.triangulation_lao;
 const asset = triangulation.vientiane_asset_46013692;
+const v2AreaKm2 = v2Bundle.city_presets.vientiane_prefecture_field_2024.area_km2;
+const v2PiScenarios = [
+  ['bau_km32_overflow', 'BAU (KM32 Overflow)'],
+  ['pwmp_sanitary_no_lfg_trap', 'PWMP Sanitary (No LFG · MCF Trap)'],
+  ['pwmp_sanitary_with_lfg', 'PWMP Sanitary + 50% LFG'],
+  ['integrated_policy_action', 'Integrated Policy Action'],
+  ['integrated_zero_overflow', 'Integrated Zero-Overflow'],
+] as const;
 const densityUnit = 't CO₂e/km²/yr';
 
 const panelClass = 'min-w-0 space-y-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900';
@@ -267,7 +275,16 @@ export function ResearchValidationTables({ lang }: { lang: Language }) {
   const yearOptions = sde.sde_scenarios.mid.annual_quantiles.map((point) => point.year);
   const cvTitle = t(['ປຽບທຽບ 4 ໂມເດລ', 'Four-model comparison', 'เปรียบเทียบ 4 โมเดล']);
   const ridgeTitle = t(['ຄວາມສຳຄັນຂອງຕົວແປ Ridge', 'Ridge feature importance', 'ความสำคัญของตัวแปร Ridge']);
-  const intervalTitle = t(['ຊ່ວງຄວາມບໍ່ແນ່ນອນ GHG', 'GHG uncertainty intervals', 'ช่วงความไม่แน่นอนของ GHG']);
+  const v2PiTitle = t([
+    'v2.2.0 ໂມເດລຟີຊິກ IPCC 90% PI (Field 2024 · 1,167 t/d)',
+    'v2.2.0 IPCC Dynamic Model 90% PI (Field 2024 · 1,167 t/d)',
+    'v2.2.0 โมเดลฟิสิกส์ IPCC 90% PI (Field 2024 · 1,167 t/วัน)',
+  ]);
+  const intervalTitle = t([
+    'Legacy v1.7 ຊ່ວງຄວາມບໍ່ແນ່ນອນ Ridge ເຊີງປະຈັກ (WB 2015 · 637 t/d)',
+    'Legacy v1.7 Empirical Ridge Intervals (WB 2015 · 637 t/d)',
+    'Legacy v1.7 ช่วงความไม่แน่นอน Ridge เชิงประจักษ์ (WB 2015 · 637 t/วัน)',
+  ]);
   const bootstrapLabel = t(['ຊ່ວງຄວາມເຊື່ອໝັ້ນ Bootstrap 95% (P02.5–P97.5)', 'Bootstrap 95% CI (P02.5–P97.5)', 'ช่วงความเชื่อมั่น Bootstrap 95% (P02.5–P97.5)']);
   const monteCarloLabel = t(['Monte Carlo P05–P95 (ຊ່ວງກາງ 90%)', 'Monte Carlo P05–P95 (90% central interval)', 'Monte Carlo P05–P95 (ช่วงกลาง 90%)']);
   const prefectureLabel = t(['ນະຄອນຫຼວງວຽງຈັນ', 'Vientiane Prefecture', 'นครหลวงเวียงจันทน์']);
@@ -322,6 +339,50 @@ export function ResearchValidationTables({ lang }: { lang: Language }) {
             </tr>
           ))}
         </AuditTable>
+      </section>
+      <section className={panelClass} aria-label={v2PiTitle}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className={headingClass}>{v2PiTitle}</h3>
+          <span className="font-mono text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">
+            {t(['ປີທີ 15 · ນະຄອນຫຼວງ (3,920 km²)', 'Year-15 · Vientiane Prefecture (3,920 km²)', 'ปีที่ 15 · เวียงจันทน์ (3,920 km²)'])}
+          </span>
+        </div>
+        <AuditTable
+          label={v2PiTitle}
+          columns={[
+            t(['ສະຖານະການ v2.2.0', 'v2.2.0 Scenario', 'ฉากทัศน์ v2.2.0']),
+            t(['ຄ່າກາງ ປີ 15 (kt CO₂e/yr)', 'Yr-15 Median (kt CO₂e/yr)', 'มัธยฐานปี 15 (kt CO₂e/yr)']),
+            '90% PI P05–P95 (kt CO₂e/yr)',
+            t([`ຄ່າກາງ ປີ 15 (${densityUnit})`, `Yr-15 Median (${densityUnit})`, `มัธยฐานปี 15 (${densityUnit})`]),
+            `90% PI P05–P95 (${densityUnit})`,
+          ]}
+        >
+          {v2PiScenarios.map(([key, label]) => {
+            const sc = v2Bundle.precomputed_vientiane[key];
+            const st = sc.stochastic;
+            const toKt = (density: number) => (density * v2AreaKm2) / 1000;
+            return (
+              <tr key={key}>
+                <th scope="row" className={rowHeadingClass}>{label}</th>
+                <td className={`${cellClass} whitespace-nowrap`}>{number.format(Number(toKt(st.yr15_ghg_density_p50).toFixed(1)))}</td>
+                <td className={`${cellClass} whitespace-nowrap`}>
+                  {interval(Number(toKt(st.yr15_ghg_density_p05).toFixed(1)), Number(toKt(st.yr15_ghg_density_p95).toFixed(1)))}
+                </td>
+                <td className={`${cellClass} whitespace-nowrap`}>{format(Number(st.yr15_ghg_density_p50.toFixed(2)))}</td>
+                <td className={`${cellClass} whitespace-nowrap`}>
+                  {interval(Number(st.yr15_ghg_density_p05.toFixed(2)), Number(st.yr15_ghg_density_p95.toFixed(2)))}
+                </td>
+              </tr>
+            );
+          })}
+        </AuditTable>
+        <p className={noteClass}>
+          {t([
+            `ຊ່ວງ 90% PI (P05–P95) ຈາກການຈຳລອງ Monte Carlo 150 ເສັ້ນທາງຂອງໂມເດລຟີຊິກປິດວົງຈອນ v2.2.0 (Vientiane Field 2024, 1,167 t/d).`,
+            `90% central prediction intervals (P05–P95) across 150 Monte Carlo paths from the primary v2.2.0 closed-loop IPCC Tier-2 dynamic model (Vientiane Field 2024, 1,167 t/d).`,
+            `ช่วงความเชื่อมั่นทำนาย 90% (P05–P95) จากเส้นทาง Monte Carlo 150 เส้นทางของแบบจำลองฟิสิกส์ปิดวงจรหลัก v2.2.0 (Vientiane Field 2024, 1,167 t/วัน)`,
+          ])}
+        </p>
       </section>
       <section className={panelClass} aria-label={intervalTitle}>
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -368,14 +368,26 @@ export function InspectorDrawer() {
         {inspectorMode === 'presets' ? (
           <section aria-label="Calibrated Python-artifact presets" className="space-y-2.5">
             <div className="flex items-baseline justify-between">
-              <h3 className="text-xs font-semibold text-slate-800">Calibrated Policy Presets</h3>
-              <span className="text-[11px] text-slate-500">Python artifacts</span>
+              <h3 className="text-xs font-semibold text-slate-800">
+                {scope === 'global' ? 'Global Policy Scenarios' : 'Calibrated Policy Presets'}
+              </h3>
+              <span className="text-[11px] text-slate-500">
+                {scope === 'global' ? '112-country mean' : 'Python artifacts'}
+              </span>
             </div>
             <div className="space-y-2">
               {PRESET_LIST.map((preset) => {
                 const isSelected = presetId === preset.id;
                 const pRun = allPresetRuns[preset.id];
                 const end2040 = pRun.series[pRun.series.length - 1];
+                const globalTaglineMap: Record<string, string> = {
+                  bau: 'Global 112-country non-microstate baseline (~2.24 Gt/yr MSW, ~78% collection, ~17% recycling, ~12% open burn).',
+                  moderate: 'Global sanitary landfill expansion (≥84% collection, deep anaerobic cells) without LFG capture — triggers MCF Trap.',
+                  pwmp_lfg: 'Global sanitary landfill expansion with 50% LFG capture and reduced uncollected open burning.',
+                  circular: 'Global integrated circular package (90% collection, 40% bio diversion, 12% uncollected burn, 55% LFG).',
+                  max_diversion: 'Global zero-overflow diversion (94% collection, 55% bio, 25% WtE, 65% LFG, expanded engineered void).',
+                };
+                const description = scope === 'global' ? (globalTaglineMap[preset.id] ?? preset.tagline) : preset.tagline;
                 return (
                   <button
                     key={preset.id}
@@ -400,7 +412,7 @@ export function InspectorDrawer() {
                       </span>
                     </div>
                     <p className="mt-1 text-[11px] text-slate-600 leading-relaxed">
-                      {preset.tagline}
+                      {description}
                     </p>
                     <div className="mt-2 flex items-center gap-2 text-[10px] font-mono text-slate-500 tabular-nums">
                       <span>
@@ -463,7 +475,12 @@ export function InspectorDrawer() {
             </div>
 
             {/* Area & Hypothetical Baseline Inputs */}
-            {scope === 'vientiane' && (
+            {scope === 'global' ? (
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600 leading-relaxed">
+                <strong className="text-slate-900 block mb-0.5">Global 112-Country Weighted Baseline</strong>
+                Active scope uses global non-microstate averages (~2.24 Gt/yr MSW, 77.8% formal collection, 16.7% recycling, 12.4% open burning, 1.63%/yr growth). Switch to Vientiane in the top bar to edit city area or KM32 void.
+              </div>
+            ) : (
               <fieldset className="space-y-2.5">
                 <legend className="text-xs font-semibold text-slate-900 pb-1 border-b border-slate-200 w-full">
                   Area Baseline &amp; Population Density
@@ -474,7 +491,7 @@ export function InspectorDrawer() {
                     [
                       { id: 'prefecture', label: '3,920 km²' },
                       { id: 'urban_core', label: '348 km²' },
-                      { id: 'wb2025', label: 'WB 1,065 t/d' },
+                      { id: 'wb2025', label: 'WB PWMP 2025' },
                     ] as const
                   ).map((item) => {
                     const b = VIENTIANE_SPATIAL_BASELINES[item.id];
@@ -636,8 +653,8 @@ export function InspectorDrawer() {
 
               <QuantityStepper
                 id="input-expansion-kt"
-                label="KM32 Phase-2 Capacity Added"
-                unit="kt"
+                label={scope === 'vientiane' ? 'KM32 Phase-2 Capacity Added' : 'Engineered Cell Expansion Added'}
+                unit={scope === 'vientiane' ? 'kt' : 'kt (scaled)'}
                 value={expansionKt}
                 min={0}
                 max={Math.round(params.initialCapacityKt * 2.5)}

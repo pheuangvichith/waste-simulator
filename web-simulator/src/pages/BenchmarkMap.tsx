@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Focus, Minus, Plus } from "lucide-react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { WORLD_LAND_FEATURES, projectWorld, ringsToSvgPath } from "../geo/geoData";
 import { offlineDarkStyle } from "./benchmark-basemap.ts";
 
 type Lang = "lo" | "en" | "th";
@@ -30,6 +31,8 @@ export type BenchmarkMapProps = {
 
 const cityPadding = { top: 80, right: 40, bottom: 34, left: 40 };
 const darkStyle = "https://tiles.openfreemap.org/styles/dark";
+const SVG_WIDTH = 960;
+const SVG_HEIGHT = 460;
 
 export default function BenchmarkMap({ markers, selectedId, setSelected, lang, loadingLabel, unavailableLabel, mapLabel, readout }: BenchmarkMapProps) {
   const container = useRef<HTMLDivElement>(null);
@@ -41,6 +44,14 @@ export default function BenchmarkMap({ markers, selectedId, setSelected, lang, l
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
   const selected = markers.find(({ id }) => id === selectedId);
   const t = ([lo, en, th]: readonly [string, string, string]) => ({ lo, en, th })[lang];
+  const worldPaths = useMemo(
+    () =>
+      WORLD_LAND_FEATURES.map((feature) => ({
+        id: feature.id,
+        d: ringsToSvgPath(feature.rings, (lon, lat) => projectWorld(lon, lat, SVG_WIDTH, SVG_HEIGHT)),
+      })),
+    [],
+  );
 
   useEffect(() => {
     if (!container.current) return;
@@ -177,9 +188,133 @@ export default function BenchmarkMap({ markers, selectedId, setSelected, lang, l
     mapRef.current?.getCanvas().setAttribute("aria-label", mapLabel);
   }, [mapLabel, status]);
 
-  return <div className={`benchmark-map-stage${status === "unavailable" ? " benchmark-map-stage--unavailable" : ""}`}>
+  if (status === "unavailable") {
+    const orderedMarkers = [...markers].sort(
+      (a, b) => Number(a.id === selectedId) - Number(b.id === selectedId),
+    );
+    return (
+      <div className="benchmark-map-stage !p-0">
+        <svg
+          viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label={mapLabel}
+          className="block h-full w-full min-h-[360px] bg-[#071322]"
+        >
+          <title>{mapLabel}</title>
+          {[-60, -30, 0, 30, 60].map((lat) => {
+            const [, y] = projectWorld(0, lat, SVG_WIDTH, SVG_HEIGHT);
+            return (
+              <line
+                key={`lat-${lat}`}
+                x1={0}
+                x2={SVG_WIDTH}
+                y1={y}
+                y2={y}
+                stroke="rgba(148, 163, 184, 0.12)"
+                strokeWidth={1}
+                strokeDasharray="2 4"
+              />
+            );
+          })}
+          {[-120, -60, 0, 60, 120].map((lon) => {
+            const [x] = projectWorld(lon, 0, SVG_WIDTH, SVG_HEIGHT);
+            return (
+              <line
+                key={`lon-${lon}`}
+                x1={x}
+                x2={x}
+                y1={0}
+                y2={SVG_HEIGHT}
+                stroke="rgba(148, 163, 184, 0.12)"
+                strokeWidth={1}
+                strokeDasharray="2 4"
+              />
+            );
+          })}
+          {worldPaths.map((land) => (
+            <path
+              key={land.id}
+              d={land.d}
+              fill="#102842"
+              stroke="rgba(148, 163, 184, 0.28)"
+              strokeWidth={0.9}
+            />
+          ))}
+          {orderedMarkers.map((marker) => {
+            const [cx, cy] = projectWorld(marker.lon, marker.lat, SVG_WIDTH, SVG_HEIGHT);
+            const isSelected = marker.id === selectedId;
+            const radius = Math.max(3.8, marker.size * 0.48);
+            const label = `${marker.label}, ${marker.value}`;
+            return (
+              <g
+                key={marker.id}
+                role="button"
+                tabIndex={0}
+                aria-label={label}
+                aria-pressed={isSelected}
+                className="cursor-pointer"
+                onClick={() => setSelected(marker.id)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setSelected(marker.id);
+                  }
+                }}
+              >
+                <title>{label}</title>
+                {isSelected && (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={radius + 5}
+                    fill="none"
+                    stroke="#def8f2"
+                    strokeWidth={2}
+                  />
+                )}
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={isSelected ? radius + 1.5 : radius}
+                  fill={marker.glyph ? "#0d1b2a" : marker.color}
+                  fillOpacity={isSelected ? 1 : 0.9}
+                  stroke={isSelected ? "#def8f2" : marker.glyph ? marker.color : "#0d1b2a"}
+                  strokeWidth={isSelected ? 2 : marker.glyph ? 1.8 : 1}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setSelected(marker.id);
+                  }}
+                />
+                {marker.glyph && (
+                  <text
+                    x={cx}
+                    y={cy + 3.5}
+                    textAnchor="middle"
+                    fill={marker.color}
+                    fontSize="10"
+                    fontWeight="800"
+                    className="pointer-events-none select-none"
+                  >
+                    {marker.glyph}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+        <span className="sr-only" role="status">{unavailableLabel}</span>
+        {readout}
+        <span className="benchmark-offline">
+          {t(["ແຜນທີ່ SVG ອອບລາຍ", "Offline SVG map", "แผนที่ SVG ออฟไลน์"])}
+        </span>
+      </div>
+    );
+  }
+
+  return <div className="benchmark-map-stage">
     <div className="benchmark-map-canvas" ref={container} data-ready={status === "ready"} aria-hidden={status !== "ready"} />
-    {status !== "ready" && <p role="status" aria-busy={status === "loading"}>{status === "loading" ? loadingLabel : unavailableLabel}</p>}
+    {status !== "ready" && <p role="status" aria-busy={status === "loading"}>{loadingLabel}</p>}
     {readout}
     {status === "ready" && <>
       {!online && <span className="benchmark-offline">{t(["ແຜນທີ່ອອບລາຍ", "Offline basemap", "แผนที่ออฟไลน์"])}</span>}

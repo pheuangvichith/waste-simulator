@@ -1,6 +1,7 @@
 # Cross-Regional Waste Density & Waste-Sector Emission Simulator
 
 > **SIC Center 2026 — *"Innovation for Better Society"* (Lao PDR)**  
+> **Live Demo:** https://waste-simulator.pheuangvichithkeokisith.workers.dev/  
 > **Primary Dynamic Physical Model (`v2.2.0` Freeze) + Cross-Regional Empirical Benchmark (`v1.7`)** — เครื่องมือจำลองนโยบายขยะและมลพิษ 15 ปีของนครหลวงเวียงจันทน์จาก **IPCC 2019 Vol. 5 Closed-Loop Physics**, ข้อมูลอุตุนิยมวิทยา **NASA POWER MERRA-2**, ดาวเทียม **Climate TRACE v6**, **Eurostat `env_wasmun` (`<=2018` spin-up)**, และข้อมูลเปิดจริง **126 ประเทศ** *(for directional scenario comparisons only. For scope, see [`MODEL_CARD_V2.md`](ds-pipeline/waste_model/MODEL_CARD_V2.md) and [`MODEL_CARD.md`](MODEL_CARD.md))*
 
 ## TL;DR

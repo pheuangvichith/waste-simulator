@@ -24,27 +24,27 @@ export function BottomContextBar() {
   return (
     <footer
       aria-label="Simulation timeline and context bar"
-      className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 lg:px-6 py-2 text-xs text-slate-600 shrink-0"
+      className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 lg:px-5 py-2.5 text-xs leading-normal text-slate-600 shrink-0"
     >
       {/* Left: Active Simulation Context */}
-      <div className="flex items-center gap-2 min-w-0 whitespace-nowrap" title={boundary.areaFull}>
-        <span className="font-medium text-slate-900 truncate max-w-[200px] sm:max-w-[260px]">
+      <div className="flex items-center gap-1.5 min-w-0 whitespace-nowrap" title={boundary.areaFull}>
+        <span className="font-medium text-slate-900 truncate max-w-[175px] xl:max-w-[220px]">
           {boundary.areaShort}
         </span>
         <span aria-hidden="true" className="text-slate-300">
           ·
         </span>
-        <span className="text-slate-700 truncate">{presetLabel}</span>
-        <span aria-hidden="true" className="hidden md:inline text-slate-300">
+        <span className="text-slate-700 truncate max-w-[110px] xl:max-w-[150px]">{presetLabel}</span>
+        <span aria-hidden="true" className="hidden 2xl:inline text-slate-300">
           ·
         </span>
-        <span className="hidden md:inline font-mono text-[11px] text-slate-500 tabular-nums">
+        <span className="hidden 2xl:inline font-mono text-[11px] text-slate-500 tabular-nums shrink-0">
           Closure {currentPoint.mass.closureSumPct.toFixed(1)}%
         </span>
       </div>
 
       {/* Center: Interactive 15-Year Timeline Scrubber (2025-2040) */}
-      <div className="flex items-center gap-2.5 flex-1 max-w-md min-w-[200px]">
+      <div className="flex items-center gap-2 flex-1 max-w-md min-w-[240px]">
         <button
           type="button"
           onClick={() => setIsPlaying((prev) => !prev)}
@@ -57,7 +57,7 @@ export function BottomContextBar() {
         <label htmlFor="timeline-year-scrubber" className="sr-only">
           Simulation Year (2025 to 2040)
         </label>
-        <span className="font-mono text-[11px] text-slate-500 tabular-nums">2025</span>
+        <span className="font-mono text-[11px] text-slate-500 tabular-nums shrink-0">2025</span>
         <input
           id="timeline-year-scrubber"
           type="range"
@@ -69,16 +69,16 @@ export function BottomContextBar() {
             setIsPlaying(false);
             setSelectedYear(Number(e.target.value));
           }}
-          className="sim-slider flex-1"
+          className="sim-slider flex-1 min-w-0 w-full"
         />
-        <span className="font-mono text-[11px] text-slate-500 tabular-nums">2040</span>
-        <span className="font-mono text-xs font-semibold text-[#0D7A5F] tabular-nums w-10 text-right">
+        <span className="font-mono text-[11px] text-slate-500 tabular-nums shrink-0">2040</span>
+        <span className="font-mono text-xs font-semibold text-[#0D7A5F] tabular-nums w-10 text-right shrink-0">
           {selectedYear}
         </span>
       </div>
 
       {/* Right: Live Selected-Year Quantitative Context */}
-      <div className="hidden lg:flex items-center gap-3 font-mono text-[11px] tabular-nums whitespace-nowrap">
+      <div className="hidden lg:flex items-center gap-2.5 font-mono text-[11px] leading-normal tabular-nums whitespace-nowrap shrink-0">
         <span>
           GHG:{' '}
           <strong className="font-semibold text-slate-900">

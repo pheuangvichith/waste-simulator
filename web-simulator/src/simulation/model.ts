@@ -1,3 +1,4 @@
+import modelArtifactsRaw from '../data/model_artifacts.json';
 import v2BundleRaw from '../data/v2_model_bundle.json';
 import { computeBoxModelPm25Increment, computeDrySeasonPeakBoxPm25 } from '../engine/v2/climate';
 import { AIR_OPEN_BURN_EF_KG_PER_TON, WTE_PM25_KG_PER_TON } from '../engine/v2/config';
@@ -37,6 +38,52 @@ const vteBaseCity = v2Bundle.city_presets.vientiane_prefecture_field_2024;
 const vteUrbanCoreCity = v2Bundle.city_presets.vientiane_urban_core_field_2024;
 const bauRefScenario = v2Bundle.scenarios.bau_km32_overflow;
 const bauPrecomputed = v2Bundle.precomputed_vientiane.bau_km32_overflow;
+
+interface BenchmarkCountryRow {
+  is_microstate?: boolean;
+  collection_rate?: number | null;
+  pct_recycle?: number | null;
+  pct_open_burn?: number | null;
+  urban_growth_rate?: number | null;
+}
+
+function computeGlobalBenchmarkStats() {
+  const rows = (
+    (modelArtifactsRaw as unknown as { benchmarks?: { countries?: BenchmarkCountryRow[] } })
+      .benchmarks?.countries ?? []
+  ).filter((c) => !c.is_microstate);
+
+  const meanOf = (vals: Array<number | null | undefined>, fallback: number) => {
+    const valid = vals.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    return valid.length > 0 ? valid.reduce((a, b) => a + b, 0) / valid.length : fallback;
+  };
+
+  const collectionRate = clamp(meanOf(rows.map((r) => r.collection_rate), 0.7778), 0.2, 0.98);
+  const recycleRate = clamp(meanOf(rows.map((r) => r.pct_recycle), 0.1665), 0.02, 0.6);
+  const openBurnRate = clamp(meanOf(rows.map((r) => r.pct_open_burn), 0.124), 0.02, 0.6);
+  const growthRate = clamp(meanOf(rows.map((r) => r.urban_growth_rate), 0.0163), 0.005, 0.06);
+  const uncollectedBase = Math.max(0.05, 1 - recycleRate) * (1 - collectionRate);
+  const obShareOfUncollected = clamp(openBurnRate / Math.max(0.05, uncollectedBase), 0.15, 0.65);
+
+  return {
+    collectionRate,
+    recycleRate,
+    openBurnRate,
+    growthRate,
+    obShareOfUncollected,
+    informalScale: clamp(recycleRate / 0.0971, 0.5, 2.2),
+  };
+}
+
+export const GLOBAL_BENCHMARK_STATS = computeGlobalBenchmarkStats();
+
+function scaleInformalCapture(scaleFactor: number): Record<string, number> {
+  const scaled: Record<string, number> = {};
+  for (const [k, v] of Object.entries(vteBaseCity.base_routing.informal_capture)) {
+    scaled[k] = clamp(v * scaleFactor, 0, 0.85);
+  }
+  return scaled;
+}
 
 export function clamp(val: number, min: number, max: number): number {
   if (!Number.isFinite(val)) return min;
@@ -121,12 +168,13 @@ function buildCityAndScenario(
       ? Math.max(150, vcAnnual * 0.55)
       : baseCity.climate.dry_season_vc_harmonic_m2_s;
 
-  // Global aggregate scales Vientiane's exact v2.2.0 physics engine across world urban MSW scale (~2.24 Gt/yr vs 425.955 kt/yr)
+  // Global aggregate uses real 112-country non-microstate averages from model_artifacts.json
+  // across world urban MSW scale (~2.24 Gt/yr), independent of Vientiane's 40% collection / 9.7% recycle routing.
   const globalScale = isVientiane ? 1 : 5258.7;
   const defaultCapTons = baseCity.landfill_remaining_capacity_tons ?? 1_050_000;
   const chosenCapTons = isVientiane
     ? clamp(params.initialCapacityKt, 10, 50_000) * 1000
-    : defaultCapTons * globalScale;
+    : defaultCapTons * globalScale * 2.4;
   const mswTonsDay = isVientiane
     ? clamp(params.mswTonsPerDay, 10, 50_000)
     : vteBaseCity.msw_tons_per_day * globalScale;
@@ -137,18 +185,29 @@ function buildCityAndScenario(
     ? Math.round(clamp(params.population, 1000, 50_000_000))
     : vteBaseCity.population * globalScale;
 
+  const globalBaseRouting: TreatmentRouting = {
+    ...vteBaseCity.base_routing,
+    formal_collection_rate: GLOBAL_BENCHMARK_STATS.collectionRate,
+    informal_capture: scaleInformalCapture(GLOBAL_BENCHMARK_STATS.informalScale),
+    open_burn_share_of_uncollected: GLOBAL_BENCHMARK_STATS.obShareOfUncollected,
+    overflow_burn_share: 0.2,
+  };
+
   const city: CityProfile = {
     ...baseCity,
     preset_id: isVientiane ? baseCity.preset_id : 'global_msw_aggregate',
-    name: isVientiane ? baseCity.name : 'Global MSW Aggregate (Scaled IPCC v2.2.0)',
+    name: isVientiane ? baseCity.name : 'Global MSW Aggregate (112-Country Weighted IPCC v2.2.0)',
     msw_tons_per_day: mswTonsDay,
     area_km2: areaKm2,
     population,
     growth_rate:
       presetId === 'custom'
         ? clamp(params.annualGrowthPct, 0.1, 10) / 100
-        : baseCity.growth_rate,
+        : isVientiane
+        ? baseCity.growth_rate
+        : GLOBAL_BENCHMARK_STATS.growthRate,
     landfill_remaining_capacity_tons: chosenCapTons,
+    base_routing: isVientiane ? baseCity.base_routing : globalBaseRouting,
     climate: {
       ...baseCity.climate,
       wind_speed_ms: wind,
@@ -161,16 +220,73 @@ function buildCityAndScenario(
   if (presetId !== 'custom') {
     const bundleKey = PRESET_TO_BUNDLE_SCENARIO[presetId];
     const frozenScenario = v2Bundle.scenarios[bundleKey];
-    const prefBaseCap = vteBaseCity.landfill_remaining_capacity_tons ?? 1_050_000;
-    const capScale =
-      isVientiane && isDefaultZoneParams && params.vientianeZone === 'prefecture'
-        ? 1
-        : chosenCapTons / prefBaseCap;
+    if (isVientiane) {
+      const prefBaseCap = vteBaseCity.landfill_remaining_capacity_tons ?? 1_050_000;
+      const capScale =
+        isDefaultZoneParams && params.vientianeZone === 'prefecture'
+          ? 1
+          : chosenCapTons / prefBaseCap;
+      return {
+        city,
+        scenario: {
+          ...frozenScenario,
+          expansion_capacity_tons: frozenScenario.expansion_capacity_tons * capScale,
+        },
+      };
+    }
+
+    // Global calibrated scenarios evolve from the 112-country global baseline (never from Vientiane's 40% routing)
+    const expFractionMap: Record<Exclude<PresetId, 'custom'>, number> = {
+      bau: 0,
+      moderate: 0.45,
+      pwmp_lfg: 0.45,
+      circular: 0.45,
+      max_diversion: 0.85,
+    };
+    const globalTargets: Record<Exclude<PresetId, 'custom'>, TreatmentRouting> = {
+      bau: globalBaseRouting,
+      moderate: {
+        ...globalBaseRouting,
+        formal_collection_rate: Math.max(0.84, GLOBAL_BENCHMARK_STATS.collectionRate),
+      },
+      pwmp_lfg: {
+        ...globalBaseRouting,
+        formal_collection_rate: Math.max(0.84, GLOBAL_BENCHMARK_STATS.collectionRate),
+        open_burn_share_of_uncollected: GLOBAL_BENCHMARK_STATS.obShareOfUncollected * 0.75,
+      },
+      circular: {
+        ...globalBaseRouting,
+        formal_collection_rate: Math.max(0.9, GLOBAL_BENCHMARK_STATS.collectionRate),
+        informal_capture: scaleInformalCapture(GLOBAL_BENCHMARK_STATS.informalScale * 1.15),
+        compost_share_of_collected_bio: 0.25,
+        ad_share_of_collected_bio: 0.15,
+        open_burn_share_of_uncollected: 0.12,
+      },
+      max_diversion: {
+        ...globalBaseRouting,
+        formal_collection_rate: 0.94,
+        informal_capture: scaleInformalCapture(GLOBAL_BENCHMARK_STATS.informalScale * 1.25),
+        compost_share_of_collected_bio: 0.35,
+        ad_share_of_collected_bio: 0.2,
+        wte_share_of_collected_residual: 0.25,
+        open_burn_share_of_uncollected: 0.08,
+      },
+    };
+    const lfgMap: Record<Exclude<PresetId, 'custom'>, number> = {
+      bau: 0,
+      moderate: 0,
+      pwmp_lfg: 0.5,
+      circular: 0.55,
+      max_diversion: 0.65,
+    };
     return {
       city,
       scenario: {
         ...frozenScenario,
-        expansion_capacity_tons: frozenScenario.expansion_capacity_tons * capScale,
+        growth_rate: GLOBAL_BENCHMARK_STATS.growthRate,
+        target_routing: globalTargets[presetId],
+        expansion_capacity_tons: chosenCapTons * expFractionMap[presetId],
+        target_lfg_capture_efficiency: lfgMap[presetId],
       },
     };
   }
