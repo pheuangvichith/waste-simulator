@@ -27,6 +27,7 @@ export interface SimulationParams {
   // Group 1: Collection & Sorting
   collectionRatePct: number; // % of generated MSW formally collected (40-98)
   recyclingRatePct: number; // % of total MSW diverted to material recovery (2-45)
+  wteRatePct: number; // % of collected residual routed to controlled WtE (0-60)
   compostingRatePct: number; // % of total MSW diverted to biological composting/AD (0-50)
   // Group 2: Treatment & Thermal
   openBurningShareOfUncollectedPct: number; // % of uncollected waste openly burned (5-85)

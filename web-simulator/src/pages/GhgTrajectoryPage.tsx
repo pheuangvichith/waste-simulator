@@ -265,14 +265,14 @@ export function GhgTrajectoryPage() {
               </dd>
             </div>
             <div className="py-2.5 flex items-baseline justify-between gap-4">
-              <dt className="text-slate-600">15-Year Cumulative Abatement (t=1..15)</dt>
+              <dt className="text-slate-600">15-Year Cumulative Net GHG vs BAU (t=1..15)</dt>
               <dd
                 className={`font-mono font-semibold tabular-nums ${
                   run.cumulativeAbatement2025To2040 >= 0 ? 'text-[#0D7A5F]' : 'text-red-600'
                 }`}
               >
                 {run.cumulativeAbatement2025To2040 >= 0
-                  ? `${run.cumulativeAbatement2025To2040.toFixed(1)}`
+                  ? `−${run.cumulativeAbatement2025To2040.toFixed(1)} avoided`
                   : `+${Math.abs(run.cumulativeAbatement2025To2040).toFixed(1)} excess`}{' '}
                 {run.scope === 'vientiane' ? 'kt CO₂e' : 'Mt CO₂e'}
               </dd>

@@ -32,7 +32,7 @@ const VTE_BASE_INFORMAL: Record<string, number> = {
 };
 
 function computeBaselineRecycledFrac(recyclingRatePct: number): number {
-  const scaleInf = clamp(clamp(recyclingRatePct, 0, 60) / 100 / 0.11, 0, 2.2);
+  const scaleInf = clamp(clamp(recyclingRatePct, 0, 60) / 100 / 0.11, 0, 4.1);
   let frac = 0;
   for (const [k, baseInf] of Object.entries(VTE_BASE_INFORMAL)) {
     frac += (VTE_COMPOSITION[k] ?? 0) * clamp(baseInf * scaleInf, 0, 0.85);
@@ -634,6 +634,19 @@ export function InspectorDrawer() {
               <legend className="text-xs font-semibold text-slate-900 pb-1 border-b border-slate-200 w-full">
                 Thermal, Landfill &amp; Growth Quantities
               </legend>
+
+              <QuantityStepper
+                id="input-wte-pct"
+                label="WtE Thermal Diversion"
+                unit="% of collected residual"
+                value={params.wteRatePct}
+                min={0}
+                max={60}
+                step={5}
+                decimals={0}
+                liveMeta={`${params.wteRatePct.toFixed(0)}% of collected residual to controlled WtE`}
+                onCommit={(v) => updateParam('wteRatePct', v)}
+              />
 
               <QuantityStepper
                 id="input-openburn-tpd"

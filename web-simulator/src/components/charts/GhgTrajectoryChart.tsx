@@ -524,7 +524,7 @@ export function GhgTrajectoryChart({
                 <th className="py-2.5 px-3 font-medium text-right">Net GHG ({run.unitGhg.split(' ')[0]})</th>
                 <th className="py-2.5 px-3 font-medium text-right">90% PI (P05–P95)</th>
                 <th className="py-2.5 px-3 font-medium text-right">BAU Baseline</th>
-                <th className="py-2.5 px-3 font-medium text-right">Abatement</th>
+                <th className="py-2.5 px-3 font-medium text-right">Δ vs BAU</th>
                 <th className="py-2.5 px-4 font-medium text-right">KM32 Fill</th>
               </tr>
             </thead>

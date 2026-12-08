@@ -126,8 +126,8 @@ export function ScenarioMatrixPage() {
   const rows = [
     ...PRESET_LIST.map((p) => ({
       id: p.id,
-      name: p.name,
-      horizon: p.policyHorizon,
+      name: p.shortName,
+      horizon: p.name,
       color: p.color,
       simRun: allPresetRuns[p.id],
       isActive: presetId === p.id,
@@ -226,7 +226,7 @@ export function ScenarioMatrixPage() {
                 <th className="py-3 px-4 font-medium">Scenario</th>
                 <th className="py-3 px-3 font-medium text-right">2030 GHG</th>
                 <th className="py-3 px-3 font-medium text-right">2040 GHG</th>
-                <th className="py-3 px-3 font-medium text-right">15-Yr Abatement</th>
+                <th className="py-3 px-3 font-medium text-right">15-Yr Net GHG vs BAU</th>
                 <th className="py-3 px-3 font-medium text-right">2040 Diversion</th>
                 <th className="py-3 px-3 font-medium text-right">{boundary.facilityShort} Breach</th>
                 <th className="py-3 px-3 font-medium text-right">2040 PM2.5 Load</th>
@@ -266,7 +266,7 @@ export function ScenarioMatrixPage() {
                       }`}
                     >
                       {row.simRun.cumulativeAbatement2025To2040 >= 0
-                        ? `${row.simRun.cumulativeAbatement2025To2040.toFixed(0)} ${unitShort}`
+                        ? `−${row.simRun.cumulativeAbatement2025To2040.toFixed(0)} ${unitShort} avoided`
                         : `+${Math.abs(row.simRun.cumulativeAbatement2025To2040).toFixed(0)} ${unitShort} excess`}
                     </td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-800">

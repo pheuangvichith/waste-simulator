@@ -827,7 +827,7 @@ export function MasterStoryChart({
                         fontWeight={600}
                         fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                       >
-                        Ov {bauRun.km32BreachYear}
+                        Overflow {bauRun.km32BreachYear}
                       </text>
                     </g>
                   )}

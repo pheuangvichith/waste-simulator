@@ -146,7 +146,7 @@ export function OverviewPage() {
                         : 'bg-emerald-50 text-[#0D7A5F]'
                     }`}
                   >
-                    {pRun.km32BreachYear !== null ? `Ov ${pRun.km32BreachYear}` : 'No breach'}
+                    {pRun.km32BreachYear !== null ? `Overflow ${pRun.km32BreachYear}` : 'No breach'}
                   </span>
                 </div>
 
@@ -265,7 +265,7 @@ export function OverviewPage() {
                       : 'text-[#0D7A5F]'
                   }`}
                 >
-                  {currentPoint.km32FillPct.toFixed(1)}% filled
+                  {boundary.facilityShort} {currentPoint.km32FillPct.toFixed(1)}% full
                 </span>
               </div>
               <BoundaryCaption label={getBoundaryPrefix(lang, 'facility')} text={boundary.facilityFull} />

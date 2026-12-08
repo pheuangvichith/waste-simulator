@@ -240,7 +240,7 @@ const v2PiScenarios = [
   ['pwmp_sanitary_no_lfg_trap', 'PWMP Sanitary (No LFG · MCF Trap)'],
   ['pwmp_sanitary_with_lfg', 'PWMP Sanitary + 50% LFG'],
   ['integrated_policy_action', 'Integrated Policy Action'],
-  ['integrated_zero_overflow', 'Integrated Zero-Overflow'],
+  ['integrated_zero_overflow', 'Zero-Overflow Action'],
 ] as const;
 const densityUnit = 't CO₂e/km²/yr';
 

@@ -247,7 +247,7 @@ export function CrossRegionalPage() {
         {[
           { label: t(['ປະລິມານຂີ້ເຫຍື້ອສະເລ່ຍ', 'Mean MSW (t/day)', 'ปริมาณขยะเฉลี่ย (t/วัน)']), stat: statsMsw, suffix: ' t/d', dec: 0 },
           { label: t(['ພື້ນທີ່ເມືອງສະເລ່ຍ', 'Mean Area (km²)', 'พื้นที่เมืองเฉลี่ย (km²)']), stat: statsArea, suffix: ' km²', dec: 0 },
-          { label: t(['ຄວາມໜາແໜ້ນ GHG ສະເລ່ຍ', 'Mean GHG Density', 'ความหนาแน่น GHG เฉลี่ย']), stat: statsGhgDensity, suffix: ' t/km²', dec: 0 },
+          { label: t(['ຄວາມໜາແໜ້ນ GHG ສະເລ່ຍ', 'Mean GHG Density', 'ความหนาแน่น GHG เฉลี่ย']), stat: statsGhgDensity, suffix: ' t CO₂e/km²/yr', dec: 0 },
           { label: t(['ຄວາມເຂັ້ມ GHG ສະເລ່ຍ', 'Mean GHG Intensity', 'ความเข้ม GHG เฉลี่ย']), stat: statsGhg, suffix: ' kg/t', dec: 0 },
           { label: t(['ΔPM₂.₅ ຈາກຂີ້ເຫຍື້ອສະເລ່ຍ', 'Mean Box ΔPM₂.₅', 'ΔPM₂.₅ กล่องอากาศเฉลี่ย']), stat: statsPm25, suffix: ' µg/m³', dec: 2 },
         ].map((item) => (
@@ -275,7 +275,11 @@ export function CrossRegionalPage() {
                   { key: 'areaKm2' as SortKey, label: t(['ພື້ນທີ່ (km²)', 'Area (km²)', 'พื้นที่ (km²)']), align: 'right', title: undefined },
                   {
                     key: 'collectionPct' as SortKey,
-                    label: t(['ການເກັບຂີ້ເຫຍື້ອ %', 'Collection %', 'การเก็บขยะ %']),
+                    label: t([
+                      'ອັດຕາເກັບທາງການ % (ກ່ອນລົ້ນ)',
+                      'Formal Collected % (pre-overflow)',
+                      'อัตราเก็บทางการ % (ก่อนล้น)',
+                    ]),
                     align: 'right',
                     title: collectionHeaderTooltip,
                   },
@@ -1114,6 +1118,15 @@ export function CountryIndicatorRanking({ lang }: { lang: Language }) {
       <p className="text-xs text-slate-600 dark:text-slate-400">
         {t(['ອັນດັບ 1 ແມ່ນຄ່າສູງສຸດ. ແຖບທຽບຈາກຄ່າຕ່ຳສຸດຫາຄ່າສູງສຸດ.', 'Rank 1 is the highest value. Bars are scaled from the minimum to the maximum.', 'อันดับ 1 คือค่าสูงสุด ความยาวแถบปรับจากค่าต่ำสุดถึงค่าสูงสุด'])}
       </p>
+      {key === 'msw_kg_per_capita_day' && (
+        <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
+          {t([
+            'ໝາຍເຫດ: ຄ່າຕໍ່ຫົວຄົນຂອງ ສປປ ລາວ ເປັນຄ່າລະດັບຊາດທີ່ຖ່ວງນ້ຳຊົນນະບົດ ແລະ ບໍ່ແມ່ນອັດຕາການຜະລິດຂີ້ເຫຍື້ອໃນຕົວເມືອງວຽງຈັນ.',
+            'Note: Lao PDR’s per-capita figure is a national, rural-weighted inventory — not the urban Vientiane generation rate (~1.13 kg/person/day).',
+            'หมายเหตุ: ค่าต่อหัวของ สปป. ลาว เป็นค่าคลังระดับประเทศที่ถ่วงน้ำหนักชนบท ไม่ใช่อัตราการเกิดขยะในเขตเมืองเวียงจันทน์ (~1.13 กก./คน/วัน)',
+          ])}
+        </p>
+      )}
     </section>
   );
 }

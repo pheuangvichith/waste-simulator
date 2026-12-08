@@ -179,7 +179,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         badge: 'MCF Trap',
       },
       integrated: {
-        title: 'Integrated Zero-Overflow',
+        title: 'Zero-Overflow Action',
         subtitle: 'Source diversion + Compost/AD + LFG + Phase-2',
         badge: 'Recommended',
       },
@@ -190,7 +190,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       },
     },
     kpis: {
-      ghgTitle: 'Year-15 GHG Intensity',
+      ghgTitle: 'Year-15 (2040) GHG Intensity',
       ghgUnit: 't CO₂e/km²/yr',
       vsBau: 'vs BAU',
       piTooltip: '95% Prediction Interval reflects global cross-regional MedAPE (~42.88%). Directional comparison only.',
@@ -345,7 +345,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         badge: 'กับดัก MCF',
       },
       integrated: {
-        title: 'Integrated Zero-Overflow',
+        title: 'Zero-Overflow Action',
         subtitle: 'คัดแยก + ปุ๋ยหมัก/AD + ดักจับก๊าซ LFG + เฟส 2',
         badge: 'นโยบายแนะนำ',
       },
@@ -356,7 +356,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       },
     },
     kpis: {
-      ghgTitle: 'ความเข้มข้น GHG ปีที่ 15',
+      ghgTitle: 'ความเข้มข้น GHG ปีที่ 15 (2040)',
       ghgUnit: 't CO₂e/km²/yr',
       vsBau: 'เทียบ BAU',
       piTooltip: 'ช่วงความเชื่อมั่น 95% PI สะท้อนค่า MedAPE ระดับโลก (~42.88%) ใช้เปรียบเทียบทิศทางนโยบายเท่านั้น',
@@ -511,7 +511,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         badge: 'ກັບດັກ MCF',
       },
       integrated: {
-        title: 'Integrated Zero-Overflow',
+        title: 'Zero-Overflow Action',
         subtitle: 'ແຍກຂີ້ເຫຍື້ອ + ຝຸ່ນບົ່ມ/AD + ດັກຈັບ LFG + ໄລຍະ 2',
         badge: 'ແນະນຳ',
       },
@@ -522,7 +522,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       },
     },
     kpis: {
-      ghgTitle: 'ຄວາມເຂັ້ມຂຸ້ນ GHG ປີທີ 15',
+      ghgTitle: 'ຄວາມເຂັ້ມຂຸ້ນ GHG ປີທີ 15 (2040)',
       ghgUnit: 't CO₂e/km²/yr',
       vsBau: 'ທຽບ BAU',
       piTooltip: 'ຊ່ວງຄວາມເຊື່ອໝັ້ນ 95% PI ອີງຕາມ Global MedAPE (~42.88%). ໃຊ້ປຽບທຽບທິດທາງເທົ່ານັ້ນ.',

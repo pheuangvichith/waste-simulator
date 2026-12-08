@@ -57,6 +57,8 @@ interface ParsedHashState {
   areaKm2?: number;
   mswTonsPerDay?: number;
   initialCapacityKt?: number;
+  km32ExpansionPct?: number;
+  wteRatePct?: number;
 }
 
 function parseOptionalNumber(raw: string | null, min: number, max: number): number | undefined {
@@ -127,6 +129,14 @@ function parseHashState(): ParsedHashState {
     areaKm2: parseOptionalNumber(qs.get('area'), 10, 50_000),
     mswTonsPerDay: parseOptionalNumber(qs.get('msw'), 50, 20_000),
     initialCapacityKt: parseOptionalNumber(qs.get('cap'), 50, 20_000),
+    // Custom mode starts clean: reset inherited Phase-2 expansion unless
+    // &phase2= is explicitly supplied.
+    km32ExpansionPct:
+      presetId === 'custom'
+        ? parseOptionalNumber(qs.get('phase2'), 0, 250) ?? (qs.has('cap') ? 0 : undefined)
+        : undefined,
+    wteRatePct:
+      presetId === 'custom' ? parseOptionalNumber(qs.get('wte'), 0, 60) : undefined,
   };
 }
 
@@ -164,6 +174,12 @@ function buildShareQuery(
     }
     if (Math.abs(params.initialCapacityKt - base.initialCapacityKt) > 1) {
       qs.set('cap', String(Math.round(params.initialCapacityKt)));
+    }
+    if (presetId === 'custom' && params.km32ExpansionPct > 0) {
+      qs.set('phase2', String(Math.round(params.km32ExpansionPct)));
+    }
+    if (presetId === 'custom' && params.wteRatePct > 0) {
+      qs.set('wte', String(Math.round(params.wteRatePct)));
     }
   }
   return qs.toString();
@@ -256,6 +272,17 @@ function applyParsedSpatialToParams(
     initialCapacityKt:
       parsed.initialCapacityKt ??
       (qs.has('zone') ? zoneDefaults.initialCapacityKt : base.initialCapacityKt),
+    // Custom cap redefines the void, so expansion resets unless &phase2= is set.
+    ...(qs.has('phase2')
+      ? {
+          km32ExpansionPct: Math.min(250, Math.max(0, Number(qs.get('phase2')) || 0)),
+        }
+      : qs.has('cap')
+        ? { km32ExpansionPct: 0 }
+        : {}),
+    ...(qs.has('wte')
+      ? { wteRatePct: Math.min(60, Math.max(0, Number(qs.get('wte')) || 0)) }
+      : {}),
   };
 }
 
@@ -275,7 +302,14 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
   const [scope, setScope] = useState<ScopeId>(initialHash.scope);
   const [presetId, setPresetId] = useState<PresetId>(initialHash.presetId);
   const [params, setParams] = useState<SimulationParams>(() => {
-    const base = { ...PRESET_ARTIFACTS[initialHash.fallbackPresetId].params };
+    const isCustom = initialHash.presetId === 'custom';
+    // Custom mode inherits a clean BAU baseline (expansion 0) instead of the
+    // previous preset's Phase-2 expansion (e.g. moderate's 143%).
+    const base = {
+      ...(isCustom
+        ? PRESET_ARTIFACTS.bau.params
+        : PRESET_ARTIFACTS[initialHash.fallbackPresetId].params),
+    };
     const zoneBase =
       initialHash.zone === 'urban_core'
         ? VIENTIANE_SPATIAL_BASELINES.urban_core
@@ -287,6 +321,12 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
       areaKm2: initialHash.areaKm2 ?? zoneBase.areaKm2,
       mswTonsPerDay: initialHash.mswTonsPerDay ?? zoneBase.mswTonsPerDay,
       initialCapacityKt: initialHash.initialCapacityKt ?? zoneBase.initialCapacityKt,
+      ...(initialHash.km32ExpansionPct !== undefined
+        ? { km32ExpansionPct: initialHash.km32ExpansionPct }
+        : {}),
+      ...(initialHash.wteRatePct !== undefined
+        ? { wteRatePct: initialHash.wteRatePct }
+        : {}),
     };
   });
 
@@ -332,7 +372,9 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
           qs.has('pop') ||
           qs.has('area') ||
           qs.has('msw') ||
-          qs.has('cap')
+          qs.has('cap') ||
+          qs.has('phase2') ||
+          qs.has('wte')
         ) {
           setParams((prev) => applyParsedSpatialToParams(prev, parsed, qs));
         }
@@ -435,6 +477,8 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
         areaKm2: target.areaKm2,
         mswTonsPerDay: target.mswTonsPerDay,
         initialCapacityKt: target.initialCapacityKt,
+        // wb2025 is a clean baseline, so drop any inherited Phase-2 expansion.
+        ...(baseline === 'wb2025' ? { km32ExpansionPct: 0 } : {}),
       }));
     },
     [],
@@ -443,7 +487,13 @@ export function SimulationProvider({ children }: { children: React.ReactNode }) 
   const updateParam = useCallback(
     <K extends keyof SimulationParams>(key: K, value: SimulationParams[K]) => {
       setPresetId('custom');
-      setParams((prev) => ({ ...prev, [key]: value }));
+      setParams((prev) => ({
+        ...prev,
+        [key]: value,
+        // Redefining the landfill capacity invalidates any Phase-2 expansion
+        // inherited from the preset that was active before custom mode.
+        ...(key === 'initialCapacityKt' ? { km32ExpansionPct: 0 } : {}),
+      }));
     },
     []
   );

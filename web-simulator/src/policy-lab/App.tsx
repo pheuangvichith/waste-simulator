@@ -40,6 +40,8 @@ export default function App() {
   const {
     lang: workspaceLang,
     gwpProfile,
+    scope,
+    setScope,
     setPolicyLabPresentationMode,
     setPolicyLabDarkMode,
   } = useSimulation();
@@ -59,6 +61,12 @@ export default function App() {
   const [disclaimerDismissed, setDisclaimerDismissed] = useState(false);
 
   const t = TRANSLATIONS[lang];
+
+  // Policy Lab is Vientiane-only; keep the shared scope in sync so the URL
+  // does not stay on scope=global when this page is open.
+  useEffect(() => {
+    if (scope === 'global') setScope('vientiane');
+  }, [scope, setScope]);
 
   useLayoutEffect(() => {
     setPolicyLabPresentationMode(presentationMode);

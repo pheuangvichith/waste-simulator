@@ -93,8 +93,10 @@ export function clamp(val: number, min: number, max: number): number {
 function buildRoutingFromParams(params: SimulationParams): TreatmentRouting {
   const formal = clamp(params.collectionRatePct, 10, 100) / 100;
   const recycleTarget = clamp(params.recyclingRatePct, 0, 60) / 100;
-  // Scale informal capture proportionally relative to base Vientiane informal recycling (~11% total)
-  const scaleInf = clamp(recycleTarget / 0.11, 0, 2.2);
+  // Scale informal capture proportionally relative to base Vientiane informal
+  // recycling (~11% total). Cap raised 2.2 → 4.1 so the UI slider (up to ~45%)
+  // is actually honoured; per-fraction clamp below keeps mass balance valid.
+  const scaleInf = clamp(recycleTarget / 0.11, 0, 4.1);
   const baseInf = vteBaseCity.base_routing.informal_capture;
   const informalCapture: Record<string, number> = {};
   for (const [k, v] of Object.entries(baseInf)) {
@@ -104,6 +106,7 @@ function buildRoutingFromParams(params: SimulationParams): TreatmentRouting {
   const compostShare = bioShare * 0.65;
   const adShare = bioShare * 0.35;
   const openBurn = clamp(params.openBurningShareOfUncollectedPct, 0, 100) / 100;
+  const wteShare = clamp(params.wteRatePct ?? 0, 0, 60) / 100;
 
   return {
     formal_collection_rate: formal,
@@ -111,9 +114,10 @@ function buildRoutingFromParams(params: SimulationParams): TreatmentRouting {
     food_animal_feed_share: 0,
     compost_share_of_collected_bio: compostShare,
     ad_share_of_collected_bio: adShare,
-    wte_share_of_collected_residual: 0,
+    wte_share_of_collected_residual: wteShare,
     open_burn_share_of_uncollected: openBurn,
-    overflow_burn_share: clamp(openBurn * 0.45, 0.05, 0.5),
+    // No overflow burning when the user explicitly turns open burning off.
+    overflow_burn_share: openBurn === 0 ? 0 : clamp(openBurn * 0.45, 0, 0.5),
     aerobic_scattered_share_of_uncollected: 0,
   };
 }
@@ -163,8 +167,11 @@ function buildCityAndScenario(
   const mixH = presetId === 'custom' ? clamp(params.mixingHeightM, 150, 1500) : defaultMix;
   const vcAnnual =
     presetId === 'custom' ? Math.max(200, wind * mixH) : baseCity.climate.vc_harmonic_m2_s;
+  // Keep the dry-season VC source consistent with the chart and guardrails.
+  // Only recompute from wind × mixH when the user actually changes them;
+  // otherwise reuse the city's published dry-season harmonic VC (830 vs 832).
   const vcDry =
-    presetId === 'custom'
+    presetId === 'custom' && (wind !== defaultWind || mixH !== defaultMix)
       ? Math.max(150, vcAnnual * 0.55)
       : baseCity.climate.dry_season_vc_harmonic_m2_s;
 
@@ -206,6 +213,9 @@ function buildCityAndScenario(
         : isVientiane
         ? baseCity.growth_rate
         : GLOBAL_BENCHMARK_STATS.growthRate,
+    // The custom UI label is "Annual Pop + MSW Growth" (combined). Keep per-capita
+    // growth at 0 so dynamics.ts does not multiply population growth twice.
+    per_capita_growth: presetId === 'custom' ? 0 : baseCity.per_capita_growth,
     landfill_remaining_capacity_tons: chosenCapTons,
     base_routing: isVientiane ? baseCity.base_routing : globalBaseRouting,
     climate: {
@@ -306,6 +316,8 @@ function buildCityAndScenario(
     ramp_years: 5,
     ramp_mode: 's_curve',
     growth_rate: clamp(params.annualGrowthPct, 0.1, 10) / 100,
+    // Combined "Annual Pop + MSW Growth" already includes per-capita growth.
+    per_capita_growth: 0,
     capacity_expansion_year: expansionTons > 0 ? 2 : null,
     expansion_capacity_tons: expansionTons,
     expansion_mcf_key: expansionTons > 0 ? 'managed_anaerobic' : null,
@@ -345,8 +357,8 @@ export function evaluateGuardrails(
       id: 'km32-capacity-near',
       severity: 'warning',
       code: 'CAPACITY_NEAR',
-      title: `Landfill capacity utilization hits ${endPoint.km32FillPct.toFixed(0)}% by 2040`,
-      detail: `Remaining buffer drops to ${endPoint.km32RemainingYears.toFixed(1)} years at 2040 disposal rates.`,
+      title: `Landfill capacity utilization hits ${endPoint.km32FillPct.toFixed(0)}% by ${endPoint.year}`,
+      detail: `Remaining buffer drops to ${endPoint.km32RemainingYears.toFixed(1)} years at ${endPoint.year} disposal rates.`,
     });
   }
 
