@@ -24,7 +24,11 @@
 
 ---
 
-## 2. ตัวเลขฐานที่ยืนยันแล้ว (Verified Metrics — `v1.7-ds-hardened`)
+## 2. ตัวเลขฐานที่ยืนยันแล้ว (Legacy `v1.7-ds-hardened` — superseded by `v2.2.0`)
+
+> [!warning] Legacy reference only
+> ตัวเลขในหัวข้อนี้เป็นผลอ้างอิงย้อนหลังของ `v1.7-ds-hardened` เพื่อ audit trail เท่านั้น
+> **ค่าที่ใช้จริงคือ `v2.2.0`** (`R²(log1p) = 0.7776`, `MedAPE = 42.88%`, BAU Yr15 `102.90 t CO₂e/km²/yr`, Zero-Overflow `68.02`) — ดูหัว note และ [MODEL_CARD_V2.md](../ds-pipeline/waste_model/MODEL_CARD_V2.md)
 
 - **ชุดข้อมูลคลีน:** [clean_merged_dataset.csv](../ds-pipeline/data/processed/clean_merged_dataset.csv) = **`126` ประเทศ × `42` คอลัมน์** (**`78` ประเทศมี EDGAR v8.1 PM2.5 `4.C`** หลังคงค่า `NaN` แท้จริงแทนการถม `0.0`; `98` ประเทศมี `msw_survey_year >= 2013`; `119` ประเทศมีองค์ประกอบขยะอินทรีย์)
 - **K-Means Clustering (`k=3`, `C2_4feat_core`):**
@@ -73,6 +77,7 @@
   - **Teleportation Counterfactual (Yr 15 Un-Decayed Stock / Yr 0 Decay Flux / Yr 15 Legacy GHG, 100-yr Spin-Up):** Tropical `331.0 t/km²` (`Yr0 flux 24.4 t/y`, `Yr15 Legacy 46.08`), Temperate `444.1` (`22.2 t/y`, `45.78`), Arid `536.6` (`20.3 t/y`, `45.59`), Boreal Siberia `689.1 t/km²` (`17.2 t/y`, `45.36`)
   - **10 Global Cities + Global Smoke Test:** `126/126` ประเทศรันผ่านครบ (รวม 14 ประเทศ `disposal=0` ไร้ปัญหา `-35%` cliff / `1e-9` blow-up), `Policy Yr15 <= BAU Yr15` ทุกเมือง (`Moscow 844.7 → 568.7`, `Bangkok 774.4 → 530.5`, `Hanoi 422.4 → 283.7`, `Seattle 752.8 → 584.4`, `Yokohama 394.8 → 392.7`, `Kemerovo Siberia 318.9 → 209.8`), และเวียงจันทน์คงค่าเดิม `100%` (`<= 0.005`)
 
+- **Key caveats (`v1.7` audit, still valid for v2.2.0 validation):** Ridge export = **conditional median** (`expm1`), not conditional mean; Duan smearing audit = **`1.2161 ± 0.0179`**; area-decoupled `Total GHG ~ Total MSW` `CV R² = 0.8401` with **`partial r = 0.7926`** after `log1p(Area)`; per-ton intensity `R² = 0.1307` → **scenario explorer, not causal**.
 - **Scientific Hardening (`v1.7-ds-hardened`, [phase2_scientific_hardening_report.md](reports/phase2_scientific_hardening_report.md)):**
   - **Area-Decoupled, `11`-Spec Confounder & Duan/GLM Audits (Nested `RidgeCV`, `5×10` CV):** `Total GHG ~ Total MSW + mgmt4` ได้ **`CV R² = 0.8401 ± 0.0536`** (`r = 0.9094`, ลดความกังวลเรื่อง shared-denominator coupling โดยมี `partial r` หลังคุม `log1p(Area)` = **`0.7926`** และ `non-microstate n=107 r=0.8564`), `+ Income Tiers = 0.7821` (`pct_controlled = -0.2921`, `collection_rate` ลด `59.9%` จาก `+0.2436 → +0.0977`), `+ GDP = 0.7841`, `+ Full Confounders (log1p GDP + DisposalOnly + WhereMissing + VintageGap) = 0.7832` (`collection_rate` ลด `72.9%` เหลือ `+0.0659`), `+ WB Regions = 0.7594`, `Mass Intensity GHG/ton = 0.1307`; พร้อมระบุ **Laos Measurement Gap (`4.42x`)**: ฐานชาติลาว (`At disposal site`) = `0.1447` vs เวียงจันทน์ `0.6389 kg/cap/day` (`19` ประเทศวัดที่บ่อ, `28` สำรวจก่อน `2013`). **Duan Smearing (`1.2161 ± 0.0179`) & GLM Benchmark:** เพิ่ม non-microstate `n=112` `R²_orig` จาก `0.5084 → 0.5979`, แต่บน all-126 เกิด residual heteroscedasticity (`pooled R²_orig`: `Ridge Med +0.0136`, `Duan -0.1781`, `Gamma GLM -1.0576`, `Tweedie p=1.5 -5.9602`) จึงคง conditional median (`expm1`) เป็นหลักสำหรับเส้นเปรียบเทียบเวียงจันทน์ (`Med APE 42.7%`, `CV R² log1p = 0.7761`).
   - **4-Simplex Tornado & Small-Base FOD Guard (`v1.7-ds-hardened`):** Tornado ปรับสัดส่วนบน 4-Simplex `[od, lf, ctrl, unacc] == 1.0`, `geo_waste_engine.py` กันเคส `disposal_base < 0.05` (`DEU/BEL/JPN`) ไม่ให้ดีดตัวจาก `flux_0` เล็กจัด, และ `01_data_gate_audit.py` ใช้ `min_count=1` ตรงกับ `01_prepare_data.py` (`N = 78` PM2.5)

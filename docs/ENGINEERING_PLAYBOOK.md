@@ -77,7 +77,8 @@ Legend: ✅ confirmed real · 🔁 already done · 🟡 partially done / needs c
 
 **P1 — Communication/labels (no frozen files)**
 2.2 label conditional median, 2.3 partial-r docs, 3b PROGRESS legacy label.
-Note: 3a presentation-assets is **frozen** → needs re-freeze approval.
+3a presentation-assets: **done 2026-12-08** (text numbers aligned to v2.2.0 under
+explicit user approval; charts NOT regenerated — chart 05/08 remain the Ridge-layer visual).
 
 **P2 — DS v2.3.0 re-freeze (unfreeze required)**
 2.1, 2.3 (CLR), 2.4, 2.5 (VC), 2.6, 2.7, 2.8 + regenerate bundle + update docs + parity tests.
